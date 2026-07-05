@@ -46,7 +46,7 @@ export function Nav() {
         {/* ── Center Search Bar ── */}
         {pathname !== "/" && (
           <form
-            className="flex-1 max-w-xs sm:max-w-lg mx-2 sm:mx-4"
+            className="hidden sm:block flex-1 max-w-lg mx-4"
             onSubmit={(e) => {
               e.preventDefault();
               if (!query.trim()) return;

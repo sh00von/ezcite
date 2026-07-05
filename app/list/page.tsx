@@ -509,6 +509,22 @@ function ListInner() {
     <div className="min-h-screen bg-background">
       {/* ── Content ── */}
       <div className="mx-auto max-w-6xl px-6 py-6">
+        {/* Mobile Search Bar */}
+        <form action="/search" method="GET" className="sm:hidden mb-6">
+          <div className="relative flex items-center">
+            <input
+              name="q"
+              placeholder="Search 250M+ works…"
+              className="w-full rounded-full border border-border bg-card py-2 pl-4 pr-10 text-[15px] outline-none transition focus:border-ring focus:ring-1 focus:ring-ring"
+            />
+            <button
+              type="submit"
+              className="absolute right-1 top-1/2 -translate-y-1/2 flex size-8 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+            >
+              <MagnifyingGlass className="size-4" weight="bold" />
+            </button>
+          </div>
+        </form>
         {loadingUrlPapers ? (
           <div className="flex flex-col items-center justify-center py-20 gap-3">
             <SpinnerGap className="size-6 animate-spin text-primary" />

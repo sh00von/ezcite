@@ -455,6 +455,32 @@ function SearchInner() {
   return (
     <div className="min-h-screen">
       <div className="mx-auto max-w-6xl px-6 lg:px-8 py-6">
+        {/* Mobile Search Bar */}
+        <form
+          className="sm:hidden mb-6"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!query.trim()) return;
+            const isAi = searchParams.get("ai") === "true";
+            router.push(`/search?q=${encodeURIComponent(query.trim())}${isAi ? "&ai=true" : ""}`);
+          }}
+        >
+          <div className="relative flex items-center">
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search 250M+ works…"
+              className="w-full rounded-full border border-border bg-card py-2 pl-4 pr-10 text-[15px] outline-none transition focus:border-ring focus:ring-1 focus:ring-ring"
+            />
+            <button
+              type="submit"
+              className="absolute right-1 top-1/2 -translate-y-1/2 flex size-8 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+            >
+              <MagnifyingGlass className="size-4" weight="bold" />
+            </button>
+          </div>
+        </form>
+
         <div className="flex gap-8">
           {/* Filter rail */}
           <aside className="hidden lg:block w-56 shrink-0">
