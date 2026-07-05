@@ -138,33 +138,35 @@ export default function HomePage() {
                   <LockOpen className="size-3.5" />
                   Open Access
                 </button>
-                <Select
-                  value={type}
-                  onChange={setType}
-                  options={[
-                    { value: "article", label: "Articles" },
-                    { value: "review", label: "Review papers" },
-                    { value: "book-chapter", label: "Books" },
-                    { value: "dataset", label: "Datasets" },
-                    { value: "", label: "Any type" },
-                  ]}
-                />
-                <Select
-                  value={since}
-                  onChange={setSince}
-                  options={[
-                    { value: "", label: "Any time" },
-                    {
-                      value: String(CURRENT_YEAR - 1),
-                      label: "Since last year",
-                    },
-                    { value: String(CURRENT_YEAR - 5), label: "Last 5 years" },
-                    {
-                      value: String(CURRENT_YEAR - 10),
-                      label: "Last 10 years",
-                    },
-                  ]}
-                />
+                <div className="hidden sm:flex items-center gap-2">
+                  <Select
+                    value={type}
+                    onChange={setType}
+                    options={[
+                      { value: "article", label: "Articles" },
+                      { value: "review", label: "Review papers" },
+                      { value: "book-chapter", label: "Books" },
+                      { value: "dataset", label: "Datasets" },
+                      { value: "", label: "Any type" },
+                    ]}
+                  />
+                  <Select
+                    value={since}
+                    onChange={setSince}
+                    options={[
+                      { value: "", label: "Any time" },
+                      {
+                        value: String(CURRENT_YEAR - 1),
+                        label: "Since last year",
+                      },
+                      { value: String(CURRENT_YEAR - 5), label: "Last 5 years" },
+                      {
+                        value: String(CURRENT_YEAR - 10),
+                        label: "Last 10 years",
+                      },
+                    ]}
+                  />
+                </div>
               </div>
 
               {/* Right Toolbar */}
