@@ -27,7 +27,11 @@ export function getCollection(id: string): Collection | undefined {
   return load().collections.find((c) => c.id === id);
 }
 
-export function createCollection(name: string, description = "", color = "#6366f1"): Collection {
+export function createCollection(
+  name: string,
+  description = "",
+  color = "#6366f1",
+): Collection {
   const store = load();
   const col: Collection = {
     id: crypto.randomUUID(),
@@ -43,11 +47,18 @@ export function createCollection(name: string, description = "", color = "#6366f
   return col;
 }
 
-export function updateCollection(id: string, patch: Partial<Pick<Collection, "name" | "description" | "color">>) {
+export function updateCollection(
+  id: string,
+  patch: Partial<Pick<Collection, "name" | "description" | "color">>,
+) {
   const store = load();
   const idx = store.collections.findIndex((c) => c.id === id);
   if (idx === -1) return;
-  store.collections[idx] = { ...store.collections[idx], ...patch, updatedAt: new Date().toISOString() };
+  store.collections[idx] = {
+    ...store.collections[idx],
+    ...patch,
+    updatedAt: new Date().toISOString(),
+  };
   save(store);
 }
 
@@ -57,7 +68,10 @@ export function deleteCollection(id: string) {
   save(store);
 }
 
-export function addPaperToCollection(collectionId: string, work: Work): SavedPaper | null {
+export function addPaperToCollection(
+  collectionId: string,
+  work: Work,
+): SavedPaper | null {
   const store = load();
   const col = store.collections.find((c) => c.id === collectionId);
   if (!col) return null;
@@ -76,7 +90,10 @@ export function addPaperToCollection(collectionId: string, work: Work): SavedPap
   return sp;
 }
 
-export function removePaperFromCollection(collectionId: string, paperId: string) {
+export function removePaperFromCollection(
+  collectionId: string,
+  paperId: string,
+) {
   const store = load();
   const col = store.collections.find((c) => c.id === collectionId);
   if (!col) return;
@@ -85,7 +102,11 @@ export function removePaperFromCollection(collectionId: string, paperId: string)
   save(store);
 }
 
-export function updatePaperNotes(collectionId: string, paperId: string, notes: string) {
+export function updatePaperNotes(
+  collectionId: string,
+  paperId: string,
+  notes: string,
+) {
   const store = load();
   const col = store.collections.find((c) => c.id === collectionId);
   if (!col) return;
@@ -96,7 +117,11 @@ export function updatePaperNotes(collectionId: string, paperId: string, notes: s
   save(store);
 }
 
-export function updatePaperTags(collectionId: string, paperId: string, tags: string[]) {
+export function updatePaperTags(
+  collectionId: string,
+  paperId: string,
+  tags: string[],
+) {
   const store = load();
   const col = store.collections.find((c) => c.id === collectionId);
   if (!col) return;
@@ -107,10 +132,15 @@ export function updatePaperTags(collectionId: string, paperId: string, tags: str
   save(store);
 }
 
-export function isPaperSaved(workId: string): { saved: boolean; collectionIds: string[] } {
+export function isPaperSaved(workId: string): {
+  saved: boolean;
+  collectionIds: string[];
+} {
   const shortId = workId.replace("https://openalex.org/", "");
   const store = load();
-  const collectionIds = store.collections.filter((c) => c.papers.find((p) => p.id === shortId)).map((c) => c.id);
+  const collectionIds = store.collections
+    .filter((c) => c.papers.find((p) => p.id === shortId))
+    .map((c) => c.id);
   return { saved: collectionIds.length > 0, collectionIds };
 }
 
@@ -161,7 +191,13 @@ export function addToList(work: Work): boolean {
   const col = ensureList(store);
   const id = shortId(work.id);
   if (col.papers.find((p) => p.id === id)) return false;
-  col.papers.push({ id, work, savedAt: new Date().toISOString(), notes: "", tags: [] });
+  col.papers.push({
+    id,
+    work,
+    savedAt: new Date().toISOString(),
+    notes: "",
+    tags: [],
+  });
   col.updatedAt = new Date().toISOString();
   save(store);
   return true;
@@ -232,7 +268,10 @@ export function importLibrary(json: string): boolean {
   }
 }
 
-export function formatCitation(work: Work, style: "apa" | "mla" | "chicago"): string {
+export function formatCitation(
+  work: Work,
+  style: "apa" | "mla" | "chicago",
+): string {
   const authors = work.authorships?.map((a) => a.author.display_name) ?? [];
   const year = work.publication_year;
   const title = work.display_name || work.title;
@@ -246,7 +285,9 @@ export function formatCitation(work: Work, style: "apa" | "mla" | "chicago"): st
         : authors.length === 1
           ? authors[0]
           : authors.length <= 6
-            ? authors.slice(0, -1).join(", ") + ", & " + authors[authors.length - 1]
+            ? authors.slice(0, -1).join(", ") +
+              ", & " +
+              authors[authors.length - 1]
             : authors.slice(0, 6).join(", ") + ", et al.";
     return `${authorStr} (${year}). ${title}. ${journal ? `*${journal}*. ` : ""}${doi ? `https://doi.org/${doi}` : ""}`.trim();
   }
@@ -267,23 +308,33 @@ export function formatCitation(work: Work, style: "apa" | "mla" | "chicago"): st
       ? "Unknown"
       : authors.length === 1
         ? authors[0]
-        : authors.slice(0, -1).join(", ") + ", and " + authors[authors.length - 1];
+        : authors.slice(0, -1).join(", ") +
+          ", and " +
+          authors[authors.length - 1];
   return `${authorStr}. "${title}." ${journal ? `*${journal}* ` : ""}(${year})${doi ? `. https://doi.org/${doi}` : ""}.`;
 }
 
 export function generateBibTeX(work: Work): string {
   const authorPart = work.authorships?.[0]?.author?.display_name
-    ? work.authorships[0].author.display_name.split(" ").pop()?.replace(/[^a-zA-Z0-9]/g, "")
+    ? work.authorships[0].author.display_name
+        .split(" ")
+        .pop()
+        ?.replace(/[^a-zA-Z0-9]/g, "")
     : "unknown";
-  const yearPart = work.publication_year ? String(work.publication_year) : "0000";
-  const titlePart = (work.title || work.display_name || "paper")
-    .split(/\s+/)
-    .filter(Boolean)[0]
-    ?.toLowerCase()
-    .replace(/[^a-z0-9]/g, "") || "key";
+  const yearPart = work.publication_year
+    ? String(work.publication_year)
+    : "0000";
+  const titlePart =
+    (work.title || work.display_name || "paper")
+      .split(/\s+/)
+      .filter(Boolean)[0]
+      ?.toLowerCase()
+      .replace(/[^a-z0-9]/g, "") || "key";
   const key = `${authorPart?.toLowerCase()}${yearPart}${titlePart}`;
 
-  const authors = work.authorships?.map((a) => a.author.display_name).join(" and ") || "Unknown Authors";
+  const authors =
+    work.authorships?.map((a) => a.author.display_name).join(" and ") ||
+    "Unknown Authors";
   const title = work.title || work.display_name || "Untitled";
   const journal = work.primary_location?.source?.display_name ?? "";
   const doi = work.doi ?? "";
@@ -326,19 +377,30 @@ export function generateRIS(work: Work): string {
 }
 
 export function generateCSV(works: Work[]): string {
-  const headers = ["Title", "Authors", "Year", "Journal", "Citations", "DOI", "URL"];
+  const headers = [
+    "Title",
+    "Authors",
+    "Year",
+    "Journal",
+    "Citations",
+    "DOI",
+    "URL",
+  ];
   const rows = works.map((w) => {
     const title = w.title || w.display_name || "Untitled";
-    const authors = w.authorships?.map((a) => a.author.display_name).join(", ") || "";
+    const authors =
+      w.authorships?.map((a) => a.author.display_name).join(", ") || "";
     const year = w.publication_year ?? "";
     const journal = w.primary_location?.source?.display_name ?? "";
     const citations = w.cited_by_count ?? 0;
     const doi = w.doi ?? "";
     const url = `https://openalex.org/${w.id.replace("https://openalex.org/", "")}`;
-    return [title, authors, year, journal, citations, doi, url].map((val) => {
-      const clean = String(val).replace(/"/g, '""');
-      return `"${clean}"`;
-    }).join(",");
+    return [title, authors, year, journal, citations, doi, url]
+      .map((val) => {
+        const clean = String(val).replace(/"/g, '""');
+        return `"${clean}"`;
+      })
+      .join(",");
   });
   return [headers.join(","), ...rows].join("\n");
 }

@@ -27,8 +27,14 @@ interface Edge {
 }
 
 const CONCEPT_COLORS = [
-  "#0ea5e9", "#10b981", "#f59e0b", "#8b5cf6",
-  "#ec4899", "#14b8a6", "#f97316", "#6366f1",
+  "#0ea5e9",
+  "#10b981",
+  "#f59e0b",
+  "#8b5cf6",
+  "#ec4899",
+  "#14b8a6",
+  "#f97316",
+  "#6366f1",
 ];
 
 function truncate(s: string, n: number) {
@@ -53,13 +59,22 @@ export function MindMap({ papers }: { papers: SavedPaper[] }) {
     if (!papers.length) return;
 
     // Top concepts across all papers
-    const conceptMap: Record<string, { name: string; count: number; colorIdx: number }> = {};
+    const conceptMap: Record<
+      string,
+      { name: string; count: number; colorIdx: number }
+    > = {};
     let colorIdx = 0;
     for (const sp of papers) {
-      for (const c of (sp.work.concepts ?? []).filter((c) => c.level <= 1).slice(0, 3)) {
+      for (const c of (sp.work.concepts ?? [])
+        .filter((c) => c.level <= 1)
+        .slice(0, 3)) {
         const key = c.display_name;
         if (!conceptMap[key]) {
-          conceptMap[key] = { name: key, count: 0, colorIdx: colorIdx++ % CONCEPT_COLORS.length };
+          conceptMap[key] = {
+            name: key,
+            count: 0,
+            colorIdx: colorIdx++ % CONCEPT_COLORS.length,
+          };
         }
         conceptMap[key].count += 1;
       }
@@ -83,14 +98,18 @@ export function MindMap({ papers }: { papers: SavedPaper[] }) {
         shortLabel: truncate(meta.name, 18),
         x: CX + Math.cos(angle) * conceptRadius,
         y: CY + Math.sin(angle) * conceptRadius,
-        vx: 0, vy: 0,
+        vx: 0,
+        vy: 0,
         r: 10 + meta.count * 3,
         color: CONCEPT_COLORS[meta.colorIdx],
       });
     });
 
     // Paper nodes — placed near their primary concept
-    const maxCitations = Math.max(...papers.map((p) => p.work.cited_by_count ?? 0), 1);
+    const maxCitations = Math.max(
+      ...papers.map((p) => p.work.cited_by_count ?? 0),
+      1,
+    );
 
     papers.forEach((sp, pi) => {
       const work = sp.work;
@@ -98,19 +117,28 @@ export function MindMap({ papers }: { papers: SavedPaper[] }) {
       const title = work.display_name || work.title || "Untitled";
 
       // Primary concept for this paper (from topConcepts)
-      const matchedConcept = (work.concepts ?? [])
-        .find((c) => topConcepts.some(([key]) => key === c.display_name));
+      const matchedConcept = (work.concepts ?? []).find((c) =>
+        topConcepts.some(([key]) => key === c.display_name),
+      );
 
       let px = CX;
       let py = CY;
 
       if (matchedConcept) {
-        const conceptNode = nodes.find((n) => n.id === `concept:${matchedConcept.display_name}`);
+        const conceptNode = nodes.find(
+          (n) => n.id === `concept:${matchedConcept.display_name}`,
+        );
         if (conceptNode) {
           const spread = 70;
           const angle = (pi / papers.length) * 2 * Math.PI;
-          px = conceptNode.x + Math.cos(angle) * spread + (Math.random() - 0.5) * 30;
-          py = conceptNode.y + Math.sin(angle) * spread + (Math.random() - 0.5) * 30;
+          px =
+            conceptNode.x +
+            Math.cos(angle) * spread +
+            (Math.random() - 0.5) * 30;
+          py =
+            conceptNode.y +
+            Math.sin(angle) * spread +
+            (Math.random() - 0.5) * 30;
         }
       } else {
         // Scattered around center
@@ -129,19 +157,28 @@ export function MindMap({ papers }: { papers: SavedPaper[] }) {
         shortLabel: truncate(title, 30),
         x: px,
         y: py,
-        vx: 0, vy: 0,
+        vx: 0,
+        vy: 0,
         r,
         color: matchedConcept
-          ? (CONCEPT_COLORS[conceptMap[matchedConcept.display_name]?.colorIdx ?? 0])
+          ? CONCEPT_COLORS[
+              conceptMap[matchedConcept.display_name]?.colorIdx ?? 0
+            ]
           : "#94a3b8",
         citations,
         paperId: shortId,
       });
 
       // Edge: paper → its concepts
-      for (const c of (work.concepts ?? []).filter((c) => c.level <= 1).slice(0, 3)) {
+      for (const c of (work.concepts ?? [])
+        .filter((c) => c.level <= 1)
+        .slice(0, 3)) {
         if (topConcepts.some(([key]) => key === c.display_name)) {
-          edges.push({ source: shortId, target: `concept:${c.display_name}`, strength: c.score });
+          edges.push({
+            source: shortId,
+            target: `concept:${c.display_name}`,
+            strength: c.score,
+          });
         }
       }
     });
@@ -205,7 +242,8 @@ export function MindMap({ papers }: { papers: SavedPaper[] }) {
       const dx = b.x - a.x;
       const dy = b.y - a.y;
       const dist = Math.sqrt(dx * dx + dy * dy) || 1;
-      const targetDist = a.type === "concept" || b.type === "concept" ? 120 : 160;
+      const targetDist =
+        a.type === "concept" || b.type === "concept" ? 120 : 160;
       const force = ((dist - targetDist) / dist) * alpha * (e.strength + 0.5);
       a.vx += dx * force;
       a.vy += dy * force;
@@ -291,17 +329,26 @@ export function MindMap({ papers }: { papers: SavedPaper[] }) {
   return (
     <div className="relative">
       <p className="text-xs text-muted-foreground mb-3">
-        Papers connected by shared concepts. Dot size = citation count. Click a paper to open it.
+        Papers connected by shared concepts. Dot size = citation count. Click a
+        paper to open it.
       </p>
 
       {/* Legend */}
       <div className="flex flex-wrap gap-3 mb-4">
-        {nodes.filter((n) => n.type === "concept").map((n) => (
-          <span key={n.id} className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-            <span className="size-2.5 rounded-full" style={{ backgroundColor: n.color }} />
-            {n.shortLabel}
-          </span>
-        ))}
+        {nodes
+          .filter((n) => n.type === "concept")
+          .map((n) => (
+            <span
+              key={n.id}
+              className="flex items-center gap-1.5 text-[11px] text-muted-foreground"
+            >
+              <span
+                className="size-2.5 rounded-full"
+                style={{ backgroundColor: n.color }}
+              />
+              {n.shortLabel}
+            </span>
+          ))}
       </div>
 
       <div className="relative overflow-hidden rounded-2xl border border-border bg-gradient-to-br from-muted/30 to-background">
@@ -345,7 +392,7 @@ export function MindMap({ papers }: { papers: SavedPaper[] }) {
                 fill="oklch(0.75 0.02 220)"
                 opacity={0.4}
               />
-            ))
+            )),
           )}
 
           {/* Edges */}
@@ -397,7 +444,12 @@ export function MindMap({ papers }: { papers: SavedPaper[] }) {
                       strokeWidth={1.5}
                       strokeOpacity={0.5}
                     />
-                    <circle r={n.r} fill={n.color} fillOpacity={0.85} filter="url(#nodeglow)" />
+                    <circle
+                      r={n.r}
+                      fill={n.color}
+                      fillOpacity={0.85}
+                      filter="url(#nodeglow)"
+                    />
                     <text
                       textAnchor="middle"
                       dy="0.35em"
@@ -425,7 +477,9 @@ export function MindMap({ papers }: { papers: SavedPaper[] }) {
                       r={n.r}
                       fill={n.color}
                       fillOpacity={hovered?.id === n.id ? 1 : 0.8}
-                      filter={hovered?.id === n.id ? "url(#nodeglow)" : undefined}
+                      filter={
+                        hovered?.id === n.id ? "url(#nodeglow)" : undefined
+                      }
                       style={{ transition: "fill-opacity 0.15s" }}
                     />
                     {/* Paper abbreviation */}
@@ -468,11 +522,19 @@ export function MindMap({ papers }: { papers: SavedPaper[] }) {
                 <div
                   // @ts-expect-error xmlns is valid on foreignObject children
                   xmlns="http://www.w3.org/1999/xhtml"
-                  style={{ fontSize: 10, lineHeight: 1.4, color: "#1e293b", fontFamily: "inherit" }}
+                  style={{
+                    fontSize: 10,
+                    lineHeight: 1.4,
+                    color: "#1e293b",
+                    fontFamily: "inherit",
+                  }}
                 >
-                  <div style={{ fontWeight: 600, marginBottom: 2 }}>{truncate(hovered.label, 60)}</div>
+                  <div style={{ fontWeight: 600, marginBottom: 2 }}>
+                    {truncate(hovered.label, 60)}
+                  </div>
                   <div style={{ color: "#64748b", fontSize: 9 }}>
-                    {hovered.citations?.toLocaleString()} citations · click to open
+                    {hovered.citations?.toLocaleString()} citations · click to
+                    open
                   </div>
                 </div>
               </foreignObject>

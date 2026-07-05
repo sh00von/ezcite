@@ -18,7 +18,13 @@ import {
   Export,
   BookmarkSimple,
 } from "@phosphor-icons/react";
-import { getWork, reconstructAbstract, getWorksByIds, openAlexIdToShort, getCitingWorks } from "@/lib/openalex";
+import {
+  getWork,
+  reconstructAbstract,
+  getWorksByIds,
+  openAlexIdToShort,
+  getCitingWorks,
+} from "@/lib/openalex";
 import type { Work } from "@/lib/types";
 import { PageShell } from "@/components/layout/page-shell";
 import { useToast } from "@/components/ui/toast";
@@ -26,7 +32,11 @@ import { ExportModal } from "@/components/paper/export-modal";
 import { SaveToCollectionModal } from "@/components/paper/save-to-collection-modal";
 import { isPaperSaved } from "@/lib/storage";
 
-export default function PaperDetailPage({ params }: { params: Promise<{ id: string }> }) {
+export default function PaperDetailPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
   const { id } = use(params);
   const toast = useToast();
   const [work, setWork] = useState<Work | null>(null);
@@ -56,12 +66,17 @@ export default function PaperDetailPage({ params }: { params: Promise<{ id: stri
         setWork(data);
 
         const refPromise = data.referenced_works?.length
-          ? getWorksByIds(data.referenced_works.slice(0, 20).map(openAlexIdToShort))
+          ? getWorksByIds(
+              data.referenced_works.slice(0, 20).map(openAlexIdToShort),
+            )
           : Promise.resolve([]);
-          
+
         const citingPromise = getCitingWorks(data.id, 20);
-        
-        const [refWorks, citingWorks] = await Promise.all([refPromise, citingPromise]);
+
+        const [refWorks, citingWorks] = await Promise.all([
+          refPromise,
+          citingPromise,
+        ]);
         setRefs(refWorks);
         setCiting(citingWorks);
       } catch {
@@ -84,8 +99,13 @@ export default function PaperDetailPage({ params }: { params: Promise<{ id: stri
 
   if (error || !work) {
     return (
-      <PageShell title="Paper not found" breadcrumbs={[{ label: "Search", href: "/search" }]}>
-        <p className="text-sm text-destructive">{error || "This paper could not be loaded."}</p>
+      <PageShell
+        title="Paper not found"
+        breadcrumbs={[{ label: "Search", href: "/search" }]}
+      >
+        <p className="text-sm text-destructive">
+          {error || "This paper could not be loaded."}
+        </p>
       </PageShell>
     );
   }
@@ -131,7 +151,10 @@ export default function PaperDetailPage({ params }: { params: Promise<{ id: stri
                 : "border-border text-muted-foreground hover:text-foreground hover:bg-muted"
             }`}
           >
-            <BookmarkSimple weight={isSaved ? "fill" : "regular"} className="size-4" />
+            <BookmarkSimple
+              weight={isSaved ? "fill" : "regular"}
+              className="size-4"
+            />
             {isSaved ? "Saved" : "Save to Library"}
           </button>
           {externalUrl && (
@@ -157,10 +180,14 @@ export default function PaperDetailPage({ params }: { params: Promise<{ id: stri
               <h2 className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 <Article className="size-3.5" /> Abstract
               </h2>
-              <p className="text-sm leading-relaxed text-foreground/80">{abstract}</p>
+              <p className="text-sm leading-relaxed text-foreground/80">
+                {abstract}
+              </p>
             </section>
           ) : (
-            <p className="mb-8 text-sm text-muted-foreground italic">No abstract available.</p>
+            <p className="mb-8 text-sm text-muted-foreground italic">
+              No abstract available.
+            </p>
           )}
 
           {/* Concepts */}
@@ -213,17 +240,22 @@ export default function PaperDetailPage({ params }: { params: Promise<{ id: stri
           {tab === "references" && (
             <section>
               {refs.length === 0 ? (
-                <p className="text-xs text-muted-foreground italic py-4">No references found.</p>
+                <p className="text-xs text-muted-foreground italic py-4">
+                  No references found.
+                </p>
               ) : (
                 <div className="flex flex-col gap-2">
                   {refs.map((ref) => {
                     const refShort = openAlexIdToShort(ref.id);
-                    const refAuthors = ref.authorships?.slice(0, 2).map((a) => a.author.display_name) ?? [];
+                    const refAuthors =
+                      ref.authorships
+                        ?.slice(0, 2)
+                        .map((a) => a.author.display_name) ?? [];
                     return (
                       <Link
                         key={ref.id}
                         href={`/paper/${refShort}`}
-                        className="group rounded-lg border border-border bg-card p-3 hover:border-foreground/15 hover:shadow-sm transition-all"
+                        className="group rounded-lg border border-border bg-card p-3 hover:border-foreground/15 transition-all"
                       >
                         <p className="text-sm font-medium text-foreground group-hover:text-primary line-clamp-1 transition-colors">
                           {ref.display_name || ref.title}
@@ -231,7 +263,8 @@ export default function PaperDetailPage({ params }: { params: Promise<{ id: stri
                         <p className="mt-0.5 text-xs text-muted-foreground">
                           {refAuthors.join(", ")}
                           {ref.publication_year && ` · ${ref.publication_year}`}
-                          {ref.cited_by_count != null && ` · ${ref.cited_by_count.toLocaleString()} citations`}
+                          {ref.cited_by_count != null &&
+                            ` · ${ref.cited_by_count.toLocaleString()} citations`}
                         </p>
                       </Link>
                     );
@@ -245,17 +278,22 @@ export default function PaperDetailPage({ params }: { params: Promise<{ id: stri
           {tab === "citations" && (
             <section>
               {citing.length === 0 ? (
-                <p className="text-xs text-muted-foreground italic py-4">No citations found in the system.</p>
+                <p className="text-xs text-muted-foreground italic py-4">
+                  No citations found in the system.
+                </p>
               ) : (
                 <div className="flex flex-col gap-2">
                   {citing.map((c) => {
                     const citeShort = openAlexIdToShort(c.id);
-                    const citeAuthors = c.authorships?.slice(0, 2).map((a) => a.author.display_name) ?? [];
+                    const citeAuthors =
+                      c.authorships
+                        ?.slice(0, 2)
+                        .map((a) => a.author.display_name) ?? [];
                     return (
                       <Link
                         key={c.id}
                         href={`/paper/${citeShort}`}
-                        className="group rounded-lg border border-border bg-card p-3 hover:border-foreground/15 hover:shadow-sm transition-all"
+                        className="group rounded-lg border border-border bg-card p-3 hover:border-foreground/15 transition-all"
                       >
                         <p className="text-sm font-medium text-foreground group-hover:text-primary line-clamp-1 transition-colors">
                           {c.display_name || c.title}
@@ -263,7 +301,8 @@ export default function PaperDetailPage({ params }: { params: Promise<{ id: stri
                         <p className="mt-0.5 text-xs text-muted-foreground">
                           {citeAuthors.join(", ")}
                           {c.publication_year && ` · ${c.publication_year}`}
-                          {c.cited_by_count != null && ` · ${c.cited_by_count.toLocaleString()} citations`}
+                          {c.cited_by_count != null &&
+                            ` · ${c.cited_by_count.toLocaleString()} citations`}
                         </p>
                       </Link>
                     );
@@ -290,11 +329,21 @@ export default function PaperDetailPage({ params }: { params: Promise<{ id: stri
               )}
             </div>
 
-            <MetaRow icon={Quotes} label="Citations" value={(work.cited_by_count ?? 0).toLocaleString()} />
+            <MetaRow
+              icon={Quotes}
+              label="Citations"
+              value={(work.cited_by_count ?? 0).toLocaleString()}
+            />
             {work.publication_year && (
-              <MetaRow icon={CalendarBlank} label="Published" value={String(work.publication_year)} />
+              <MetaRow
+                icon={CalendarBlank}
+                label="Published"
+                value={String(work.publication_year)}
+              />
             )}
-            {journal && <MetaRow icon={BookOpen} label="Source" value={journal} />}
+            {journal && (
+              <MetaRow icon={BookOpen} label="Source" value={journal} />
+            )}
 
             {work.doi && (
               <div className="border-t border-border pt-3">
@@ -320,9 +369,13 @@ export default function PaperDetailPage({ params }: { params: Promise<{ id: stri
               <div className="flex flex-col gap-1.5">
                 {authors.map((a, i) => (
                   <div key={i} className="text-xs">
-                    <span className="font-medium text-foreground">{a.author.display_name}</span>
+                    <span className="font-medium text-foreground">
+                      {a.author.display_name}
+                    </span>
                     {a.institutions?.[0] && (
-                      <span className="block text-muted-foreground">{a.institutions[0].display_name}</span>
+                      <span className="block text-muted-foreground">
+                        {a.institutions[0].display_name}
+                      </span>
                     )}
                   </div>
                 ))}
@@ -332,7 +385,11 @@ export default function PaperDetailPage({ params }: { params: Promise<{ id: stri
         </aside>
       </div>
 
-      <ExportModal work={work} open={exportOpen} onClose={() => setExportOpen(false)} />
+      <ExportModal
+        work={work}
+        open={exportOpen}
+        onClose={() => setExportOpen(false)}
+      />
 
       {saving && (
         <SaveToCollectionModal
@@ -347,12 +404,22 @@ export default function PaperDetailPage({ params }: { params: Promise<{ id: stri
   );
 }
 
-function MetaRow({ icon: Icon, label, value }: { icon: typeof Quotes; label: string; value: string }) {
+function MetaRow({
+  icon: Icon,
+  label,
+  value,
+}: {
+  icon: typeof Quotes;
+  label: string;
+  value: string;
+}) {
   return (
     <div className="flex items-start gap-2.5">
       <Icon className="size-4 shrink-0 text-muted-foreground mt-0.5" />
       <div className="min-w-0">
-        <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">{label}</p>
+        <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+          {label}
+        </p>
         <p className="text-sm font-medium text-foreground">{value}</p>
       </div>
     </div>

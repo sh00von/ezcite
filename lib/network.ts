@@ -37,7 +37,74 @@ const MAX_REFS_PER_SEED = 80;
  * Nodes = seeds + papers they cite + papers that cite them.
  * Edges = citation relationships among that node set.
  */
+/**
+ * Cached entry point. The network only depends on the exact set of seed ids,
+ * so we key the cache on their sorted signature. Adding/removing a paper changes
+ * the signature and rebuilds automatically — no manual invalidation needed.
+ *
+ * - In-flight requests are de-duped so two quick mounts don't double-fetch.
+ * - Results live in module memory (survives client-side navigation) and are
+ *   mirrored to sessionStorage (survives a tab reload) with a TTL.
+ */
+const NETWORK_CACHE_TTL = 1000 * 60 * 30; // 30 minutes
+const netMemCache = new Map<string, { at: number; net: Network }>();
+const netInflight = new Map<string, Promise<Network>>();
+
+function seedSignature(seedIdsRaw: string[]): string {
+  return [...new Set(seedIdsRaw.map(openAlexIdToShort))].sort().join(",");
+}
+
 export async function buildNetwork(seedIdsRaw: string[]): Promise<Network> {
+  const sig = seedSignature(seedIdsRaw);
+
+  // 1. Fresh in-memory hit
+  const mem = netMemCache.get(sig);
+  if (mem && Date.now() - mem.at < NETWORK_CACHE_TTL) return mem.net;
+
+  // 2. De-dupe concurrent builds for the same seed set
+  const pending = netInflight.get(sig);
+  if (pending) return pending;
+
+  // 3. sessionStorage hit (survives a reload within the tab)
+  if (typeof window !== "undefined") {
+    try {
+      const raw = sessionStorage.getItem(`ezcite:net:${sig}`);
+      if (raw) {
+        const parsed = JSON.parse(raw) as { at: number; net: Network };
+        if (Date.now() - parsed.at < NETWORK_CACHE_TTL) {
+          netMemCache.set(sig, parsed);
+          return parsed.net;
+        }
+      }
+    } catch {
+      /* ignore corrupt/oversized cache */
+    }
+  }
+
+  // 4. Build, cache, persist
+  const p = buildNetworkUncached(seedIdsRaw)
+    .then((net) => {
+      const entry = { at: Date.now(), net };
+      netMemCache.set(sig, entry);
+      if (typeof window !== "undefined") {
+        try {
+          sessionStorage.setItem(`ezcite:net:${sig}`, JSON.stringify(entry));
+        } catch {
+          /* quota exceeded — memory cache still applies */
+        }
+      }
+      netInflight.delete(sig);
+      return net;
+    })
+    .catch((e) => {
+      netInflight.delete(sig);
+      throw e;
+    });
+  netInflight.set(sig, p);
+  return p;
+}
+
+async function buildNetworkUncached(seedIdsRaw: string[]): Promise<Network> {
   const seedIds = seedIdsRaw.map(openAlexIdToShort);
 
   // 1. Fetch each seed (full, with referenced_works)
@@ -45,7 +112,7 @@ export async function buildNetwork(seedIdsRaw: string[]): Promise<Network> {
 
   // 2. Fetch citing works for each seed (incoming citations)
   const citingLists = await Promise.all(
-    seedIds.map((id) => getCitingWorks(id, MAX_CITING_PER_SEED))
+    seedIds.map((id) => getCitingWorks(id, MAX_CITING_PER_SEED)),
   );
 
   // 3. Collect candidate node ids: seeds + refs + citing
@@ -98,7 +165,7 @@ export async function buildNetwork(seedIdsRaw: string[]): Promise<Network> {
 
   // 7. Similarity to seeds (bibliographic coupling: shared references)
   const seedRefSets = seeds.map(
-    (s) => new Set((s.referenced_works ?? []).map(openAlexIdToShort))
+    (s) => new Set((s.referenced_works ?? []).map(openAlexIdToShort)),
   );
   const seedSet = new Set(seedIds);
 
@@ -141,7 +208,7 @@ export function pageRank(
   nodeIds: Set<string>,
   edges: NetEdge[],
   damping = 0.85,
-  iterations = 40
+  iterations = 40,
 ): Map<string, number> {
   const n = nodeIds.size;
   const ids = [...nodeIds];
@@ -185,7 +252,12 @@ export interface PathResult {
  * Find shortest citation paths between two papers, treating citations as
  * an undirected graph (a connects to b if either cites the other).
  */
-export function findPaths(network: Network, aId: string, bId: string, maxPaths = 3): string[][] {
+export function findPaths(
+  network: Network,
+  aId: string,
+  bId: string,
+  maxPaths = 3,
+): string[][] {
   const a = openAlexIdToShort(aId);
   const b = openAlexIdToShort(bId);
 
@@ -232,7 +304,10 @@ export function findPaths(network: Network, aId: string, bId: string, maxPaths =
 
 /** Aggregate top authors across the network. */
 export function topAuthors(network: Network, limit = 10) {
-  const counts = new Map<string, { name: string; papers: number; citations: number }>();
+  const counts = new Map<
+    string,
+    { name: string; papers: number; citations: number }
+  >();
   for (const node of network.nodes) {
     for (const a of node.work.authorships ?? []) {
       const name = a.author.display_name;
@@ -243,7 +318,9 @@ export function topAuthors(network: Network, limit = 10) {
       counts.set(name, cur);
     }
   }
-  return [...counts.values()].sort((a, b) => b.papers - a.papers).slice(0, limit);
+  return [...counts.values()]
+    .sort((a, b) => b.papers - a.papers)
+    .slice(0, limit);
 }
 
 /** Aggregate top institutions across the network. */
@@ -262,5 +339,7 @@ export function topInstitutions(network: Network, limit = 10) {
       }
     }
   }
-  return [...counts.values()].sort((a, b) => b.papers - a.papers).slice(0, limit);
+  return [...counts.values()]
+    .sort((a, b) => b.papers - a.papers)
+    .slice(0, limit);
 }

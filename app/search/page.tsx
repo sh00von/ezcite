@@ -11,15 +11,22 @@ import {
   LockOpen,
   SlidersHorizontal,
   Sparkle,
+  Lightning,
 } from "@phosphor-icons/react";
 import { searchWorks } from "@/lib/openalex";
+import { expandQuery } from "@/lib/ai";
 import type { Work, SearchFilters } from "@/lib/types";
 import { PaperCard } from "@/components/paper/paper-card";
 import { EmptyState } from "@/components/ui/empty-state";
 
 const CURRENT_YEAR = new Date().getFullYear();
 
-const SUGGESTIONS = ["machine learning", "climate change", "CRISPR", "large language models"];
+const SUGGESTIONS = [
+  "machine learning",
+  "climate change",
+  "CRISPR",
+  "large language models",
+];
 
 function SearchInner() {
   const searchParams = useSearchParams();
@@ -35,6 +42,9 @@ function SearchInner() {
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
+  const [aiExplanation, setAiExplanation] = useState("");
+  const [aiOriginalQuery, setAiOriginalQuery] = useState("");
 
   const [yearFrom, setYearFrom] = useState("");
   const [yearTo, setYearTo] = useState("");
@@ -58,16 +68,45 @@ function SearchInner() {
 
   useEffect(() => {
     const q = searchParams.get("q");
+    const isAi = searchParams.get("ai") === "true";
     if (!q) {
       router.replace("/");
       return;
     }
     setQuery(q);
-    const f: SearchFilters = { query: q, openAccessOnly: false };
-    setFilters(f);
-    doSearch(f, 1);
+
+    // Only run if the query or AI mode actually changed to avoid infinite loops
+    if (isAi) {
+      setLoading(true);
+      setAiOriginalQuery(q);
+      setAiExplanation("");
+      expandQuery(q)
+        .then((res) => {
+          setAiExplanation(res.explanation);
+          const f: SearchFilters = {
+            query: res.optimizedQuery,
+            openAccessOnly: false,
+          };
+          setFilters(f);
+          doSearch(f, 1);
+        })
+        .catch(() => {
+          setError(
+            "AI failed to process query. Falling back to standard search.",
+          );
+          const f: SearchFilters = { query: q, openAccessOnly: false };
+          setFilters(f);
+          doSearch(f, 1);
+        });
+    } else {
+      setAiOriginalQuery("");
+      setAiExplanation("");
+      const f: SearchFilters = { query: q, openAccessOnly: false };
+      setFilters(f);
+      doSearch(f, 1);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchParams, router]);
+  }, [searchParams.get("q"), searchParams.get("ai"), router]);
 
   function runSearch(q: string) {
     const f: SearchFilters = {
@@ -79,8 +118,15 @@ function SearchInner() {
     };
     setFilters(f);
     setPage(1);
-    router.push(`/search?q=${encodeURIComponent(q.trim())}`);
-    doSearch(f, 1);
+
+    const isAi = searchParams.get("ai") === "true";
+    router.push(
+      `/search?q=${encodeURIComponent(q.trim())}${isAi ? "&ai=true" : ""}`,
+    );
+
+    if (!isAi) {
+      doSearch(f, 1);
+    }
   }
 
   function applyFilter(patch: Partial<SearchFilters>) {
@@ -97,98 +143,113 @@ function SearchInner() {
   }
 
   function clearFilters() {
-    setYearFrom(""); setYearTo(""); setMinCit(""); setOaOnly(false);
+    setYearFrom("");
+    setYearTo("");
+    setMinCit("");
+    setOaOnly(false);
     const f: SearchFilters = { query: filters.query, openAccessOnly: false };
     setFilters(f);
     doSearch(f, 1);
   }
 
   const totalPages = Math.ceil(Math.min(total, 10000) / 20);
-  const hasFilters = !!(filters.openAccessOnly || filters.yearFrom || filters.yearTo || filters.minCitations);
+  const hasFilters = !!(
+    filters.openAccessOnly ||
+    filters.yearFrom ||
+    filters.yearTo ||
+    filters.minCitations
+  );
 
   return (
     <div className="min-h-screen">
-      {/* Sticky search header */}
-      <header className="sticky top-0 z-30 border-b border-border bg-background/80 backdrop-blur-md">
-        <div className="mx-auto max-w-6xl px-6 lg:px-8 py-4">
-          <form
-            onSubmit={(e) => { e.preventDefault(); runSearch(query); }}
-            className="flex gap-2"
-          >
-            <div className="relative flex-1">
-              <MagnifyingGlass className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-              <input
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search 250M+ scholarly works…"
-                className="w-full rounded-xl border border-border bg-card py-2.5 pl-10 pr-4 text-sm shadow-sm outline-none transition focus:border-ring focus:ring-2 focus:ring-ring/20"
-              />
-            </div>
-            <button
-              type="submit"
-              className="rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary/90 transition-colors"
-            >
-              Search
-            </button>
-          </form>
-        </div>
-      </header>
-
       <div className="mx-auto max-w-6xl px-6 lg:px-8 py-6">
         <div className="flex gap-8">
           {/* Filter rail */}
           <aside className="hidden lg:block w-52 shrink-0">
             <div className="sticky top-24 flex flex-col gap-6">
               <div className="flex items-center justify-between">
-                <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-foreground">
+                <span className="flex items-center gap-1.5 text-sm font-semibold uppercase tracking-wider text-foreground">
                   <SlidersHorizontal className="size-3.5" />
                   Filters
                 </span>
                 {hasFilters && (
-                  <button type="button" onClick={clearFilters} className="text-xs text-muted-foreground hover:text-destructive transition-colors">
+                  <button
+                    type="button"
+                    onClick={clearFilters}
+                    className="text-sm text-muted-foreground hover:text-destructive transition-colors"
+                  >
                     Clear
                   </button>
                 )}
               </div>
 
               <div>
-                <p className="mb-2 text-xs font-medium text-muted-foreground">Publication Year</p>
+                <p className="mb-2 text-sm font-medium text-muted-foreground">
+                  Publication Year
+                </p>
                 <div className="flex items-center gap-2">
                   <input
-                    type="number" min={1900} max={CURRENT_YEAR} value={yearFrom}
+                    type="number"
+                    min={1900}
+                    max={CURRENT_YEAR}
+                    value={yearFrom}
                     onChange={(e) => setYearFrom(e.target.value)}
-                    onBlur={() => applyFilter({ yearFrom: yearFrom ? +yearFrom : undefined })}
+                    onBlur={() => {
+                      const val = yearFrom ? +yearFrom : undefined;
+                      if (val !== filters.yearFrom)
+                        applyFilter({ yearFrom: val });
+                    }}
                     placeholder="From"
-                    className="w-full rounded-lg border border-input bg-background px-2.5 py-1.5 text-xs outline-none focus:border-ring transition"
+                    className="w-full rounded-lg border border-input bg-background px-2.5 py-1.5 text-sm outline-none focus:border-ring transition"
                   />
                   <span className="text-muted-foreground">–</span>
                   <input
-                    type="number" min={1900} max={CURRENT_YEAR} value={yearTo}
+                    type="number"
+                    min={1900}
+                    max={CURRENT_YEAR}
+                    value={yearTo}
                     onChange={(e) => setYearTo(e.target.value)}
-                    onBlur={() => applyFilter({ yearTo: yearTo ? +yearTo : undefined })}
+                    onBlur={() => {
+                      const val = yearTo ? +yearTo : undefined;
+                      if (val !== filters.yearTo) applyFilter({ yearTo: val });
+                    }}
                     placeholder="To"
-                    className="w-full rounded-lg border border-input bg-background px-2.5 py-1.5 text-xs outline-none focus:border-ring transition"
+                    className="w-full rounded-lg border border-input bg-background px-2.5 py-1.5 text-sm outline-none focus:border-ring transition"
                   />
                 </div>
               </div>
 
               <div>
-                <p className="mb-2 text-xs font-medium text-muted-foreground">Min. Citations</p>
+                <p className="mb-2 text-sm font-medium text-muted-foreground">
+                  Min. Citations
+                </p>
                 <input
-                  type="number" min={0} value={minCit}
+                  type="number"
+                  min={0}
+                  value={minCit}
                   onChange={(e) => setMinCit(e.target.value)}
-                  onBlur={() => applyFilter({ minCitations: minCit ? +minCit : undefined })}
+                  onBlur={() => {
+                    const val = minCit ? +minCit : undefined;
+                    if (val !== filters.minCitations)
+                      applyFilter({ minCitations: val });
+                  }}
                   placeholder="e.g. 10"
-                  className="w-full rounded-lg border border-input bg-background px-2.5 py-1.5 text-xs outline-none focus:border-ring transition"
+                  className="w-full rounded-lg border border-input bg-background px-2.5 py-1.5 text-sm outline-none focus:border-ring transition"
                 />
               </div>
 
               <div>
-                <p className="mb-2 text-xs font-medium text-muted-foreground">Access</p>
+                <p className="mb-2 text-sm font-medium text-muted-foreground">
+                  Access
+                </p>
                 <button
                   type="button"
-                  onClick={() => { const v = !oaOnly; setOaOnly(v); applyFilter({ openAccessOnly: v }); }}
-                  className={`flex w-full items-center gap-2 rounded-lg border px-3 py-2 text-xs font-medium transition-colors ${
+                  onClick={() => {
+                    const v = !oaOnly;
+                    setOaOnly(v);
+                    applyFilter({ openAccessOnly: v });
+                  }}
+                  className={`flex w-full items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium transition-colors ${
                     oaOnly
                       ? "border-emerald-400/60 bg-emerald-50 text-emerald-700"
                       : "border-border text-muted-foreground hover:text-foreground hover:border-foreground/20"
@@ -196,7 +257,9 @@ function SearchInner() {
                 >
                   <LockOpen className="size-3.5" />
                   Open Access only
-                  {oaOnly && <span className="ml-auto size-2 rounded-full bg-emerald-500" />}
+                  {oaOnly && (
+                    <span className="ml-auto size-2 rounded-full bg-emerald-500" />
+                  )}
                 </button>
               </div>
             </div>
@@ -207,7 +270,11 @@ function SearchInner() {
             {loading && (
               <div className="flex flex-col items-center justify-center py-24 gap-3">
                 <SpinnerGap className="size-6 animate-spin text-primary" />
-                <p className="text-sm text-muted-foreground">Searching OpenAlex…</p>
+                <p className="text-sm text-muted-foreground">
+                  {searchParams.get("ai") === "true" && !aiExplanation
+                    ? "AI is analyzing your query…"
+                    : "Searching OpenAlex…"}
+                </p>
               </div>
             )}
 
@@ -221,9 +288,14 @@ function SearchInner() {
               <>
                 <div className="flex items-center justify-between mb-4">
                   <p className="text-sm text-muted-foreground">
-                    <span className="font-semibold text-foreground">{total.toLocaleString()}</span> results
+                    <span className="font-semibold text-foreground">
+                      {total.toLocaleString()}
+                    </span>{" "}
+                    results
                   </p>
-                  <span className="text-xs text-muted-foreground">Page {page} of {totalPages}</span>
+                  <span className="text-sm text-muted-foreground">
+                    Page {page} of {totalPages}
+                  </span>
                 </div>
 
                 <div className="flex flex-col gap-3">
@@ -238,20 +310,23 @@ function SearchInner() {
                     type="button"
                     disabled={page === 1}
                     onClick={() => handlePageChange(page - 1)}
-                    className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-xs font-medium disabled:opacity-40 hover:bg-muted transition-colors"
+                    className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm font-medium disabled:opacity-40 hover:bg-muted transition-colors"
                   >
                     <CaretLeft className="size-3.5" /> Prev
                   </button>
                   <div className="flex items-center gap-1">
                     {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-                      const p = Math.max(1, Math.min(page - 2, totalPages - 4)) + i;
+                      const p =
+                        Math.max(1, Math.min(page - 2, totalPages - 4)) + i;
                       return (
                         <button
                           key={p}
                           type="button"
                           onClick={() => handlePageChange(p)}
-                          className={`size-8 rounded-lg text-xs font-medium transition-colors ${
-                            p === page ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"
+                          className={`size-8 rounded-lg text-sm font-medium transition-colors ${
+                            p === page
+                              ? "bg-primary text-primary-foreground"
+                              : "text-muted-foreground hover:bg-muted"
                           }`}
                         >
                           {p}
@@ -263,7 +338,7 @@ function SearchInner() {
                     type="button"
                     disabled={page >= totalPages}
                     onClick={() => handlePageChange(page + 1)}
-                    className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-xs font-medium disabled:opacity-40 hover:bg-muted transition-colors"
+                    className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm font-medium disabled:opacity-40 hover:bg-muted transition-colors"
                   >
                     Next <CaretRight className="size-3.5" />
                   </button>
@@ -291,8 +366,11 @@ function SearchInner() {
                         <button
                           key={s}
                           type="button"
-                          onClick={() => { setQuery(s); runSearch(s); }}
-                          className="rounded-full border border-border px-3 py-1 text-xs text-muted-foreground hover:border-foreground/20 hover:text-foreground transition-colors"
+                          onClick={() => {
+                            setQuery(s);
+                            runSearch(s);
+                          }}
+                          className="rounded-full border border-border px-3 py-1 text-sm text-muted-foreground hover:border-foreground/20 hover:text-foreground transition-colors"
                         >
                           {s}
                         </button>

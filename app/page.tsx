@@ -2,21 +2,68 @@
 
 import { useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
 import {
-  SlidersHorizontal,
   CaretDown,
+  CaretUp,
   MagnifyingGlass,
+  Sparkle,
+  SlidersHorizontal,
+  Check,
 } from "@phosphor-icons/react";
 
-const TYPES = ["works", "authors", "sources", "institutions", "concepts"] as const;
-type SearchType = (typeof TYPES)[number];
+const FAQS = [
+  {
+    q: "How is EzCite different from Google Scholar?",
+    a: "EzCite is built on the OpenAlex dataset — a fully open catalog of 250M+ scholarly works. Unlike Google Scholar, you can build citation networks, discover related papers through PageRank, and export references in multiple formats.",
+  },
+  {
+    q: "How does the citation network work?",
+    a: "When you add seed papers to your list, EzCite builds a graph of their references and citations. It then uses PageRank to rank which papers are most influential in that network, and bibliographic coupling to find similar papers.",
+  },
+  {
+    q: "What export formats are supported?",
+    a: "You can export your references in APA, MLA, Chicago, Harvard, IEEE, Vancouver, BibTeX, and RIS formats. You can copy to clipboard or download as a file.",
+  },
+  {
+    q: "Is EzCite free to use?",
+    a: "Yes, completely. EzCite is an open-source tool powered by the OpenAlex API, which provides free and open access to the world's scholarly metadata.",
+  },
+  {
+    q: "Can I save and organize papers?",
+    a: "Absolutely. Save any paper to your list, add tags and notes, then export when you're ready. Your list persists in your browser's local storage.",
+  },
+];
 
-export default function DashboardPage() {
+function FAQ({ q, a }: { q: string; a: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="border-b border-border">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        className="flex w-full items-center justify-between py-5 text-left text-[15px] font-medium text-foreground hover:text-primary transition-colors"
+      >
+        {q}
+        {open ? (
+          <CaretUp className="size-4 shrink-0 text-muted-foreground" />
+        ) : (
+          <CaretDown className="size-4 shrink-0 text-muted-foreground" />
+        )}
+      </button>
+      {open && (
+        <p className="pb-5 text-sm text-muted-foreground leading-relaxed -mt-1">
+          {a}
+        </p>
+      )}
+    </div>
+  );
+}
+
+export default function HomePage() {
   const router = useRouter();
   const [query, setQuery] = useState("");
-  const [type, setType] = useState<SearchType>("works");
-  const [typeOpen, setTypeOpen] = useState(false);
+  const [aiMode, setAiMode] = useState(false);
+  const [aiMenuOpen, setAiMenuOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -29,110 +76,183 @@ export default function DashboardPage() {
     e.preventDefault();
     const q = query.trim();
     if (!q) return;
-    router.push(`/search?q=${encodeURIComponent(q)}&type=${type}`);
+    router.push(
+      `/search?q=${encodeURIComponent(q)}${aiMode ? "&ai=true" : ""}`,
+    );
   }
 
   if (!mounted) return null;
 
   return (
-    <div className="flex min-h-screen flex-col">
-      {/* ── HERO ── */}
-      <section className="flex flex-1 items-center justify-center px-8 pb-16 pt-16">
-        <div className="w-full max-w-2xl">
-        <h1 className="text-[3.5rem] font-black leading-[1.08] tracking-tight text-foreground">
-          All the world&apos;s research,<br />
+    <div className="bg-background">
+      {/* ═══════════════════════════════════
+          HERO
+          ═══════════════════════════════════ */}
+      <section className="mx-auto max-w-6xl px-6 pb-24 pt-16 sm:pt-24 flex flex-col items-center text-center">
+        <h1 className="text-[2.5rem] sm:text-[3.25rem] font-extrabold leading-[1.12] tracking-tight text-foreground">
+          All the world&apos;s research,
+          <br />
           connected and open.
         </h1>
 
-        <p className="mt-5 max-w-lg text-base leading-relaxed text-muted-foreground">
-          Search 250M+ scholarly works, save papers into collections,
-          and visualise connections with mind maps — all fully free.
+        <p className="mt-6 max-w-2xl text-[15px] text-muted-foreground leading-relaxed">
+          Inspired by the Library of Alexandria, we catalog 250&nbsp;million
+          scholarly works, linking them to authors, institutions, funders, and
+          more — all fully open.
         </p>
 
-        {/* Search card */}
+        {/* Search */}
         <form
           onSubmit={handleSearch}
-          className="mt-8 max-w-xl rounded-xl border border-border bg-card shadow-sm overflow-hidden"
+          className="mt-10 w-full max-w-3xl text-left"
         >
-          {/* Input area */}
-          <div className="flex items-center px-4 pt-4 pb-3">
-            <MagnifyingGlass className="size-4 shrink-0 text-muted-foreground mr-3" />
-            <input
-              ref={inputRef}
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={`Search ${type === "works" ? "250M" : type === "authors" ? "90M" : "230K"}+ ${type}…`}
-              className="flex-1 bg-transparent text-sm text-foreground placeholder:text-muted-foreground/60 outline-none"
-            />
-          </div>
-
-          {/* Bottom toolbar inside card */}
-          <div className="flex items-center justify-between border-t border-border px-3 py-2">
-            {/* Type selector */}
+          <div className="rounded-xl border border-border bg-card overflow-visible transition-colors focus-within:border-foreground/20">
+            {/* Input Row */}
             <div className="relative">
-              <button
-                type="button"
-                onClick={() => setTypeOpen((v) => !v)}
-                className="flex items-center gap-1.5 rounded-md border border-border bg-muted px-2.5 py-1 text-xs font-medium text-foreground hover:bg-accent transition-colors"
-              >
-                {type}
-                <CaretDown className={`size-3 transition-transform ${typeOpen ? "rotate-180" : ""}`} />
-              </button>
-              {typeOpen && (
-                <div className="absolute left-0 top-8 z-20 min-w-[120px] rounded-lg border border-border bg-card shadow-lg overflow-hidden">
-                  {TYPES.map((t) => (
-                    <button
-                      key={t}
-                      type="button"
-                      onClick={() => { setType(t); setTypeOpen(false); }}
-                      className={`flex w-full items-center px-3 py-2 text-xs transition-colors ${
-                        t === type
-                          ? "bg-primary/10 text-primary font-medium"
-                          : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                      }`}
-                    >
-                      {t}
-                    </button>
-                  ))}
-                </div>
-              )}
+              <input
+                ref={inputRef}
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search 480M scholarly works"
+                className="w-full bg-transparent px-5 py-4 text-[17px] text-foreground placeholder:text-muted-foreground/50 outline-none"
+              />
             </div>
 
-            {/* Right side actions */}
-            <div className="flex items-center gap-3 text-xs text-muted-foreground">
-              <Link
-                href="/search"
-                className="flex items-center gap-1 hover:text-foreground transition-colors"
-              >
-                <SlidersHorizontal className="size-3.5" />
-                filters
-              </Link>
-              <button
-                type="submit"
-                className="rounded-md bg-foreground px-3 py-1 text-xs font-semibold text-background hover:bg-foreground/80 transition-colors"
-              >
-                Search
-              </button>
+            {/* Toolbar Row */}
+            <div className="flex items-center justify-between px-3 py-2 border-t border-border/50">
+              {/* Left Toolbar */}
+              <div></div>
+
+              {/* Right Toolbar */}
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  className="text-muted-foreground hover:text-foreground transition p-1.5"
+                >
+                  <SlidersHorizontal className="size-4.5" />
+                </button>
+
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setAiMenuOpen(!aiMenuOpen)}
+                    className="flex items-center gap-1.5 rounded-md bg-muted/40 hover:bg-muted px-3 py-1.5 text-[15px] font-medium text-foreground transition"
+                  >
+                    {aiMode ? "semantic" : "boolean"}
+                    <CaretDown className="size-3.5 text-muted-foreground" />
+                  </button>
+
+                  {/* AI Menu Popover */}
+                  {aiMenuOpen && (
+                    <div className="absolute right-0 top-full mt-2 w-72 rounded-xl border border-border bg-card p-1.5 shadow-xl z-50">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAiMode(false);
+                          setAiMenuOpen(false);
+                        }}
+                        className="flex w-full items-start justify-between rounded-lg p-3 text-left hover:bg-muted transition"
+                      >
+                        <div>
+                          <p className="text-sm font-medium text-foreground">
+                            Boolean
+                          </p>
+                          <p className="mt-0.5 text-[13px] text-muted-foreground">
+                            Keyword search with operators
+                          </p>
+                        </div>
+                        {!aiMode && (
+                          <Check className="size-4 text-muted-foreground mt-0.5" />
+                        )}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAiMode(true);
+                          setAiMenuOpen(false);
+                        }}
+                        className="flex w-full items-start justify-between rounded-lg p-3 text-left hover:bg-muted transition"
+                      >
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <p className="text-sm font-medium text-foreground">
+                              Semantic
+                            </p>
+                            <span className="rounded-full bg-muted-foreground/15 px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+                              beta
+                            </span>
+                          </div>
+                          <p className="mt-0.5 text-[13px] text-muted-foreground">
+                            AI-powered meaning search
+                          </p>
+                        </div>
+                        {aiMode && (
+                          <Check className="size-4 text-muted-foreground mt-0.5" />
+                        )}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
             </div>
           </div>
         </form>
+      </section>
 
-        {/* Quick searches */}
-        <div className="mt-4 flex flex-wrap gap-2">
-          {["machine learning", "climate change", "CRISPR", "large language models", "cancer immunotherapy"].map((q) => (
-            <button
-              key={q}
-              type="button"
-              onClick={() => router.push(`/search?q=${encodeURIComponent(q)}`)}
-              className="rounded-full border border-border px-3 py-1 text-xs text-muted-foreground hover:border-primary/40 hover:text-foreground transition-colors"
-            >
-              {q}
-            </button>
-          ))}
-        </div>
+      {/* ═══════════════════════════════════
+          BUILT FOR
+          ═══════════════════════════════════ */}
+      <section className="border-t border-border">
+        <div className="mx-auto max-w-6xl px-6 py-16 sm:py-24">
+          <h2 className="text-center text-2xl sm:text-[1.75rem] font-extrabold tracking-tight text-foreground">
+            Built for researchers
+          </h2>
+
+          <div className="mt-12 sm:mt-16 grid grid-cols-1 sm:grid-cols-3 gap-10 sm:gap-12 text-center sm:text-left">
+            {[
+              {
+                title: "Literature Review",
+                desc: "Build citation networks from seed papers. PageRank surfaces the most influential works, while bibliographic coupling discovers similar papers.",
+              },
+              {
+                title: "Reference Management",
+                desc: "Save papers to your list, organize with tags and notes, and export formatted references in APA, MLA, BibTeX, RIS, and more.",
+              },
+              {
+                title: "Open Discovery",
+                desc: "Search 250M+ works across every discipline. Filter by year, citations, and open access status — all powered by the open OpenAlex dataset.",
+              },
+            ].map(({ title, desc }) => (
+              <div key={title}>
+                <h3 className="text-[15px] font-bold text-foreground">
+                  {title}
+                </h3>
+                <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
+                  {desc}
+                </p>
+              </div>
+            ))}
+          </div>
         </div>
       </section>
 
+      {/* ═══════════════════════════════════
+          FAQ
+          ═══════════════════════════════════ */}
+      <section className="border-t border-border">
+        <div className="mx-auto max-w-6xl px-6 py-16 sm:py-24">
+          <h2 className="text-center text-2xl sm:text-[1.75rem] font-extrabold tracking-tight text-foreground mb-10 sm:mb-14">
+            Frequently asked questions
+          </h2>
+
+          <div className="mx-auto max-w-3xl border-t border-border">
+            {FAQS.map((faq) => (
+              <FAQ key={faq.q} q={faq.q} a={faq.a} />
+            ))}
+          </div>
+        </div>
+      </section>
     </div>
   );
 }

@@ -1,0 +1,590 @@
+"use client";
+
+import { useEffect, useState, Suspense } from "react";
+import { useSearchParams, useRouter, usePathname } from "next/navigation";
+import Link from "next/link";
+import {
+  ArrowSquareOut,
+  Quotes,
+  LockOpen,
+  Lock,
+  SpinnerGap,
+  Tag,
+  Users,
+  CalendarBlank,
+  BookOpen,
+  Article,
+  Export,
+  BookmarkSimple,
+  X,
+  Plus,
+  Check,
+} from "@phosphor-icons/react";
+import {
+  getWork,
+  reconstructAbstract,
+  getWorksByIds,
+  openAlexIdToShort,
+  getCitingWorks,
+} from "@/lib/openalex";
+import type { Work } from "@/lib/types";
+import { cn } from "@/lib/utils";
+import { useToast } from "@/components/ui/toast";
+import { useList } from "@/components/list/list-context";
+import { ExportModal } from "@/components/paper/export-modal";
+
+function PaperDrawerContent() {
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+  const id = searchParams.get("v");
+
+  const toast = useToast();
+  const { ids, toggle } = useList();
+  const [work, setWork] = useState<Work | null>(null);
+  const [refs, setRefs] = useState<Work[]>([]);
+  const [citing, setCiting] = useState<Work[]>([]);
+  const [refsPage, setRefsPage] = useState(1);
+  const [citingPage, setCitingPage] = useState(1);
+  const [loadingMoreRefs, setLoadingMoreRefs] = useState(false);
+  const [loadingMoreCiting, setLoadingMoreCiting] = useState(false);
+  const [tab, setTab] = useState<"references" | "citations">("references");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [exportOpen, setExportOpen] = useState(false);
+
+  const workShortId = work ? openAlexIdToShort(work.id) : "";
+  const isSaved = ids.has(workShortId);
+
+  function closeDrawer() {
+    const params = new URLSearchParams(searchParams);
+    params.delete("v");
+    router.push(`${pathname}?${params.toString()}`, { scroll: false });
+  }
+
+  useEffect(() => {
+    if (!id) {
+      setWork(null);
+      return;
+    }
+
+    let isMounted = true;
+
+    async function load() {
+      setLoading(true);
+      setError("");
+      setTab("references");
+      setRefsPage(1);
+      setCitingPage(1);
+      try {
+        const data = await getWork(id as string);
+        if (!isMounted) return;
+        setWork(data);
+
+        const refPromise = data.referenced_works?.length
+          ? getWorksByIds(
+              data.referenced_works.slice(0, 20).map(openAlexIdToShort),
+            )
+          : Promise.resolve([]);
+
+        const citingPromise = getCitingWorks(data.id, 1, 20);
+
+        const [refWorks, citingWorks] = await Promise.all([
+          refPromise,
+          citingPromise,
+        ]);
+        if (!isMounted) return;
+        setRefs(refWorks);
+        setCiting(citingWorks);
+      } catch {
+        if (!isMounted) return;
+        setError("Could not load paper.");
+      } finally {
+        if (isMounted) setLoading(false);
+      }
+    }
+
+    const timer = setTimeout(() => {
+      load();
+    }, 50);
+
+    return () => {
+      isMounted = false;
+      clearTimeout(timer);
+    };
+  }, [id]);
+
+  async function loadMoreRefs() {
+    if (!work || !work.referenced_works) return;
+    setLoadingMoreRefs(true);
+    const nextPage = refsPage + 1;
+    const startIndex = refsPage * 20;
+    const endIndex = startIndex + 20;
+    const nextIds = work.referenced_works
+      .slice(startIndex, endIndex)
+      .map(openAlexIdToShort);
+
+    if (nextIds.length > 0) {
+      try {
+        const moreRefs = await getWorksByIds(nextIds);
+        setRefs((prev) => [...prev, ...moreRefs]);
+        setRefsPage(nextPage);
+      } catch (e) {
+        toast("Failed to load more references", "error");
+      }
+    }
+    setLoadingMoreRefs(false);
+  }
+
+  async function loadMoreCiting() {
+    if (!work) return;
+    setLoadingMoreCiting(true);
+    const nextPage = citingPage + 1;
+    try {
+      const moreCiting = await getCitingWorks(work.id, nextPage, 20);
+      setCiting((prev) => [...prev, ...moreCiting]);
+      setCitingPage(nextPage);
+    } catch (e) {
+      toast("Failed to load more citations", "error");
+    }
+    setLoadingMoreCiting(false);
+  }
+
+  const isLoading =
+    loading || (!!id && (!work || openAlexIdToShort(work.id) !== id));
+
+  const hasMoreRefs = work?.referenced_works
+    ? refs.length < work.referenced_works.length
+    : false;
+  const hasMoreCiting =
+    work?.cited_by_count != null ? citing.length < work.cited_by_count : false;
+
+  if (!id) return null;
+
+  return (
+    <>
+      {/* Backdrop overlay */}
+      <div
+        className="fixed inset-0 z-[100] bg-black/20 animate-in fade-in duration-150"
+        onClick={closeDrawer}
+      />
+
+      {/* Drawer panel */}
+      <div className="fixed inset-y-0 right-0 z-[101] flex w-full max-w-4xl flex-col border-l border-border bg-card animate-in slide-in-from-right duration-150 ease-out">
+        {/* Header toolbar */}
+        <div className="flex h-14 shrink-0 items-center justify-between border-b border-border px-4">
+          <h2 className="text-sm font-semibold">Paper Details</h2>
+          <button
+            type="button"
+            onClick={closeDrawer}
+            className="flex size-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+          >
+            <X className="size-4" />
+          </button>
+        </div>
+
+        {/* Content area */}
+        <div className="flex-1 overflow-y-auto p-6">
+          {isLoading ? (
+            <div className="flex h-full items-center justify-center gap-2 text-sm text-muted-foreground">
+              <SpinnerGap className="size-4 animate-spin" />
+              Loading paper…
+            </div>
+          ) : error || !work ? (
+            <div className="flex flex-col items-center justify-center py-20">
+              <p className="text-sm text-destructive">
+                {error || "This paper could not be loaded."}
+              </p>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-8">
+              {/* Header Title & Actions */}
+              <div>
+                <h1 className="text-xl font-bold leading-tight text-primary mb-4">
+                  {work.display_name || work.title}
+                </h1>
+
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const now = toggle(work);
+                      toast(
+                        now ? "Saved to your list" : "Removed from list",
+                        now ? "success" : "info",
+                      );
+                    }}
+                    className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors ${
+                      isSaved
+                        ? "border-primary/30 bg-primary/10 text-primary font-semibold"
+                        : "border-border text-muted-foreground hover:text-foreground hover:bg-muted"
+                    }`}
+                  >
+                    <BookmarkSimple
+                      weight={isSaved ? "fill" : "regular"}
+                      className="size-3.5"
+                    />
+                    {isSaved ? "Saved" : "Save"}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setExportOpen(true)}
+                    className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+                  >
+                    <Export className="size-3.5" />
+                    Export
+                  </button>
+
+                  {(() => {
+                    const pdfUrl =
+                      work.open_access?.oa_url ||
+                      work.primary_location?.pdf_url;
+                    const landingUrl = work.primary_location?.landing_page_url;
+                    const doiUrl = work.doi
+                      ? `https://doi.org/${work.doi}`
+                      : null;
+                    const externalUrl = pdfUrl || landingUrl || doiUrl;
+                    if (!externalUrl) return null;
+                    return (
+                      <a
+                        href={externalUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
+                      >
+                        <ArrowSquareOut className="size-3.5" />
+                        {pdfUrl ? "Open PDF" : "Open"}
+                      </a>
+                    );
+                  })()}
+                </div>
+              </div>
+
+              {/* Meta information row */}
+              <div className="flex flex-wrap items-center gap-4 text-sm">
+                {work.open_access?.is_oa ? (
+                  <span className="inline-flex items-center gap-1 font-semibold text-emerald-600">
+                    <LockOpen weight="fill" className="size-3.5" /> Open Access
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1 font-medium text-muted-foreground">
+                    <Lock className="size-3.5" /> Closed Access
+                  </span>
+                )}
+                {work.publication_year && (
+                  <span className="flex items-center gap-1 text-muted-foreground">
+                    <CalendarBlank className="size-3.5" />{" "}
+                    {work.publication_year}
+                  </span>
+                )}
+                {work.cited_by_count != null && (
+                  <span className="flex items-center gap-1 text-muted-foreground">
+                    <Quotes className="size-3.5" />{" "}
+                    {work.cited_by_count.toLocaleString()} citations
+                  </span>
+                )}
+                {work.primary_location?.source?.display_name && (
+                  <span className="flex items-center gap-1 text-muted-foreground">
+                    <BookOpen className="size-3.5" />{" "}
+                    {work.primary_location.source.display_name}
+                  </span>
+                )}
+              </div>
+
+              {/* Authors */}
+              {work.authorships && work.authorships.length > 0 && (
+                <section>
+                  <h3 className="mb-2 flex items-center gap-1.5 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+                    <Users className="size-3.5" /> Authors
+                  </h3>
+                  <div className="flex flex-col gap-1.5">
+                    {work.authorships.map((a, i) => (
+                      <div key={i} className="text-sm">
+                        <span className="font-medium text-foreground mr-1.5">
+                          {a.author.display_name}
+                        </span>
+                        {a.institutions?.[0] && (
+                          <span className="text-muted-foreground">
+                            {a.institutions[0].display_name}
+                          </span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              )}
+
+              {/* Abstract */}
+              {(() => {
+                const abstract = reconstructAbstract(
+                  work.abstract_inverted_index,
+                );
+                if (!abstract) return null;
+                return (
+                  <section>
+                    <h2 className="mb-2 flex items-center gap-1.5 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+                      <Article className="size-3.5" /> Abstract
+                    </h2>
+                    <p className="text-sm leading-relaxed text-foreground/80">
+                      {abstract}
+                    </p>
+                  </section>
+                );
+              })()}
+
+              {/* Concepts */}
+              {work.concepts && work.concepts.length > 0 && (
+                <section>
+                  <h2 className="mb-2 flex items-center gap-1.5 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+                    <Tag className="size-3.5" /> Topics &amp; Concepts
+                  </h2>
+                  <div className="flex flex-wrap gap-2">
+                    {work.concepts
+                      .filter((c) => c.level <= 2)
+                      .slice(0, 8)
+                      .map((c) => (
+                        <span
+                          key={c.id}
+                          className="rounded-full border border-border bg-muted/50 px-3 py-1 text-sm font-medium text-foreground"
+                        >
+                          {c.display_name}
+                        </span>
+                      ))}
+                  </div>
+                </section>
+              )}
+
+              {/* Tab selectors for References and Citations */}
+              <div>
+                <div className="flex gap-1 mb-4 border-b border-border">
+                  <button
+                    type="button"
+                    onClick={() => setTab("references")}
+                    className={`flex items-center gap-1.5 px-3 py-2 text-sm font-semibold uppercase tracking-wider border-b-2 -mb-px transition-colors ${
+                      tab === "references"
+                        ? "border-primary text-foreground font-bold"
+                        : "border-transparent text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    <BookOpen className="size-3.5" /> References ({refs.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setTab("citations")}
+                    className={`flex items-center gap-1.5 px-3 py-2 text-sm font-semibold uppercase tracking-wider border-b-2 -mb-px transition-colors ${
+                      tab === "citations"
+                        ? "border-primary text-foreground font-bold"
+                        : "border-transparent text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    <Quotes className="size-3.5" /> Citations ({citing.length})
+                  </button>
+                </div>
+
+                {/* References tab content */}
+                {tab === "references" && (
+                  <section>
+                    {refs.length === 0 ? (
+                      <p className="text-sm text-muted-foreground italic">
+                        No references found.
+                      </p>
+                    ) : (
+                      <div className="flex flex-col gap-2">
+                        {refs.map((ref) => {
+                          const refShort = openAlexIdToShort(ref.id);
+                          const refAuthors =
+                            ref.authorships
+                              ?.slice(0, 2)
+                              .map((a) => a.author.display_name) ?? [];
+                          const added = ids.has(refShort);
+
+                          // Convert current search params string, replacing 'v'
+                          const params = new URLSearchParams(searchParams);
+                          params.set("v", refShort);
+
+                          return (
+                            <div
+                              key={ref.id}
+                              className="group py-3 border-b border-border/50 last:border-0 transition-colors flex items-start justify-between gap-4"
+                            >
+                              <div className="flex-1 min-w-0">
+                                <Link
+                                  href={`${pathname}?${params.toString()}`}
+                                  scroll={false}
+                                  className="inline-block"
+                                >
+                                  <p className="text-sm font-medium text-primary hover:underline line-clamp-2 transition-colors">
+                                    {ref.display_name || ref.title}
+                                  </p>
+                                </Link>
+                                <p className="mt-0.5 text-sm text-muted-foreground line-clamp-1">
+                                  {refAuthors.join(", ")}
+                                  {ref.publication_year &&
+                                    ` · ${ref.publication_year}`}
+                                  {ref.cited_by_count != null &&
+                                    ` · ${ref.cited_by_count.toLocaleString()} citations`}
+                                </p>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.preventDefault();
+                                  const now = toggle(ref);
+                                  toast(
+                                    now
+                                      ? "Added to your list"
+                                      : "Removed from list",
+                                    now ? "success" : "info",
+                                  );
+                                }}
+                                className={cn(
+                                  "shrink-0 flex items-center gap-1 rounded-md px-2 py-1 text-sm font-medium transition-colors",
+                                  added
+                                    ? "bg-primary text-primary-foreground"
+                                    : "border border-primary/30 bg-primary/10 text-primary hover:bg-primary hover:text-primary-foreground",
+                                )}
+                              >
+                                {added ? (
+                                  <Check weight="bold" className="size-3.5" />
+                                ) : (
+                                  <Plus className="size-3.5" />
+                                )}
+                              </button>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                    {hasMoreRefs && (
+                      <div className="pt-4 flex justify-center">
+                        <button
+                          type="button"
+                          onClick={loadMoreRefs}
+                          disabled={loadingMoreRefs}
+                          className="rounded-lg border border-border bg-background px-4 py-2 text-sm font-semibold text-foreground hover:bg-muted transition-colors disabled:opacity-50 flex items-center gap-2"
+                        >
+                          {loadingMoreRefs && (
+                            <SpinnerGap className="size-3.5 animate-spin" />
+                          )}
+                          {loadingMoreRefs ? "Loading..." : "Load More"}
+                        </button>
+                      </div>
+                    )}
+                  </section>
+                )}
+
+                {/* Citations tab content */}
+                {tab === "citations" && (
+                  <section>
+                    {citing.length === 0 ? (
+                      <p className="text-sm text-muted-foreground italic">
+                        No citations found in the system.
+                      </p>
+                    ) : (
+                      <div className="flex flex-col gap-2">
+                        {citing.map((c) => {
+                          const citeShort = openAlexIdToShort(c.id);
+                          const citeAuthors =
+                            c.authorships
+                              ?.slice(0, 2)
+                              .map((a) => a.author.display_name) ?? [];
+                          const added = ids.has(citeShort);
+
+                          const params = new URLSearchParams(searchParams);
+                          params.set("v", citeShort);
+
+                          return (
+                            <div
+                              key={c.id}
+                              className="group py-3 border-b border-border/50 last:border-0 transition-colors flex items-start justify-between gap-4"
+                            >
+                              <div className="flex-1 min-w-0">
+                                <Link
+                                  href={`${pathname}?${params.toString()}`}
+                                  scroll={false}
+                                  className="inline-block"
+                                >
+                                  <p className="text-sm font-medium text-primary hover:underline line-clamp-2 transition-colors">
+                                    {c.display_name || c.title}
+                                  </p>
+                                </Link>
+                                <p className="mt-0.5 text-sm text-muted-foreground line-clamp-1">
+                                  {citeAuthors.join(", ")}
+                                  {c.publication_year &&
+                                    ` · ${c.publication_year}`}
+                                  {c.cited_by_count != null &&
+                                    ` · ${c.cited_by_count.toLocaleString()} citations`}
+                                </p>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.preventDefault();
+                                  const now = toggle(c);
+                                  toast(
+                                    now
+                                      ? "Added to your list"
+                                      : "Removed from list",
+                                    now ? "success" : "info",
+                                  );
+                                }}
+                                className={cn(
+                                  "shrink-0 flex items-center gap-1 rounded-md px-2 py-1 text-sm font-medium transition-colors",
+                                  added
+                                    ? "bg-primary text-primary-foreground"
+                                    : "border border-primary/30 bg-primary/10 text-primary hover:bg-primary hover:text-primary-foreground",
+                                )}
+                              >
+                                {added ? (
+                                  <Check weight="bold" className="size-3.5" />
+                                ) : (
+                                  <Plus className="size-3.5" />
+                                )}
+                              </button>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                    {hasMoreCiting && (
+                      <div className="pt-4 flex justify-center">
+                        <button
+                          type="button"
+                          onClick={loadMoreCiting}
+                          disabled={loadingMoreCiting}
+                          className="rounded-lg border border-border bg-background px-4 py-2 text-sm font-semibold text-foreground hover:bg-muted transition-colors disabled:opacity-50 flex items-center gap-2"
+                        >
+                          {loadingMoreCiting && (
+                            <SpinnerGap className="size-3.5 animate-spin" />
+                          )}
+                          {loadingMoreCiting ? "Loading..." : "Load More"}
+                        </button>
+                      </div>
+                    )}
+                  </section>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {work && (
+        <ExportModal
+          work={work}
+          open={exportOpen}
+          onClose={() => setExportOpen(false)}
+        />
+      )}
+    </>
+  );
+}
+
+export function PaperDrawer() {
+  return (
+    <Suspense fallback={null}>
+      <PaperDrawerContent />
+    </Suspense>
+  );
+}

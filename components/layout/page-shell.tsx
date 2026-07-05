@@ -15,13 +15,14 @@ interface PageShellProps {
   actions?: React.ReactNode;
   children: React.ReactNode;
   /** Max content width. Defaults to 5xl. */
-  width?: "3xl" | "4xl" | "5xl" | "full";
+  width?: "3xl" | "4xl" | "5xl" | "6xl" | "full";
 }
 
 const WIDTHS = {
   "3xl": "max-w-3xl",
   "4xl": "max-w-4xl",
   "5xl": "max-w-5xl",
+  "6xl": "max-w-6xl",
   full: "max-w-none",
 } as const;
 
@@ -31,43 +32,56 @@ export function PageShell({
   breadcrumbs,
   actions,
   children,
-  width = "5xl",
+  width = "6xl",
 }: PageShellProps) {
   return (
-    <div className="min-h-screen">
-      {/* Sticky header */}
-      <header className="sticky top-0 z-30 border-b border-border bg-background/80 backdrop-blur-md">
-        <div className={`mx-auto ${WIDTHS[width]} px-6 lg:px-8`}>
+    <div className="min-h-screen bg-background">
+      {/* Page header */}
+      <header className="border-b border-border/50 bg-card/50">
+        <div className={`mx-auto ${WIDTHS[width]} px-6`}>
           {breadcrumbs && breadcrumbs.length > 0 && (
             <nav className="flex items-center gap-1 pt-4 text-xs text-muted-foreground">
               {breadcrumbs.map((c, i) => (
                 <span key={i} className="flex items-center gap-1">
-                  {i > 0 && <CaretRight className="size-3 text-muted-foreground/50" />}
+                  {i > 0 && (
+                    <CaretRight className="size-3 text-muted-foreground/40" />
+                  )}
                   {c.href ? (
-                    <Link href={c.href} className="hover:text-foreground transition-colors">
+                    <Link
+                      href={c.href}
+                      className="hover:text-primary transition-colors font-medium"
+                    >
                       {c.label}
                     </Link>
                   ) : (
-                    <span className="text-foreground/70">{c.label}</span>
+                    <span className="text-foreground/75 font-semibold">
+                      {c.label}
+                    </span>
                   )}
                 </span>
               ))}
             </nav>
           )}
-          <div className="flex items-end justify-between gap-4 py-4">
+          <div className="flex items-end justify-between gap-4 py-5">
             <div className="min-w-0">
-              <h1 className="text-xl font-bold tracking-tight text-foreground truncate">{title}</h1>
+              <h1 className="text-xl font-bold tracking-tight text-foreground truncate">
+                {title}
+              </h1>
               {description && (
-                <p className="mt-0.5 text-sm text-muted-foreground">{description}</p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {description}
+                </p>
               )}
             </div>
-            {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
+            {actions && (
+              <div className="flex shrink-0 items-center gap-2">{actions}</div>
+            )}
           </div>
         </div>
       </header>
 
       {/* Content */}
-      <div className={`mx-auto ${WIDTHS[width]} px-6 lg:px-8 py-6`}>{children}</div>
+      <div className={`mx-auto ${WIDTHS[width]} px-6 py-8`}>{children}</div>
     </div>
   );
 }

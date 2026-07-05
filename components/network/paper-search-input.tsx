@@ -65,17 +65,24 @@ export function PaperSearchInput({
           onFocus={() => results.length && setOpen(true)}
           onBlur={() => setTimeout(() => setOpen(false), 150)}
           onKeyDown={(e) => {
-            if (e.key === "ArrowDown") { e.preventDefault(); setActive((a) => Math.min(a + 1, results.length - 1)); }
-            else if (e.key === "ArrowUp") { e.preventDefault(); setActive((a) => Math.max(a - 1, 0)); }
-            else if (e.key === "Enter" && results[active]) { e.preventDefault(); pick(results[active]); }
+            if (e.key === "ArrowDown") {
+              e.preventDefault();
+              setActive((a) => Math.min(a + 1, results.length - 1));
+            } else if (e.key === "ArrowUp") {
+              e.preventDefault();
+              setActive((a) => Math.max(a - 1, 0));
+            } else if (e.key === "Enter" && results[active]) {
+              e.preventDefault();
+              pick(results[active]);
+            }
           }}
           placeholder={placeholder}
-          className="w-full rounded-xl border border-border bg-card py-2.5 pl-10 pr-10 text-sm shadow-sm outline-none transition focus:border-ring focus:ring-2 focus:ring-ring/20"
+          className="w-full rounded-xl border border-border bg-card py-2.5 pl-10 pr-10 text-sm outline-none transition focus:border-ring focus:ring-2 focus:ring-ring/20"
         />
       </div>
 
       {open && results.length > 0 && (
-        <div className="absolute z-30 mt-2 w-full rounded-xl border border-border bg-card shadow-lg overflow-hidden max-h-80 overflow-y-auto">
+        <div className="absolute z-30 mt-2 w-full rounded-xl border border-border bg-card overflow-hidden max-h-80 overflow-y-auto">
           {results.map((s, i) => (
             <button
               key={s.id}
@@ -87,9 +94,17 @@ export function PaperSearchInput({
                 i === active ? "bg-muted" : ""
               }`}
             >
-              <span className="text-sm font-medium text-foreground line-clamp-1">{s.title}</span>
+              <span className="text-sm font-medium text-foreground line-clamp-1">
+                {s.title}
+              </span>
               <span className="text-xs text-muted-foreground line-clamp-1">
-                {[s.authors, s.year, s.cited != null ? `${s.cited.toLocaleString()} citations` : null]
+                {[
+                  s.authors,
+                  s.year,
+                  s.cited != null
+                    ? `${s.cited.toLocaleString()} citations`
+                    : null,
+                ]
                   .filter(Boolean)
                   .join(" · ")}
               </span>

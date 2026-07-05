@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import {
   ArrowSquareOut,
   LockOpen,
@@ -24,11 +25,13 @@ interface PaperCardProps {
 export function PaperCard({ work, className }: PaperCardProps) {
   const { ids, toggle } = useList();
   const toast = useToast();
+  const searchParams = useSearchParams();
   const shortId = openAlexIdToShort(work.id);
   const added = ids.has(shortId);
 
   const abstract = reconstructAbstract(work.abstract_inverted_index);
-  const authors = work.authorships?.slice(0, 3).map((a) => a.author.display_name) ?? [];
+  const authors =
+    work.authorships?.slice(0, 3).map((a) => a.author.display_name) ?? [];
   const moreAuthors = (work.authorships?.length ?? 0) - 3;
   const isOA = work.open_access?.is_oa;
   const journal = work.primary_location?.source?.display_name;
@@ -40,36 +43,49 @@ export function PaperCard({ work, className }: PaperCardProps) {
 
   function handleToggle() {
     const now = toggle(work);
-    toast(now ? "Added to your list" : "Removed from list", now ? "success" : "info");
+    toast(
+      now ? "Added to your list" : "Removed from list",
+      now ? "success" : "info",
+    );
   }
+
+  const drawerUrl = (() => {
+    const params = new URLSearchParams(searchParams);
+    params.set("v", shortId);
+    return `?${params.toString()}`;
+  })();
 
   return (
     <article
       className={cn(
-        "group relative flex flex-col gap-3 rounded-xl border bg-card p-4 transition-all hover:shadow-md",
-        added ? "border-primary/40 ring-1 ring-primary/10" : "border-border hover:border-primary/25",
-        className
+        "group relative flex flex-col gap-2 py-5 border-b border-border/60 transition-all",
+        added && "bg-primary/5 -mx-4 px-4 rounded-lg border-transparent",
+        className,
       )}
     >
-      {isOA && (
-        <span className="absolute right-3 top-3 flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700">
-          <LockOpen weight="fill" className="size-2.5" />
-          Open Access
-        </span>
-      )}
+      <div className="flex items-start justify-between gap-4">
+        <Link
+          href={drawerUrl}
+          scroll={false}
+          className="text-base font-semibold leading-snug text-primary hover:underline transition-colors"
+        >
+          {work.display_name || work.title}
+        </Link>
+        {isOA && (
+          <span className="shrink-0 flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 text-[11px] font-semibold text-emerald-700">
+            <LockOpen weight="fill" className="size-2.5" />
+            Open Access
+          </span>
+        )}
+      </div>
 
-      <Link
-        href={`/paper/${shortId}`}
-        className="text-sm font-semibold leading-snug text-foreground hover:text-primary line-clamp-2 pr-20 transition-colors"
-      >
-        {work.display_name || work.title}
-      </Link>
-
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
         {authors.length > 0 && (
           <span className="truncate max-w-[260px]">
             {authors.join(", ")}
-            {moreAuthors > 0 && <span className="text-muted-foreground/60"> +{moreAuthors}</span>}
+            {moreAuthors > 0 && (
+              <span className="text-muted-foreground/60"> +{moreAuthors}</span>
+            )}
           </span>
         )}
         {work.publication_year && (
@@ -78,31 +94,24 @@ export function PaperCard({ work, className }: PaperCardProps) {
             {work.publication_year}
           </span>
         )}
-        {journal && <span className="italic truncate max-w-[180px] shrink-0">{journal}</span>}
+        {journal && (
+          <span className="italic truncate max-w-[180px] shrink-0">
+            {journal}
+          </span>
+        )}
       </div>
 
-      {abstract && (
-        <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">{abstract}</p>
-      )}
+      {/* Abstract removed per user request */}
 
-      <div className="flex items-center justify-between gap-2 pt-0.5">
-        <div className="flex flex-wrap gap-1.5">
-          {concepts.map((c) => (
-            <span
-              key={c.id}
-              className="inline-flex rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground border border-border/60"
-            >
-              {c.display_name}
-            </span>
-          ))}
+      <div className="flex items-center justify-between gap-2 pt-0.5 mt-2">
+        <div className="flex items-center gap-3 text-sm text-muted-foreground">
+          <span className="flex items-center gap-1 font-medium">
+            <Quotes className="size-3.5" />
+            {work.cited_by_count?.toLocaleString() ?? 0} Citations
+          </span>
         </div>
 
-        <div className="flex shrink-0 items-center gap-1.5">
-          <span className="flex items-center gap-1 text-xs text-muted-foreground">
-            <Quotes className="size-3" />
-            {work.cited_by_count?.toLocaleString() ?? 0}
-          </span>
-
+        <div className="flex shrink-0 items-center gap-2">
           {!isOA && <Lock className="size-3 text-muted-foreground/50" />}
 
           {externalUrl && (
@@ -122,13 +131,17 @@ export function PaperCard({ work, className }: PaperCardProps) {
             type="button"
             onClick={handleToggle}
             className={cn(
-              "flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-colors",
+              "flex items-center gap-1 rounded-md px-2 py-1 text-sm font-medium transition-colors",
               added
                 ? "bg-primary text-primary-foreground"
-                : "border border-border text-muted-foreground hover:text-foreground hover:bg-muted"
+                : "border border-border text-muted-foreground hover:text-foreground hover:bg-muted",
             )}
           >
-            {added ? <Check weight="bold" className="size-3.5" /> : <Plus className="size-3.5" />}
+            {added ? (
+              <Check weight="bold" className="size-3.5" />
+            ) : (
+              <Plus className="size-3.5" />
+            )}
             {added ? "Added" : "Add"}
           </button>
         </div>

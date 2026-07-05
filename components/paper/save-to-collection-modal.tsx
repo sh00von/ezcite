@@ -18,7 +18,10 @@ interface SaveToCollectionModalProps {
   onClose: () => void;
 }
 
-export function SaveToCollectionModal({ work, onClose }: SaveToCollectionModalProps) {
+export function SaveToCollectionModal({
+  work,
+  onClose,
+}: SaveToCollectionModalProps) {
   const toast = useToast();
   const [collections, setCollections] = useState<Collection[]>([]);
   const [savedIds, setSavedIds] = useState<string[]>([]);
@@ -70,12 +73,20 @@ export function SaveToCollectionModal({ work, onClose }: SaveToCollectionModalPr
               onClick={() => toggleSave(col.id, col.name)}
               className={cn(
                 "flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm text-left transition-colors",
-                saved ? "bg-primary/10 text-primary cursor-default" : "hover:bg-muted text-foreground"
+                saved
+                  ? "bg-primary/10 text-primary cursor-default"
+                  : "hover:bg-muted text-foreground",
               )}
             >
-              <FolderSimple weight={saved ? "fill" : "regular"} className="size-4 shrink-0" style={{ color: col.color }} />
+              <FolderSimple
+                weight={saved ? "fill" : "regular"}
+                className="size-4 shrink-0"
+                style={{ color: col.color }}
+              />
               <span className="flex-1 truncate">{col.name}</span>
-              <span className="text-xs text-muted-foreground">{col.papers.length}</span>
+              <span className="text-xs text-muted-foreground">
+                {col.papers.length}
+              </span>
               {saved && <Check weight="bold" className="size-4" />}
             </button>
           );

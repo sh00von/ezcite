@@ -56,25 +56,34 @@ export function ExportModal({ work, open, onClose }: ExportModalProps) {
   }
 
   return (
-    <Dialog open={open} onClose={onClose} title="Export Citation" description={work.display_name || work.title}>
+    <Dialog
+      open={open}
+      onClose={onClose}
+      title="Export Citation"
+      description={work.display_name || work.title}
+    >
       <div className="flex flex-col gap-4 mt-2">
         <div>
-          <label className="text-[11px] font-medium text-muted-foreground mb-1.5 block">Format</label>
+          <label className="text-[11px] font-medium text-muted-foreground mb-1.5 block">
+            Format
+          </label>
           <div className="flex flex-wrap gap-1 rounded-lg border border-border p-0.5 bg-muted/30">
-            {(["apa", "mla", "chicago", "bibtex", "ris"] as Format[]).map((f) => (
-              <button
-                key={f}
-                type="button"
-                onClick={() => setFormat(f)}
-                className={`rounded-md px-2.5 py-1 text-xs font-semibold uppercase transition-all ${
-                  format === f
-                    ? "bg-primary text-primary-foreground shadow-sm"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                {f}
-              </button>
-            ))}
+            {(["apa", "mla", "chicago", "bibtex", "ris"] as Format[]).map(
+              (f) => (
+                <button
+                  key={f}
+                  type="button"
+                  onClick={() => setFormat(f)}
+                  className={`rounded-md px-2.5 py-1 text-xs font-semibold uppercase transition-all ${
+                    format === f
+                      ? "bg-primary text-primary-foreground"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {f}
+                </button>
+              ),
+            )}
           </div>
         </div>
 
@@ -97,13 +106,17 @@ export function ExportModal({ work, open, onClose }: ExportModalProps) {
             onClick={handleCopy}
             className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
           >
-            {copied ? <Check className="size-3.5 text-emerald-600" /> : <CopySimple className="size-3.5" />}
+            {copied ? (
+              <Check className="size-3.5 text-emerald-600" />
+            ) : (
+              <CopySimple className="size-3.5" />
+            )}
             {copied ? "Copied" : "Copy"}
           </button>
           <button
             type="button"
             onClick={handleDownload}
-            className="flex items-center gap-1.5 rounded-lg bg-primary px-3.5 py-1.5 text-xs font-semibold text-primary-foreground hover:bg-primary/90 transition-colors shadow-sm"
+            className="flex items-center gap-1.5 rounded-lg bg-primary px-3.5 py-1.5 text-xs font-semibold text-primary-foreground hover:bg-primary/90 transition-colors"
           >
             <DownloadSimple className="size-3.5" />
             Download

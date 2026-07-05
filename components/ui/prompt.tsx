@@ -1,6 +1,12 @@
 "use client";
 
-import { createContext, useContext, useState, useCallback, useRef } from "react";
+import {
+  createContext,
+  useContext,
+  useState,
+  useCallback,
+  useRef,
+} from "react";
 import { Dialog } from "./dialog";
 import { WarningCircle } from "@phosphor-icons/react";
 
@@ -109,13 +115,20 @@ export function DialogProvider({ children }: { children: React.ReactNode }) {
         <div className="flex gap-3">
           {confirmState?.destructive && (
             <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-destructive/10">
-              <WarningCircle weight="fill" className="size-5 text-destructive" />
+              <WarningCircle
+                weight="fill"
+                className="size-5 text-destructive"
+              />
             </div>
           )}
           <div className="flex-1">
-            <h2 className="text-base font-semibold text-foreground">{confirmState?.title}</h2>
+            <h2 className="text-base font-semibold text-foreground">
+              {confirmState?.title}
+            </h2>
             {confirmState?.description && (
-              <p className="mt-1 text-sm text-muted-foreground">{confirmState.description}</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {confirmState.description}
+              </p>
             )}
             <div className="mt-4 flex justify-end gap-2">
               <button

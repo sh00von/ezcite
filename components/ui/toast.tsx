@@ -32,13 +32,16 @@ const COLORS = {
 export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
 
-  const toast = useCallback((message: string, variant: ToastVariant = "info") => {
-    const id = crypto.randomUUID();
-    setToasts((t) => [...t, { id, message, variant }]);
-    setTimeout(() => {
-      setToasts((t) => t.filter((x) => x.id !== id));
-    }, 3200);
-  }, []);
+  const toast = useCallback(
+    (message: string, variant: ToastVariant = "info") => {
+      const id = crypto.randomUUID();
+      setToasts((t) => [...t, { id, message, variant }]);
+      setTimeout(() => {
+        setToasts((t) => t.filter((x) => x.id !== id));
+      }, 3200);
+    },
+    [],
+  );
 
   function dismiss(id: string) {
     setToasts((t) => t.filter((x) => x.id !== id));
@@ -47,15 +50,18 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   return (
     <Ctx.Provider value={{ toast }}>
       {children}
-      <div className="pointer-events-none fixed bottom-4 right-4 z-[100] flex flex-col gap-2">
+      <div className="pointer-events-none fixed bottom-4 right-4 z-[200] flex flex-col gap-2">
         {toasts.map((t) => {
           const Icon = ICONS[t.variant];
           return (
             <div
               key={t.id}
-              className="pointer-events-auto flex items-center gap-2.5 rounded-xl border border-border bg-card px-3.5 py-2.5 shadow-lg animate-in slide-in-from-bottom-2 fade-in duration-200"
+              className="pointer-events-auto flex items-center gap-2.5 rounded-xl border border-border bg-card px-3.5 py-2.5 animate-in slide-in-from-bottom-2 fade-in duration-200"
             >
-              <Icon weight="fill" className={`size-4 shrink-0 ${COLORS[t.variant]}`} />
+              <Icon
+                weight="fill"
+                className={`size-4 shrink-0 ${COLORS[t.variant]}`}
+              />
               <span className="text-sm text-foreground">{t.message}</span>
               <button
                 type="button"

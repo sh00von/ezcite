@@ -23,7 +23,14 @@ const FORMATS: { id: Format; label: string }[] = [
   { id: "csv", label: "CSV" },
 ];
 
-const EXT: Record<Format, string> = { apa: "txt", mla: "txt", chicago: "txt", bibtex: "bib", ris: "ris", csv: "csv" };
+const EXT: Record<Format, string> = {
+  apa: "txt",
+  mla: "txt",
+  chicago: "txt",
+  bibtex: "bib",
+  ris: "ris",
+  csv: "csv",
+};
 
 export function ExportDialog({
   open,
@@ -67,7 +74,13 @@ export function ExportDialog({
   }
 
   return (
-    <Dialog open={open} onClose={onClose} title="Export list" description={`${papers.length} paper${papers.length !== 1 ? "s" : ""}`} className="max-w-lg">
+    <Dialog
+      open={open}
+      onClose={onClose}
+      title="Export list"
+      description={`${papers.length} paper${papers.length !== 1 ? "s" : ""}`}
+      className="max-w-lg"
+    >
       {/* Format selector */}
       <div className="flex flex-wrap gap-1 rounded-lg border border-border p-0.5 mb-3">
         {FORMATS.map((f) => (
@@ -76,7 +89,9 @@ export function ExportDialog({
             type="button"
             onClick={() => setFormat(f.id)}
             className={`flex-1 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors ${
-              format === f.id ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
+              format === f.id
+                ? "bg-primary text-primary-foreground"
+                : "text-muted-foreground hover:text-foreground"
             }`}
           >
             {f.label}
@@ -94,7 +109,11 @@ export function ExportDialog({
           onClick={copy}
           className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
         >
-          {copied ? <Check className="size-3.5 text-emerald-600" /> : <CopySimple className="size-3.5" />}
+          {copied ? (
+            <Check className="size-3.5 text-emerald-600" />
+          ) : (
+            <CopySimple className="size-3.5" />
+          )}
           {copied ? "Copied" : "Copy"}
         </button>
         <button
