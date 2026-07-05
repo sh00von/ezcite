@@ -7,6 +7,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useList } from "@/components/list/list-context";
 import { cn } from "@/lib/utils";
+import { trackEvent } from "@/hooks/useAnalytics";
 
 const NAV_ITEMS = [
   { href: "/", label: "Home", icon: House },
@@ -51,6 +52,7 @@ export function Nav() {
               e.preventDefault();
               if (!query.trim()) return;
               const isAi = searchParams.get("ai") === "true";
+              trackEvent("search", { query: query.trim() });
               router.push(
                 `/search?q=${encodeURIComponent(query.trim())}${isAi ? "&ai=true" : ""}`,
               );

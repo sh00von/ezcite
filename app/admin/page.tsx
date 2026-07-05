@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { AdminDashboard } from "@/components/admin-dashboard";
 import { db } from "@/lib/db";
 import { events } from "@/lib/db/schema";
+import { verifyToken } from "@/lib/auth";
 
 export const metadata: Metadata = {
   title: "Admin Analytics Dashboard - EzCite",
@@ -42,8 +43,9 @@ export default async function AdminPage({
 }) {
   // Authentication check
   const cookieStore = await cookies();
-  const isAuthenticated =
-    cookieStore.get("admin_session")?.value === "authenticated";
+  const token = cookieStore.get("admin_session")?.value;
+  const session = token ? await verifyToken(token) : null;
+  const isAuthenticated = session?.authenticated === true;
 
   if (!isAuthenticated) {
     redirect("/admin/login");

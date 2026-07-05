@@ -3,6 +3,7 @@
 import { ArrowUp, BookmarkSimple, CaretDown, CaretUp, Check, ClockCounterClockwise, Graph, LockOpen, MagnifyingGlass, Sparkle, Upload, UsersThree, X } from "@phosphor-icons/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { trackEvent } from "@/hooks/useAnalytics";
 import { ImportBibtexDialog } from "@/components/import-bibtex-dialog";
 import { Select } from "@/components/ui/select";
 
@@ -106,6 +107,7 @@ export default function HomePage() {
     if (!q) return;
     saveToHistory(q);
     setHistoryOpen(false);
+    trackEvent("search", { query: q });
     const params = new URLSearchParams({ q });
     if (aiMode) params.set("ai", "true");
     if (oaOnly) params.set("oa", "true");
@@ -118,6 +120,7 @@ export default function HomePage() {
     setQuery(h);
     setHistoryOpen(false);
     saveToHistory(h);
+    trackEvent("search", { query: h });
     const params = new URLSearchParams({ q: h });
     if (aiMode) params.set("ai", "true");
     if (oaOnly) params.set("oa", "true");

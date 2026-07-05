@@ -3,6 +3,7 @@
 import { MagnifyingGlass, SpinnerGap } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 import { autocompleteWorks } from "@/lib/openalex";
+import { trackEvent } from "@/hooks/useAnalytics";
 
 interface Suggestion {
   id: string;
@@ -46,6 +47,9 @@ export function PaperSearchInput({
   }, [query]);
 
   function pick(s: Suggestion) {
+    if (query.trim()) {
+      trackEvent("search", { query: query.trim() });
+    }
     onSelect(s);
     setQuery("");
     setResults([]);
