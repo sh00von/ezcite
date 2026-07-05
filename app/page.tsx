@@ -1,13 +1,6 @@
 "use client";
 
-import {
-  CaretDown,
-  CaretUp,
-  Check,
-  LockOpen,
-  MagnifyingGlass,
-  Sparkle,
-} from "@phosphor-icons/react";
+import { CaretDown, CaretUp, Check, LockOpen } from "@phosphor-icons/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Select } from "@/components/ui/select";
@@ -98,10 +91,12 @@ export default function HomePage() {
           HERO
           ═══════════════════════════════════ */}
       <section className="mx-auto max-w-6xl px-6 pb-24 pt-16 sm:pt-24 flex flex-col items-center text-center">
-        <h1 className="text-[2.5rem] sm:text-[3.25rem] font-extrabold leading-[1.12] tracking-tight text-foreground">
+        <h1 className="text-[2.5rem] sm:text-[3.25rem] font-extrabold leading-[1.12] tracking-tight text-foreground animate-fade-in-up">
           All the world&apos;s research,
           <br />
-          connected and open.
+          <span className="animate-sweep-text font-extrabold pb-1">
+            connected and open.
+          </span>
         </h1>
 
         <p className="mt-6 max-w-2xl text-[15px] text-muted-foreground leading-relaxed">

@@ -1,12 +1,6 @@
 "use client";
 
-import {
-  House,
-  ListBullets,
-  MagnifyingGlass,
-  Moon,
-  Sun,
-} from "@phosphor-icons/react";
+import { House, ListBullets, MagnifyingGlass } from "@phosphor-icons/react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -24,7 +18,6 @@ export function Nav() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { count } = useList();
-  const [dark, setDark] = useState(false);
   const [query, setQuery] = useState("");
 
   useEffect(() => {
@@ -32,17 +25,6 @@ export function Nav() {
       setQuery(searchParams.get("q") || "");
     }
   }, [pathname, searchParams]);
-
-  useEffect(() => {
-    setDark(document.documentElement.classList.contains("dark"));
-  }, []);
-
-  function toggleTheme() {
-    const next = !dark;
-    document.documentElement.classList.toggle("dark", next);
-    localStorage.setItem("theme", next ? "dark" : "light");
-    setDark(next);
-  }
 
   if (pathname.startsWith("/admin")) return null;
 
@@ -57,14 +39,14 @@ export function Nav() {
             width={120}
             height={34}
             priority
-            className="h-8 w-auto"
+            className="h-6 sm:h-8 w-auto"
           />
         </Link>
 
-        {/* ── Center Nav / Search Bar ── */}
-        {pathname !== "/" ? (
+        {/* ── Center Search Bar ── */}
+        {pathname !== "/" && (
           <form
-            className="flex-1 max-w-4xl"
+            className="flex-1 max-w-xs sm:max-w-lg mx-2 sm:mx-4"
             onSubmit={(e) => {
               e.preventDefault();
               if (!query.trim()) return;
@@ -78,19 +60,22 @@ export function Nav() {
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search 250M+ scholarly works…"
-                className="w-full rounded-full border border-border bg-card py-2.5 pl-6 pr-12 text-[15px] outline-none transition focus:border-ring focus:ring-1 focus:ring-ring"
+                placeholder="Search 250M+ works…"
+                className="w-full rounded-full border border-border bg-card py-1.5 sm:py-2.5 pl-4 sm:pl-6 pr-10 sm:pr-12 text-xs sm:text-[15px] outline-none transition focus:border-ring focus:ring-1 focus:ring-ring"
               />
               <button
                 type="submit"
-                className="absolute right-1 top-1/2 -translate-y-1/2 flex size-8 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+                className="absolute right-1 top-1/2 -translate-y-1/2 flex size-6 sm:size-8 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
               >
-                <MagnifyingGlass className="size-4" weight="bold" />
+                <MagnifyingGlass className="size-3.5 sm:size-4" weight="bold" />
               </button>
             </div>
           </form>
-        ) : (
-          <nav className="absolute left-1/2 flex -translate-x-1/2 items-center gap-1">
+        )}
+
+        {/* ── Right Controls & Navigation Links ── */}
+        <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+          <nav className="flex items-center gap-0.5 sm:gap-1">
             {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
               const active =
                 href === "/" ? pathname === "/" : pathname.startsWith(href);
@@ -99,7 +84,7 @@ export function Nav() {
                   key={href}
                   href={href}
                   className={cn(
-                    "relative flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[13px] font-medium transition-all duration-150",
+                    "relative flex items-center gap-1 rounded-lg px-2 sm:px-3 py-1.5 text-[13px] font-medium transition-all duration-150",
                     active
                       ? "bg-primary/10 text-primary"
                       : "text-muted-foreground hover:text-foreground hover:bg-muted/60",
@@ -119,17 +104,6 @@ export function Nav() {
               );
             })}
           </nav>
-        )}
-        {/* ── Right Controls ── */}
-        <div className="flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={toggleTheme}
-            title={dark ? "Light mode" : "Dark mode"}
-            className="flex size-8 items-center justify-center rounded-lg border border-border bg-background/60 text-muted-foreground hover:text-foreground hover:border-primary/25 transition-all"
-          >
-            {dark ? <Sun className="size-4" /> : <Moon className="size-4" />}
-          </button>
         </div>
       </div>
     </header>

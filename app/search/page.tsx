@@ -84,6 +84,7 @@ function SearchInner() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [facets, setFacets] = useState<SearchFacets | null>(null);
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
   const [aiExplanation, setAiExplanation] = useState("");
   const [aiOriginalQuery, setAiOriginalQuery] = useState("");
@@ -285,6 +286,172 @@ function SearchInner() {
   const controlCls =
     "w-full rounded-lg border border-input bg-background px-2.5 py-1.5 text-sm outline-none focus:border-ring transition";
 
+  const renderFilters = () => (
+    <div className="flex flex-col gap-6">
+      {/* Search scope */}
+      <div>
+        <p className={labelCls}>Search in</p>
+        <div className="grid grid-cols-2 gap-1.5">
+          {SCOPES.map((s) => (
+            <button
+              key={s.value}
+              type="button"
+              onClick={() => {
+                setScope(s.value);
+                applyFilter({ scope: s.value });
+              }}
+              className={`rounded-lg border px-2 py-1.5 text-[13px] font-medium transition-colors ${
+                scope === s.value
+                  ? "border-primary/40 bg-primary/10 text-primary"
+                  : "border-border text-muted-foreground hover:text-foreground hover:border-foreground/20"
+              }`}
+            >
+              {s.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Work type */}
+      <div>
+        <p className={labelCls}>Type</p>
+        <Select
+          value={workType}
+          onChange={(v) => {
+            setWorkType(v);
+            applyFilter({ workType: v });
+          }}
+          className="w-full justify-between border border-input bg-background"
+          options={WORK_TYPES.map((t) => {
+            const c =
+              facets && t.value
+                ? facets.types.find(
+                    (x) =>
+                      x.key.toLowerCase() ===
+                      t.label.slice(0, -1).toLowerCase(),
+                  )?.count
+                : undefined;
+            return {
+              value: t.value,
+              label: t.label,
+              hint: c ? `(${c.toLocaleString()})` : undefined,
+            };
+          })}
+        />
+      </div>
+
+      {/* Publication year */}
+      <div>
+        <p className={labelCls}>Publication year</p>
+        <div className="flex items-center gap-2">
+          <input
+            type="number"
+            min={1900}
+            max={CURRENT_YEAR}
+            value={yearFrom}
+            onChange={(e) => setYearFrom(e.target.value)}
+            onBlur={() => {
+              const val = yearFrom ? +yearFrom : undefined;
+              if (val !== filters.yearFrom) applyFilter({ yearFrom: val });
+            }}
+            placeholder="From"
+            className={controlCls}
+          />
+          <span className="text-muted-foreground">–</span>
+          <input
+            type="number"
+            min={1900}
+            max={CURRENT_YEAR}
+            value={yearTo}
+            onChange={(e) => setYearTo(e.target.value)}
+            onBlur={() => {
+              const val = yearTo ? +yearTo : undefined;
+              if (val !== filters.yearTo) applyFilter({ yearTo: val });
+            }}
+            placeholder="To"
+            className={controlCls}
+          />
+        </div>
+      </div>
+
+      {/* Min citations */}
+      <div>
+        <p className={labelCls}>Min. citations</p>
+        <input
+          type="number"
+          min={0}
+          value={minCit}
+          onChange={(e) => setMinCit(e.target.value)}
+          onBlur={() => {
+            const val = minCit ? +minCit : undefined;
+            if (val !== filters.minCitations)
+              applyFilter({ minCitations: val });
+          }}
+          placeholder="e.g. 10"
+          className={controlCls}
+        />
+      </div>
+
+      {/* Language */}
+      <div>
+        <p className={labelCls}>Language</p>
+        <Select
+          value={language}
+          onChange={(v) => {
+            setLanguage(v);
+            applyFilter({ language: v || undefined });
+          }}
+          className="w-full justify-between border border-input bg-background"
+          options={LANGUAGES}
+        />
+      </div>
+
+      {/* Access + DOI toggles */}
+      <div className="flex flex-col gap-2">
+        <p className={labelCls}>Access</p>
+        <button
+          type="button"
+          onClick={() => {
+            const v = !oaOnly;
+            setOaOnly(v);
+            applyFilter({ openAccessOnly: v });
+          }}
+          className={`flex w-full items-center gap-2 rounded-lg border px-3 py-2 text-[13px] font-medium transition-colors ${
+            oaOnly
+              ? "border-emerald-400/60 bg-emerald-50 text-emerald-700"
+              : "border-border text-muted-foreground hover:text-foreground hover:border-foreground/20"
+          }`}
+        >
+          <LockOpen className="size-3.5" />
+          Open Access only
+          {facets && facets.openAccess > 0 && (
+            <span className="ml-auto text-[11px] tabular-nums text-muted-foreground">
+              {facets.openAccess.toLocaleString()}
+            </span>
+          )}
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            const v = !hasDoi;
+            setHasDoi(v);
+            applyFilter({ hasDoi: v });
+          }}
+          className={`flex w-full items-center gap-2 rounded-lg border px-3 py-2 text-[13px] font-medium transition-colors ${
+            hasDoi
+              ? "border-primary/40 bg-primary/10 text-primary"
+              : "border-border text-muted-foreground hover:text-foreground hover:border-foreground/20"
+          }`}
+        >
+          Has DOI
+          {hasDoi && (
+            <span className="ml-auto size-2 rounded-full bg-primary" />
+          )}
+        </button>
+      </div>
+    </div>
+  );
+
   return (
     <div className="min-h-screen">
       <div className="mx-auto max-w-6xl px-6 lg:px-8 py-6">
@@ -307,169 +474,7 @@ function SearchInner() {
                   </button>
                 )}
               </div>
-
-              {/* Search scope */}
-              <div>
-                <p className={labelCls}>Search in</p>
-                <div className="grid grid-cols-2 gap-1.5">
-                  {SCOPES.map((s) => (
-                    <button
-                      key={s.value}
-                      type="button"
-                      onClick={() => {
-                        setScope(s.value);
-                        applyFilter({ scope: s.value });
-                      }}
-                      className={`rounded-lg border px-2 py-1.5 text-[13px] font-medium transition-colors ${
-                        scope === s.value
-                          ? "border-primary/40 bg-primary/10 text-primary"
-                          : "border-border text-muted-foreground hover:text-foreground hover:border-foreground/20"
-                      }`}
-                    >
-                      {s.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Work type */}
-              <div>
-                <p className={labelCls}>Type</p>
-                <Select
-                  value={workType}
-                  onChange={(v) => {
-                    setWorkType(v);
-                    applyFilter({ workType: v });
-                  }}
-                  className="w-full justify-between border border-input bg-background"
-                  options={WORK_TYPES.map((t) => {
-                    const c =
-                      facets && t.value
-                        ? facets.types.find(
-                            (x) =>
-                              x.key.toLowerCase() ===
-                              t.label.slice(0, -1).toLowerCase(),
-                          )?.count
-                        : undefined;
-                    return {
-                      value: t.value,
-                      label: t.label,
-                      hint: c ? `(${c.toLocaleString()})` : undefined,
-                    };
-                  })}
-                />
-              </div>
-
-              {/* Publication year */}
-              <div>
-                <p className={labelCls}>Publication year</p>
-                <div className="flex items-center gap-2">
-                  <input
-                    type="number"
-                    min={1900}
-                    max={CURRENT_YEAR}
-                    value={yearFrom}
-                    onChange={(e) => setYearFrom(e.target.value)}
-                    onBlur={() => {
-                      const val = yearFrom ? +yearFrom : undefined;
-                      if (val !== filters.yearFrom)
-                        applyFilter({ yearFrom: val });
-                    }}
-                    placeholder="From"
-                    className={controlCls}
-                  />
-                  <span className="text-muted-foreground">–</span>
-                  <input
-                    type="number"
-                    min={1900}
-                    max={CURRENT_YEAR}
-                    value={yearTo}
-                    onChange={(e) => setYearTo(e.target.value)}
-                    onBlur={() => {
-                      const val = yearTo ? +yearTo : undefined;
-                      if (val !== filters.yearTo) applyFilter({ yearTo: val });
-                    }}
-                    placeholder="To"
-                    className={controlCls}
-                  />
-                </div>
-              </div>
-
-              {/* Min citations */}
-              <div>
-                <p className={labelCls}>Min. citations</p>
-                <input
-                  type="number"
-                  min={0}
-                  value={minCit}
-                  onChange={(e) => setMinCit(e.target.value)}
-                  onBlur={() => {
-                    const val = minCit ? +minCit : undefined;
-                    if (val !== filters.minCitations)
-                      applyFilter({ minCitations: val });
-                  }}
-                  placeholder="e.g. 10"
-                  className={controlCls}
-                />
-              </div>
-
-              {/* Language */}
-              <div>
-                <p className={labelCls}>Language</p>
-                <Select
-                  value={language}
-                  onChange={(v) => {
-                    setLanguage(v);
-                    applyFilter({ language: v || undefined });
-                  }}
-                  className="w-full justify-between border border-input bg-background"
-                  options={LANGUAGES}
-                />
-              </div>
-
-              {/* Access + DOI toggles */}
-              <div className="flex flex-col gap-2">
-                <p className={labelCls}>Access</p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const v = !oaOnly;
-                    setOaOnly(v);
-                    applyFilter({ openAccessOnly: v });
-                  }}
-                  className={`flex w-full items-center gap-2 rounded-lg border px-3 py-2 text-[13px] font-medium transition-colors ${
-                    oaOnly
-                      ? "border-emerald-400/60 bg-emerald-50 text-emerald-700"
-                      : "border-border text-muted-foreground hover:text-foreground hover:border-foreground/20"
-                  }`}
-                >
-                  <LockOpen className="size-3.5" />
-                  Open Access only
-                  {facets && facets.openAccess > 0 && (
-                    <span className="ml-auto text-[11px] tabular-nums text-muted-foreground">
-                      {facets.openAccess.toLocaleString()}
-                    </span>
-                  )}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const v = !hasDoi;
-                    setHasDoi(v);
-                    applyFilter({ hasDoi: v });
-                  }}
-                  className={`flex w-full items-center gap-2 rounded-lg border px-3 py-2 text-[13px] font-medium transition-colors ${
-                    hasDoi
-                      ? "border-primary/40 bg-primary/10 text-primary"
-                      : "border-border text-muted-foreground hover:text-foreground hover:border-foreground/20"
-                  }`}
-                >
-                  Has DOI
-                  {hasDoi && (
-                    <span className="ml-auto size-2 rounded-full bg-primary" />
-                  )}
-                </button>
-              </div>
+              {renderFilters()}
             </div>
           </aside>
 
@@ -515,15 +520,27 @@ function SearchInner() {
             {!loading && !error && results.length > 0 && (
               <>
                 <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-                  <p className="text-sm text-muted-foreground">
-                    <span className="font-semibold text-foreground">
-                      {total.toLocaleString()}
-                    </span>{" "}
-                    results
-                    <span className="ml-2 text-muted-foreground/70">
-                      Page {page} of {totalPages}
-                    </span>
-                  </p>
+                  <div className="flex items-center gap-2">
+                    <p className="text-sm text-muted-foreground">
+                      <span className="font-semibold text-foreground">
+                        {total.toLocaleString()}
+                      </span>{" "}
+                      results
+                      <span className="ml-2 text-muted-foreground/70">
+                        Page {page} of {totalPages}
+                      </span>
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setMobileFiltersOpen(true)}
+                      className="lg:hidden flex items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1 text-xs font-semibold hover:bg-muted text-foreground transition"
+                    >
+                      <SlidersHorizontal className="size-3.5" /> Filters
+                      {hasFilters && (
+                        <span className="flex size-1.5 rounded-full bg-primary" />
+                      )}
+                    </button>
+                  </div>
                   <div className="flex items-center gap-2 text-sm text-muted-foreground">
                     Sort by
                     <Select
@@ -635,6 +652,47 @@ function SearchInner() {
           </div>
         </div>
       </div>
+
+      {/* Mobile Filter Panel Overlay */}
+      {mobileFiltersOpen && (
+        <div className="fixed inset-0 z-50 flex flex-col bg-background lg:hidden animate-in slide-in-from-bottom duration-200">
+          <div className="flex items-center justify-between border-b border-border px-6 py-4">
+            <span className="flex items-center gap-1.5 text-base font-bold uppercase tracking-wider text-foreground">
+              <SlidersHorizontal className="size-4" />
+              Filters
+            </span>
+            <button
+              type="button"
+              onClick={() => setMobileFiltersOpen(false)}
+              className="rounded-lg p-1.5 hover:bg-muted text-muted-foreground hover:text-foreground transition"
+            >
+              <X className="size-5" />
+            </button>
+          </div>
+          <div className="flex-1 overflow-y-auto p-6">{renderFilters()}</div>
+          <div className="border-t border-border p-6 flex gap-3 bg-card/50">
+            {hasFilters && (
+              <button
+                type="button"
+                onClick={() => {
+                  clearFilters();
+                  setMobileFiltersOpen(false);
+                }}
+                className="flex-1 rounded-lg border border-border py-2.5 text-sm font-semibold text-muted-foreground hover:text-foreground transition"
+              >
+                Clear All
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setMobileFiltersOpen(false)}
+              className="flex-1 rounded-lg bg-primary py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary/95 transition"
+            >
+              Show Results
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -146,7 +146,7 @@ export function AdminDashboard({
           <AnalyticsChart data={overview.chartData} />
 
           {/* Realtime Widget */}
-          <div className="flex flex-col justify-between p-6 border border-border rounded-lg bg-card/10">
+          <div className="flex flex-col justify-between p-4 sm:p-6 border border-border rounded-lg bg-card/10">
             <div className="pb-3">
               <div className="flex items-center gap-2">
                 <span className="relative flex size-2">
@@ -205,7 +205,7 @@ export function AdminDashboard({
         </div>
 
         {/* Live Activity Feed */}
-        <div className="space-y-4 p-6 border border-border rounded-lg bg-card/10">
+        <div className="space-y-4 p-4 sm:p-6 border border-border rounded-lg bg-card/10">
           <div>
             <h3 className="text-foreground text-base font-semibold">
               Live Activity Feed
@@ -214,7 +214,7 @@ export function AdminDashboard({
               The latest 10 events happening on the site
             </p>
           </div>
-          <div>
+          <div className="overflow-x-auto">
             <Table>
               <TableHeader>
                 <TableRow className="hover:bg-muted/30">
@@ -274,7 +274,7 @@ export function AdminDashboard({
     );
   } else if (tab === "pages" && pagesData) {
     content = (
-      <div className="space-y-4 p-6 border border-border rounded-lg bg-card/10">
+      <div className="space-y-4 p-4 sm:p-6 border border-border rounded-lg bg-card/10">
         <div>
           <h3 className="text-foreground text-lg font-semibold tracking-tight">
             Page Performance
@@ -283,7 +283,7 @@ export function AdminDashboard({
             Detailed performance of pages by view and visitor metrics
           </p>
         </div>
-        <div>
+        <div className="overflow-x-auto">
           <Table>
             <TableHeader>
               <TableRow className="hover:bg-muted/30">
@@ -333,7 +333,7 @@ export function AdminDashboard({
     );
   } else if (tab === "clicks" && clicksData) {
     content = (
-      <div className="space-y-4 p-6 border border-border rounded-lg bg-card/10">
+      <div className="space-y-4 p-4 sm:p-6 border border-border rounded-lg bg-card/10">
         <div>
           <h3 className="text-foreground text-lg font-semibold tracking-tight">
             Interactions & Clicks
@@ -342,7 +342,7 @@ export function AdminDashboard({
             Analysis of element clicks and outbound navigation
           </p>
         </div>
-        <div>
+        <div className="overflow-x-auto">
           <Table>
             <TableHeader>
               <TableRow className="hover:bg-muted/30">
@@ -420,7 +420,7 @@ export function AdminDashboard({
     );
   } else if (tab === "search" && searchesData) {
     content = (
-      <div className="space-y-4 p-6 border border-border rounded-lg bg-card/10">
+      <div className="space-y-4 p-4 sm:p-6 border border-border rounded-lg bg-card/10">
         <div>
           <h3 className="text-foreground text-lg font-semibold tracking-tight">
             Popular Search Queries
@@ -429,7 +429,7 @@ export function AdminDashboard({
             Keywords and terms searched by your users
           </p>
         </div>
-        <div>
+        <div className="overflow-x-auto">
           <Table>
             <TableHeader>
               <TableRow className="hover:bg-muted/30">
@@ -480,8 +480,8 @@ export function AdminDashboard({
         {/* ── Main Dashboard Layout ── */}
         <div className="flex-1 flex flex-col min-w-0 bg-background/50">
           {/* Top Control Bar */}
-          <header className="h-16 border-b border-border flex items-center justify-between px-8 bg-card backdrop-blur-md">
-            <div className="flex items-center gap-2.5 text-sm">
+          <header className="h-16 border-b border-border flex items-center justify-between px-4 sm:px-8 bg-card backdrop-blur-md">
+            <div className="flex items-center gap-2.5 text-xs sm:text-sm">
               <SidebarTrigger className="-ml-1 mr-2" />
               <span className="relative flex size-2">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
@@ -489,7 +489,8 @@ export function AdminDashboard({
               </span>
               <span className="font-semibold text-foreground">
                 {activeCount} active{" "}
-                {activeCount === 1 ? "visitor" : "visitors"} in the last 5m
+                {activeCount === 1 ? "visitor" : "visitors"}{" "}
+                <span className="hidden sm:inline">in the last 5m</span>
               </span>
             </div>
 
@@ -501,7 +502,7 @@ export function AdminDashboard({
           </header>
 
           {/* Dashboard Panels */}
-          <div className="flex-1 p-8 overflow-y-auto max-w-[1400px] w-full mx-auto">
+          <div className="flex-1 p-4 sm:p-8 overflow-y-auto max-w-[1400px] w-full mx-auto">
             {content}
           </div>
         </div>

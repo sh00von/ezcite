@@ -32,32 +32,19 @@ export default function RootLayout({
       lang="en"
       className={cn("h-full antialiased", nunito.variable, inter.variable)}
     >
-      <head>
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `
-              try {
-                if (localStorage.getItem('theme') === 'dark' || (!localStorage.getItem('theme') && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-                  document.documentElement.classList.add('dark');
-                } else {
-                  document.documentElement.classList.remove('dark');
-                }
-              } catch (_) {}
-            `,
-          }}
-        />
-      </head>
       <body className="min-h-full bg-background text-foreground">
         <ToastProvider>
           <DialogProvider>
             <ListProvider>
               <SidebarProvider>
-                <AnalyticsTracker />
-                <Nav />
-                <MainWrapper>{children}</MainWrapper>
-                <Footer />
-                <ListFab />
-                <PaperDrawer />
+                <div className="flex flex-col flex-1 w-full min-h-screen">
+                  <AnalyticsTracker />
+                  <Nav />
+                  <MainWrapper>{children}</MainWrapper>
+                  <Footer />
+                  <ListFab />
+                  <PaperDrawer />
+                </div>
               </SidebarProvider>
             </ListProvider>
           </DialogProvider>
