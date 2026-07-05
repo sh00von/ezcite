@@ -290,3 +290,35 @@ export async function searchConcepts(
 export function openAlexIdToShort(id: string): string {
   return id.replace("https://openalex.org/", "");
 }
+
+/** Look up a single work by DOI. Returns null if not found. */
+export async function lookupByDoi(doi: string): Promise<Work | null> {
+  const params = new URLSearchParams();
+  params.set("filter", `doi:${doi}`);
+  params.set("per-page", "1");
+  params.set("select", WORK_SELECT + ",referenced_works,related_works");
+  try {
+    const res = await oaFetch(url("/works", params));
+    if (!res.ok) return null;
+    const data = await res.json();
+    return (data.results?.[0] as Work) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** Look up a work by title (best-match). Returns null if not found. */
+export async function lookupByTitle(title: string): Promise<Work | null> {
+  const params = new URLSearchParams();
+  params.set("search", title);
+  params.set("per-page", "1");
+  params.set("select", WORK_SELECT + ",referenced_works,related_works");
+  try {
+    const res = await oaFetch(url("/works", params));
+    if (!res.ok) return null;
+    const data = await res.json();
+    return (data.results?.[0] as Work) ?? null;
+  } catch {
+    return null;
+  }
+}

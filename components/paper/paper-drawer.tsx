@@ -7,6 +7,7 @@ import {
   BookOpen,
   CalendarBlank,
   Check,
+  Copy,
   Export,
   Lock,
   LockOpen,
@@ -52,9 +53,39 @@ function PaperDrawerContent() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [exportOpen, setExportOpen] = useState(false);
+  const [citeCopied, setCiteCopied] = useState(false);
 
   const workShortId = work ? openAlexIdToShort(work.id) : "";
   const isSaved = ids.has(workShortId);
+
+  function buildApa(w: Work): string {
+    const authors = (w.authorships ?? [])
+      .slice(0, 6)
+      .map((a) => {
+        const parts = a.author.display_name.split(" ");
+        const last = parts.pop() ?? a.author.display_name;
+        const initials = parts.map((p) => p[0] + ".").join(" ");
+        return initials ? `${last}, ${initials}` : last;
+      })
+      .join(", ");
+    const et = (w.authorships?.length ?? 0) > 6 ? ", et al." : "";
+    const year = w.publication_year ? `(${w.publication_year})` : "";
+    const title = w.display_name || w.title || "Untitled";
+    const journal = w.primary_location?.source?.display_name ?? "";
+    const doi = w.doi ? `https://doi.org/${w.doi}` : "";
+    return [authors + et, year, title + ".", journal ? `*${journal}*.` : "", doi]
+      .filter(Boolean)
+      .join(" ");
+  }
+
+  async function handleCite() {
+    if (!work) return;
+    const citation = buildApa(work);
+    await navigator.clipboard.writeText(citation);
+    setCiteCopied(true);
+    toast("APA citation copied to clipboard", "success");
+    setTimeout(() => setCiteCopied(false), 2000);
+  }
 
   function closeDrawer() {
     const params = new URLSearchParams(searchParams);
@@ -236,6 +267,24 @@ function PaperDrawerContent() {
                   >
                     <Export className="size-3.5" />
                     Export
+                  </button>
+
+                  <button
+                    type="button"
+                    data-analytics="drawer_cite_paper"
+                    onClick={handleCite}
+                    className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors ${
+                      citeCopied
+                        ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                        : "border-border text-muted-foreground hover:text-foreground hover:bg-muted"
+                    }`}
+                  >
+                    {citeCopied ? (
+                      <Check className="size-3.5" weight="bold" />
+                    ) : (
+                      <Copy className="size-3.5" />
+                    )}
+                    {citeCopied ? "Copied!" : "Cite"}
                   </button>
 
                   {(() => {

@@ -60,7 +60,7 @@ export function Nav() {
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search 250M+ works…"
+                placeholder="Search or paste a DOI…"
                 className="w-full rounded-full border border-border bg-card py-1.5 sm:py-2.5 pl-4 sm:pl-6 pr-10 sm:pr-12 text-xs sm:text-[15px] outline-none transition focus:border-ring focus:ring-1 focus:ring-ring"
               />
               <button

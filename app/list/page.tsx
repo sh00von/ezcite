@@ -5,14 +5,18 @@ import {
   DownloadSimple,
   Lightning,
   MagnifyingGlass,
+  NotePencil,
   Plus,
   SpinnerGap,
+  Tag,
   TreeStructure,
+  Upload,
   X,
 } from "@phosphor-icons/react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useState } from "react";
+import { ImportBibtexDialog } from "@/components/import-bibtex-dialog";
 import { useList } from "@/components/list/list-context";
 import { NetworkGraph } from "@/components/network/network-graph";
 import { Dialog } from "@/components/ui/dialog";
@@ -170,53 +174,74 @@ function Section({
 }
 
 /* ═══════════════════════════════════════════════════
-   Reusable paper row for tables
+   Year color — matches the network graph palette
    ═══════════════════════════════════════════════════ */
-function PaperRow({
+function yearDotColor(year: number): string {
+  if (!year) return "#94a3b8";
+  if (year >= 2020) return "#f43f5e";
+  if (year >= 2015) return "#f97316";
+  if (year >= 2010) return "#eab308";
+  if (year >= 2000) return "#22c55e";
+  if (year >= 1990) return "#06b6d4";
+  return "#8b5cf6";
+}
+
+/* ═══════════════════════════════════════════════════
+   Similar paper card (discovery-style, not table row)
+   ═══════════════════════════════════════════════════ */
+function SimilarCard({
   node,
   onAdd,
-  extraCols,
 }: {
   node: NetNode;
   onAdd: () => void;
-  extraCols?: React.ReactNode;
 }) {
   const w = node.work;
   const shortId = openAlexIdToShort(w.id);
-  const author = w.authorships?.[0]?.author.display_name ?? "";
+  const authors = w.authorships?.slice(0, 2).map((a) => a.author.display_name) ?? [];
+  const moreAuthors = (w.authorships?.length ?? 0) - 2;
   const journal = w.primary_location?.source?.display_name ?? "";
+  const year = w.publication_year ?? 0;
+  const dotColor = yearDotColor(year);
+
   return (
-    <tr className="group hover:bg-muted/30 transition-colors">
-      <td className="px-4 py-2.5 text-center">
-        <button
-          type="button"
-          onClick={onAdd}
-          className="inline-flex size-6 items-center justify-center rounded-md bg-primary/10 text-primary hover:bg-primary hover:text-primary-foreground transition-all"
-        >
-          <Plus className="size-3" />
-        </button>
-      </td>
-      <td className="px-4 py-2.5">
-        <Link
-          href={`/list?v=${shortId}`}
-          scroll={false}
-          className="text-primary font-medium hover:underline line-clamp-1 text-sm"
-        >
-          {w.display_name || w.title}
-        </Link>
-        <p className="text-[13px] text-muted-foreground mt-0.5 line-clamp-1">
-          {author}
-          {journal ? ` · ${journal}` : ""}
-        </p>
-      </td>
-      <td className="px-4 py-2.5 text-muted-foreground tabular-nums">
-        {w.publication_year ?? "—"}
-      </td>
-      <td className="px-4 py-2.5 text-muted-foreground tabular-nums">
-        {(w.cited_by_count ?? 0).toLocaleString()}
-      </td>
-      {extraCols}
-    </tr>
+    <div className="group flex items-start justify-between gap-4 py-4 border-b border-border/60 last:border-0">
+      <div className="flex items-start gap-3 min-w-0">
+        {/* Year dot */}
+        <span
+          className="mt-1.5 size-2 rounded-full shrink-0"
+          style={{ background: dotColor }}
+          title={year ? String(year) : "Unknown year"}
+        />
+        <div className="min-w-0">
+          <Link
+            href={`/list?v=${shortId}`}
+            scroll={false}
+            className="text-sm font-medium text-primary hover:underline line-clamp-2 leading-snug"
+          >
+            {w.display_name || w.title}
+          </Link>
+          <p className="mt-1 text-[12px] text-muted-foreground line-clamp-1">
+            {authors.join(", ")}
+            {moreAuthors > 0 && <span className="text-muted-foreground/60"> +{moreAuthors}</span>}
+            {year ? ` · ${year}` : ""}
+            {journal ? ` · ${journal}` : ""}
+          </p>
+          <p className="mt-0.5 text-[12px] text-muted-foreground/70">
+            {(w.cited_by_count ?? 0).toLocaleString()} citations
+          </p>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        onClick={onAdd}
+        className="shrink-0 flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 text-[12px] font-medium text-muted-foreground hover:border-primary/40 hover:bg-primary/5 hover:text-primary transition-colors"
+      >
+        <Plus className="size-3.5" />
+        Add
+      </button>
+    </div>
   );
 }
 
@@ -238,6 +263,7 @@ function ListInner() {
 
   const [urlPapers, setUrlPapers] = useState<SavedPaper[]>([]);
   const [loadingUrlPapers, setLoadingUrlPapers] = useState(false);
+  const [showImport, setShowImport] = useState(false);
 
   // Filter input states
   const [keywordInput, _setKeywordInput] = useState("");
@@ -463,7 +489,7 @@ function ListInner() {
         .slice(0, similarLimit)
     : [];
 
-  function _openNote(paper: SavedPaper) {
+  function openNote(paper: SavedPaper) {
     setSelectedPaper(paper);
     setNoteText(paper.notes);
   }
@@ -474,18 +500,23 @@ function ListInner() {
     reload();
     toast("Note saved", "success");
   }
-  function _addTag(paper: SavedPaper) {
+  function addTag(paper: SavedPaper) {
     if (!newTag.trim()) return;
     updateListPaperTags(paper.id, [...new Set([...paper.tags, newTag.trim()])]);
     setNewTag("");
     reload();
+    // Keep dialog open with updated paper
+    const updated = getListPapers().find((p) => p.id === paper.id);
+    if (updated) setSelectedPaper(updated);
   }
-  function _removeTag(paper: SavedPaper, tag: string) {
+  function removeTag(paper: SavedPaper, tag: string) {
     updateListPaperTags(
       paper.id,
       paper.tags.filter((t) => t !== tag),
     );
     reload();
+    const updated = getListPapers().find((p) => p.id === paper.id);
+    if (updated) setSelectedPaper(updated);
   }
   async function _removePaper(id: string) {
     removeFromList(id);
@@ -507,6 +538,16 @@ function ListInner() {
 
   return (
     <div className="min-h-screen bg-background">
+      {showImport && (
+        <ImportBibtexDialog
+          onClose={() => setShowImport(false)}
+          onImported={(count) => {
+            reload();
+            if (count > 0) toast(`Imported ${count} paper${count !== 1 ? "s" : ""} to your list`, "success");
+            setShowImport(false);
+          }}
+        />
+      )}
       {/* ── Content ── */}
       <div className="mx-auto max-w-6xl px-6 py-6">
         {/* Mobile Search Bar */}
@@ -533,19 +574,71 @@ function ListInner() {
             </p>
           </div>
         ) : activePapers.length === 0 ? (
-          <EmptyState
-            icon={BookmarkSimple}
-            title="Your list is empty"
-            description="Search for papers and save them to build your reading list."
-            action={
+          <div className="py-10">
+            {/* Empty state header */}
+            <div className="text-center mb-10">
+              <BookmarkSimple className="size-8 text-muted-foreground/40 mx-auto mb-3" />
+              <h2 className="text-[17px] font-bold text-foreground mb-1">Your list is empty</h2>
+              <p className="text-sm text-muted-foreground mb-5">
+                Search for papers and save them, or start with one of these landmark works.
+              </p>
+              <div className="flex items-center justify-center gap-2">
+                <Link
+                  href="/"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition"
+                >
+                  <MagnifyingGlass className="size-4" /> Search papers
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => setShowImport(true)}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-border px-4 py-2 text-sm font-medium text-foreground hover:bg-muted transition"
+                >
+                  <Upload className="size-4" /> Import BibTeX
+                </button>
+              </div>
+            </div>
+
+            {/* Landmark paper suggestions */}
+            <div className="border-t border-border pt-8">
+              <p className="text-[12px] font-semibold text-muted-foreground uppercase tracking-wider mb-4">
+                Start with a landmark paper
+              </p>
+              <div className="space-y-0 divide-y divide-border">
+                {[
+                  { title: "Attention Is All You Need", authors: "Vaswani et al.", year: 2017, field: "AI", doi: "10.65215/2q58a426" },
+                  { title: "Highly Accurate Protein Structure Prediction with AlphaFold", authors: "Jumper et al.", year: 2021, field: "Biology", doi: "10.1038/s41586-021-03819-2" },
+                  { title: "A Programmable Dual-RNA–Guided DNA Endonuclease in Adaptive Bacterial Immunity", authors: "Jinek et al.", year: 2012, field: "Genetics", doi: "10.1126/science.1225829" },
+                  { title: "Observation of Gravitational Waves from a Binary Black Hole Merger", authors: "Abbott et al.", year: 2016, field: "Physics", doi: "10.1103/physrevlett.116.061102" },
+                  { title: "Molecular Structure of Nucleic Acids: A Structure for Deoxyribose Nucleic Acid", authors: "Watson & Crick", year: 1953, field: "Biology", doi: "10.1038/171737a0" },
+                ].map((paper) => (
+                  <Link
+                    key={paper.doi}
+                    href={`/search?q=${encodeURIComponent(paper.doi)}`}
+                    className="flex items-center justify-between gap-4 py-3.5 hover:bg-muted/30 px-2 -mx-2 rounded-lg transition group"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-[13px] font-medium text-foreground line-clamp-1 group-hover:text-primary transition-colors">
+                        {paper.title}
+                      </p>
+                      <p className="text-[12px] text-muted-foreground mt-0.5">
+                        {paper.authors} · {paper.year}
+                      </p>
+                    </div>
+                    <span className="shrink-0 text-[11px] font-medium text-muted-foreground bg-muted px-2 py-0.5 rounded-full">
+                      {paper.field}
+                    </span>
+                  </Link>
+                ))}
+              </div>
               <Link
-                href="/"
-                className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition"
+                href="/papers-that-changed-the-world"
+                className="mt-4 inline-flex text-[12px] text-primary hover:underline"
               >
-                <MagnifyingGlass className="size-4" /> Search papers
+                See all landmark papers →
               </Link>
-            }
-          />
+            </div>
+          </div>
         ) : (
           <div className="flex flex-col gap-6">
             {/* ── Saved Papers Table ── */}
@@ -555,77 +648,121 @@ function ListInner() {
               badge={activePapers.length}
               subtitle="The papers you saved — the graph is built from these."
             >
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm">
-                  <thead>
-                    <tr className="border-b border-border bg-muted/20">
-                      <th className={`${TH} w-[50%]`}>Title</th>
-                      <th className={TH}>First Author</th>
-                      <th className={TH}>Year</th>
-                      <th className={TH}>Cited By</th>
-                      <th className={`${TH} text-right w-14`}></th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border">
-                    {activePapers.map((sp) => {
-                      const w = sp.work;
-                      const shortId = openAlexIdToShort(w.id);
-                      const author =
-                        w.authorships?.[0]?.author.display_name ?? "Unknown";
-                      return (
-                        <tr
-                          key={sp.id}
-                          className={cn(
-                            "group hover:bg-muted/20 transition-colors",
-                            sp.isOptimistic && "opacity-60",
-                          )}
-                        >
-                          <td className="px-4 py-2.5 flex items-center gap-2">
-                            {sp.isOptimistic && (
-                              <SpinnerGap className="size-3.5 animate-spin text-primary shrink-0" />
+              <div className="divide-y divide-border/0">
+                {activePapers.map((sp) => {
+                  const w = sp.work;
+                  const shortId = openAlexIdToShort(w.id);
+                  const authors = w.authorships?.slice(0, 2).map((a) => a.author.display_name) ?? [];
+                  const moreAuthors = (w.authorships?.length ?? 0) - 2;
+                  const journal = w.primary_location?.source?.display_name ?? "";
+                  const year = w.publication_year ?? 0;
+                  const dotColor = yearDotColor(year);
+
+                  return (
+                    <div
+                      key={sp.id}
+                      className={cn(
+                        "group flex items-start justify-between gap-4 py-4 border-b border-border/60 last:border-0",
+                        sp.isOptimistic && "opacity-60",
+                      )}
+                    >
+                      <div className="flex items-start gap-3 min-w-0">
+                        {sp.isOptimistic ? (
+                          <SpinnerGap className="size-2 animate-spin text-primary shrink-0 mt-2" />
+                        ) : (
+                          <span
+                            className="mt-1.5 size-2 rounded-full shrink-0"
+                            style={{ background: dotColor }}
+                            title={year ? String(year) : "Unknown year"}
+                          />
+                        )}
+                        <div className="min-w-0">
+                          <Link
+                            href={`/list?v=${shortId}`}
+                            scroll={false}
+                            className={cn(
+                              "text-sm font-medium text-primary hover:underline line-clamp-2 leading-snug",
+                              sp.isOptimistic && "pointer-events-none",
                             )}
-                            <Link
-                              href={`/list?v=${shortId}`}
-                              scroll={false}
-                              className={cn(
-                                "text-primary font-medium hover:underline line-clamp-1 text-sm",
-                                sp.isOptimistic && "pointer-events-none",
-                              )}
-                            >
-                              {w.display_name || w.title}
-                            </Link>
-                          </td>
-                          <td className="px-4 py-2.5 text-muted-foreground">
+                          >
+                            {w.display_name || w.title}
+                          </Link>
+                          <p className="mt-1 text-[12px] text-muted-foreground line-clamp-1">
                             {sp.isOptimistic ? (
-                              <span className="text-xs italic text-muted-foreground/60">
-                                Saving paper...
-                              </span>
+                              <span className="italic text-muted-foreground/60">Saving…</span>
                             ) : (
-                              author
+                              <>
+                                {authors.join(", ")}
+                                {moreAuthors > 0 && <span className="text-muted-foreground/60"> +{moreAuthors}</span>}
+                                {year ? ` · ${year}` : ""}
+                                {journal ? ` · ${journal}` : ""}
+                              </>
                             )}
-                          </td>
-                          <td className="px-4 py-2.5 text-muted-foreground tabular-nums">
-                            {w.publication_year ?? "—"}
-                          </td>
-                          <td className="px-4 py-2.5 text-muted-foreground tabular-nums">
-                            {(w.cited_by_count ?? 0).toLocaleString()}
-                          </td>
-                          <td className="px-4 py-2.5 text-right">
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteSeed(sp.id)}
-                              className="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition"
-                            >
-                              <X className="size-3.5" />
-                            </button>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
+                          </p>
+                          <p className="mt-0.5 text-[12px] text-muted-foreground/70">
+                            {(w.cited_by_count ?? 0).toLocaleString()} citations
+                          </p>
+                          {sp.notes && (
+                            <p className="mt-1.5 text-[11px] text-muted-foreground/80 italic line-clamp-1 border-l-2 border-primary/30 pl-2">
+                              {sp.notes}
+                            </p>
+                          )}
+                          {sp.tags && sp.tags.length > 0 && (
+                            <div className="flex flex-wrap gap-1 mt-1.5">
+                              {sp.tags.map((tag) => (
+                                <span
+                                  key={tag}
+                                  className="inline-flex items-center gap-0.5 rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary"
+                                >
+                                  <Tag className="size-2.5" />
+                                  {tag}
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Actions */}
+                      {!sp.isOptimistic && (
+                        <div className="flex shrink-0 items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => openNote(sp)}
+                            title={sp.notes ? "Edit note" : "Add note"}
+                            className={cn(
+                              "inline-flex size-7 items-center justify-center rounded-md transition",
+                              sp.notes || (sp.tags && sp.tags.length > 0)
+                                ? "text-primary hover:bg-primary/10"
+                                : "text-muted-foreground hover:text-foreground hover:bg-muted",
+                            )}
+                          >
+                            <NotePencil className="size-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteSeed(sp.id)}
+                            className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition"
+                          >
+                            <X className="size-3.5" />
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
-              <div className="flex justify-end border-t border-border px-4 py-3">
+
+              <div className="flex justify-between items-center gap-2 border-t border-border pt-3 mt-1">
+                {!isUrlShared ? (
+                  <button
+                    type="button"
+                    onClick={() => setShowImport(true)}
+                    className="flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 text-[13px] font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition"
+                  >
+                    <Upload className="size-3.5" /> Import BibTeX
+                  </button>
+                ) : <span />}
                 <ExportMenu
                   works={activePapers.map((p) => p.work)}
                   filename="saved-papers"
@@ -663,56 +800,51 @@ function ListInner() {
             <Section
               title="Similar Papers"
               icon={Lightning}
-              subtitle="Papers that tend to cite the same works as your saved papers — biased towards newer literature."
+              subtitle="Ranked by shared references with your saved papers. Dot color matches the network graph year scale."
             >
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm">
-                  <thead>
-                    <tr className="border-b border-border bg-muted/20">
-                      <th className={`${TH} w-10`}></th>
-                      <th className={`${TH} w-[50%]`}>Paper</th>
-                      <th className={TH}>Year</th>
-                      <th className={TH}>Cited By</th>
-                      <th className={TH}>Score</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border">
-                    {similar.map((node) => (
-                      <PaperRow
-                        key={node.id}
-                        node={node}
-                        onAdd={() =>
-                          handleAddPaper({
-                            id: node.id,
-                            title: node.work.display_name || node.work.title,
-                          })
-                        }
-                        extraCols={
-                          <td className="px-4 py-2.5 text-muted-foreground tabular-nums">
-                            {node.similarity.toFixed(4)}
-                          </td>
-                        }
-                      />
-                    ))}
-                    {similar.length === 0 && (
-                      <tr>
-                        <td
-                          colSpan={5}
-                          className="p-8 text-center text-sm text-muted-foreground"
-                        >
-                          No similar papers found yet.
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
+              {/* Legend row */}
+              <div className="flex items-center gap-4 flex-wrap mb-3 px-1">
+                {[
+                  { label: "2020+", color: "#f43f5e" },
+                  { label: "2015–19", color: "#f97316" },
+                  { label: "2010–14", color: "#eab308" },
+                  { label: "2000–09", color: "#22c55e" },
+                  { label: "Pre-2000", color: "#8b5cf6" },
+                ].map(({ label, color }) => (
+                  <span key={label} className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                    <span className="size-2 rounded-full" style={{ background: color }} />
+                    {label}
+                  </span>
+                ))}
               </div>
+
+              {similar.length === 0 ? (
+                <p className="py-8 text-center text-sm text-muted-foreground">
+                  No similar papers found yet.
+                </p>
+              ) : (
+                <div className="divide-y divide-border/0">
+                  {similar.map((node) => (
+                    <SimilarCard
+                      key={node.id}
+                      node={node}
+                      onAdd={() =>
+                        handleAddPaper({
+                          id: node.id,
+                          title: node.work.display_name || node.work.title,
+                        })
+                      }
+                    />
+                  ))}
+                </div>
+              )}
+
               {similar.length > 0 && (
-                <div className="flex items-center justify-between border-t border-border px-4 py-3">
-                  <div className="text-xs text-muted-foreground">
-                    Showing {similar.length} of {totalSimilarCount} similar
-                    papers
-                  </div>
+                <div className="flex items-center justify-between border-t border-border pt-3 mt-1">
+                  <p className="text-[12px] text-muted-foreground">
+                    Showing <span className="font-medium text-foreground">{similar.length}</span> of{" "}
+                    <span className="font-medium text-foreground">{totalSimilarCount}</span> similar papers
+                  </p>
                   <div className="flex gap-2">
                     {similar.length < totalSimilarCount && (
                       <button
@@ -720,7 +852,7 @@ function ListInner() {
                         onClick={() => setSimilarLimit((prev) => prev + 10)}
                         className="rounded-lg border border-border px-3.5 py-1.5 text-[13px] font-semibold text-foreground hover:bg-muted transition"
                       >
-                        Load More
+                        Load more
                       </button>
                     )}
                     <ExportMenu
@@ -735,24 +867,71 @@ function ListInner() {
         )}
       </div>
 
-      {/* Notes modal */}
+      {/* Notes + Tags modal */}
       <Dialog
         open={!!selectedPaper}
         onClose={() => setSelectedPaper(null)}
-        title="Notes"
+        title="Notes & Tags"
         description={
           selectedPaper?.work.display_name || selectedPaper?.work.title
         }
       >
+        {/* Notes */}
         <textarea
           autoFocus
           value={noteText}
           onChange={(e) => setNoteText(e.target.value)}
-          rows={6}
+          rows={5}
           placeholder="Write your notes about this paper…"
           className="w-full rounded-lg border border-input bg-background p-3 text-sm outline-none focus:border-primary/40 focus:ring-2 focus:ring-primary/10 resize-none transition"
         />
-        <div className="mt-3 flex justify-end gap-2">
+
+        {/* Tags */}
+        <div className="mt-4">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground mb-2">Tags</p>
+          {selectedPaper && selectedPaper.tags.length > 0 && (
+            <div className="flex flex-wrap gap-1.5 mb-2">
+              {selectedPaper.tags.map((tag) => (
+                <span
+                  key={tag}
+                  className="inline-flex items-center gap-1 rounded-full bg-primary/10 pl-2.5 pr-1 py-0.5 text-[12px] font-medium text-primary"
+                >
+                  {tag}
+                  <button
+                    type="button"
+                    onClick={() => removeTag(selectedPaper, tag)}
+                    className="size-4 flex items-center justify-center rounded-full hover:bg-primary/20 transition"
+                  >
+                    <X className="size-2.5" />
+                  </button>
+                </span>
+              ))}
+            </div>
+          )}
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (selectedPaper) addTag(selectedPaper);
+            }}
+            className="flex gap-2"
+          >
+            <input
+              value={newTag}
+              onChange={(e) => setNewTag(e.target.value)}
+              placeholder="Add a tag…"
+              className="flex-1 rounded-lg border border-input bg-background px-3 py-1.5 text-sm outline-none focus:border-primary/40 transition"
+            />
+            <button
+              type="submit"
+              disabled={!newTag.trim()}
+              className="rounded-lg border border-border px-3 py-1.5 text-sm font-medium text-foreground hover:bg-muted disabled:opacity-40 transition"
+            >
+              Add
+            </button>
+          </form>
+        </div>
+
+        <div className="mt-4 flex justify-end gap-2">
           <button
             type="button"
             onClick={() => setSelectedPaper(null)}

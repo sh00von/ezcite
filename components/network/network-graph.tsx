@@ -1,5 +1,12 @@
 "use client";
 
+import {
+  ArrowCounterClockwise,
+  ArrowsOut,
+  MagnifyingGlassMinus,
+  MagnifyingGlassPlus,
+  TextT,
+} from "@phosphor-icons/react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { Network } from "@/lib/network";
@@ -27,6 +34,27 @@ function truncate(s: string, n: number) {
   return s.length > n ? s.slice(0, n - 1) + "…" : s;
 }
 
+function nodeColor(year: number, isSeed: boolean): string {
+  if (isSeed) return "#6366f1";
+  if (!year || year < 1900) return "#94a3b8";
+  if (year >= 2020) return "#f43f5e";
+  if (year >= 2015) return "#f97316";
+  if (year >= 2010) return "#eab308";
+  if (year >= 2000) return "#22c55e";
+  if (year >= 1990) return "#06b6d4";
+  return "#8b5cf6";
+}
+
+const YEAR_LEGEND: { label: string; color: string }[] = [
+  { label: "Saved paper", color: "#6366f1" },
+  { label: "2020+", color: "#f43f5e" },
+  { label: "2015–19", color: "#f97316" },
+  { label: "2010–14", color: "#eab308" },
+  { label: "2000–09", color: "#22c55e" },
+  { label: "1990–99", color: "#06b6d4" },
+  { label: "Pre-1990", color: "#8b5cf6" },
+];
+
 export function NetworkGraph({
   network,
   highlightIds,
@@ -40,14 +68,14 @@ export function NetworkGraph({
 
   const svgRef = useRef<SVGSVGElement>(null);
   const [nodes, setNodes] = useState<SimNode[]>([]);
-  const [edges, setEdges] = useState<any[]>([]);
+  const [edges, setEdges] = useState<{ source: string; target: string }[]>([]);
   const [hovered, setHovered] = useState<SimNode | null>(null);
   const [ready, setReady] = useState(false);
 
-  // Zoom & Pan State
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [showLabels, setShowLabels] = useState(true);
+  const [showLegend, setShowLegend] = useState(true);
   const [isDragging, setIsDragging] = useState(false);
   const dragStart = useRef({ x: 0, y: 0 });
   const dragDistance = useRef(0);
@@ -59,19 +87,18 @@ export function NetworkGraph({
     const CY = HEIGHT / 2;
     const maxImp = Math.max(...network.nodes.map((n) => n.importance), 1e-9);
 
-    // Cap rendered nodes to the most important 20 for legibility
     const ranked = [...network.nodes]
       .sort(
         (a, b) =>
           (b.isSeed ? 1 : 0) - (a.isSeed ? 1 : 0) ||
           b.importance - a.importance,
       )
-      .slice(0, 20);
+      .slice(0, 40);
     const keep = new Set(ranked.map((n) => n.id));
 
     const sim: SimNode[] = ranked.map((n, i) => {
       const angle = (i / ranked.length) * 2 * Math.PI;
-      const radius = n.isSeed ? 0 : 170 + Math.random() * 180;
+      const radius = n.isSeed ? 0 : 160 + Math.random() * 200;
 
       const firstAuthor = n.work.authorships?.[0]?.author.display_name ?? "";
       let authorLastName = "Unknown";
@@ -90,7 +117,7 @@ export function NetworkGraph({
         y: CY + Math.sin(angle) * radius + (Math.random() - 0.5) * 40,
         vx: 0,
         vy: 0,
-        r: n.isSeed ? 16 : 5 + (n.importance / maxImp) * 16,
+        r: n.isSeed ? 18 : 5 + (n.importance / maxImp) * 16,
         isSeed: n.isSeed,
         label: n.work.display_name || n.work.title || "Untitled",
         author: authorLastName,
@@ -104,23 +131,21 @@ export function NetworkGraph({
       (e) => keep.has(e.source) && keep.has(e.target),
     );
 
-    // Pre-simulate force layout 150 times to settle nodes statically
     const alpha = 0.06;
     const map = new Map<string, SimNode>();
 
-    for (let step = 0; step < 150; step++) {
+    for (let step = 0; step < 200; step++) {
       map.clear();
       for (const n of sim) map.set(n.id, n);
 
-      // Repulsion force
       for (let i = 0; i < sim.length; i++) {
         for (let j = i + 1; j < sim.length; j++) {
           const dx = sim[j].x - sim[i].x;
           const dy = sim[j].y - sim[i].y;
           const dist = Math.sqrt(dx * dx + dy * dy) || 1;
-          const min = sim[i].r + sim[j].r + 42;
+          const min = sim[i].r + sim[j].r + 50;
           if (dist < min * 4) {
-            const f = (4200 / (dist * dist)) * alpha;
+            const f = (5000 / (dist * dist)) * alpha;
             sim[i].vx -= (dx / dist) * f;
             sim[i].vy -= (dy / dist) * f;
             sim[j].vx += (dx / dist) * f;
@@ -129,7 +154,6 @@ export function NetworkGraph({
         }
       }
 
-      // Attraction force along edges
       for (const e of filteredEdges) {
         const a = map.get(e.source);
         const b = map.get(e.target);
@@ -137,23 +161,23 @@ export function NetworkGraph({
         const dx = b.x - a.x;
         const dy = b.y - a.y;
         const dist = Math.sqrt(dx * dx + dy * dy) || 1;
-        const f = ((dist - 150) / dist) * alpha * 0.6;
+        const ideal = 140;
+        const f = ((dist - ideal) / dist) * alpha * 0.55;
         a.vx += dx * f;
         a.vy += dy * f;
         b.vx -= dx * f;
         b.vy -= dy * f;
       }
 
-      // Gravity toward center / seeds + damping + integration
       for (const n of sim) {
-        n.vx += (CX - n.x) * 0.005 * alpha * (n.isSeed ? 12 : 1);
-        n.vy += (CY - n.y) * 0.005 * alpha * (n.isSeed ? 12 : 1);
-        n.vx *= 0.86;
-        n.vy *= 0.86;
+        n.vx += (CX - n.x) * 0.004 * alpha * (n.isSeed ? 16 : 1);
+        n.vy += (CY - n.y) * 0.004 * alpha * (n.isSeed ? 16 : 1);
+        n.vx *= 0.85;
+        n.vy *= 0.85;
         n.x += n.vx;
         n.y += n.vy;
-        n.x = Math.max(n.r + 4, Math.min(WIDTH - n.r - 4, n.x));
-        n.y = Math.max(n.r + 4, Math.min(HEIGHT - n.r - 4, n.y));
+        n.x = Math.max(n.r + 8, Math.min(WIDTH - n.r - 8, n.x));
+        n.y = Math.max(n.r + 8, Math.min(HEIGHT - n.r - 8, n.y));
       }
     }
 
@@ -168,187 +192,187 @@ export function NetworkGraph({
     e.preventDefault();
     const svg = svgRef.current;
     if (!svg) return;
-
     const rect = svg.getBoundingClientRect();
     const mouseX = ((e.clientX - rect.left) / rect.width) * WIDTH;
     const mouseY = ((e.clientY - rect.top) / rect.height) * HEIGHT;
-
-    const scale = e.deltaY < 0 ? 1.15 : 0.85;
+    const scale = e.deltaY < 0 ? 1.12 : 0.89;
     const nextZoom = Math.max(0.3, Math.min(5, zoom * scale));
-
     const factor = nextZoom / zoom;
-    const nextPanX = mouseX - (mouseX - pan.x) * factor;
-    const nextPanY = mouseY - (mouseY - pan.y) * factor;
-
     setZoom(nextZoom);
-    setPan({ x: nextPanX, y: nextPanY });
-  };
-
-  const zoomIn = () => {
-    const nextZoom = Math.min(5, zoom * 1.25);
-    const factor = nextZoom / zoom;
-    const nextPanX = WIDTH / 2 - (WIDTH / 2 - pan.x) * factor;
-    const nextPanY = HEIGHT / 2 - (HEIGHT / 2 - pan.y) * factor;
-    setZoom(nextZoom);
-    setPan({ x: nextPanX, y: nextPanY });
-  };
-
-  const zoomOut = () => {
-    const nextZoom = Math.max(0.3, zoom * 0.8);
-    const factor = nextZoom / zoom;
-    const nextPanX = WIDTH / 2 - (WIDTH / 2 - pan.x) * factor;
-    const nextPanY = HEIGHT / 2 - (HEIGHT / 2 - pan.y) * factor;
-    setZoom(nextZoom);
-    setPan({ x: nextPanX, y: nextPanY });
-  };
-
-  const handleMouseDown = (e: React.MouseEvent<SVGSVGElement>) => {
-    if (e.button !== 0) return; // Left click only
-    setIsDragging(true);
-    dragStart.current = { x: e.clientX - pan.x, y: e.clientY - pan.y };
-    dragDistance.current = 0;
-  };
-
-  const handleMouseMove = (e: React.MouseEvent<SVGSVGElement>) => {
-    if (!isDragging) return;
-    dragDistance.current += Math.abs(e.movementX) + Math.abs(e.movementY);
     setPan({
-      x: e.clientX - dragStart.current.x,
-      y: e.clientY - dragStart.current.y,
+      x: mouseX - (mouseX - pan.x) * factor,
+      y: mouseY - (mouseY - pan.y) * factor,
     });
   };
 
-  const handleMouseUp = () => {
-    setIsDragging(false);
-  };
+  function applyZoom(scale: number) {
+    const nextZoom = Math.max(0.3, Math.min(5, zoom * scale));
+    const factor = nextZoom / zoom;
+    setZoom(nextZoom);
+    setPan({
+      x: WIDTH / 2 - (WIDTH / 2 - pan.x) * factor,
+      y: HEIGHT / 2 - (HEIGHT / 2 - pan.y) * factor,
+    });
+  }
 
-  const handleNodeClick = (e: React.MouseEvent, nodeId: string) => {
-    e.stopPropagation();
-    if (dragDistance.current > 6) return; // Count as drag pan, not click
-    const shortId = openAlexIdToShort(nodeId);
-    const params = new URLSearchParams(searchParams);
-    params.set("v", shortId);
-    router.push(`${pathname}?${params.toString()}`, { scroll: false });
-  };
-
-  const resetZoomPan = () => {
-    setZoom(1);
-    setPan({ x: 0, y: 0 });
-  };
-
-  // Fit all nodes neatly into view by computing their bounding box
   const fitToView = () => {
-    if (nodes.length === 0) {
-      resetZoomPan();
-      return;
-    }
-    let minX = Infinity,
-      minY = Infinity,
-      maxX = -Infinity,
-      maxY = -Infinity;
+    if (nodes.length === 0) { setZoom(1); setPan({ x: 0, y: 0 }); return; }
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
     for (const n of nodes) {
       minX = Math.min(minX, n.x - n.r);
       minY = Math.min(minY, n.y - n.r);
       maxX = Math.max(maxX, n.x + n.r);
       maxY = Math.max(maxY, n.y + n.r);
     }
-    const pad = 40;
+    const pad = 48;
     const bw = maxX - minX + pad * 2;
     const bh = maxY - minY + pad * 2;
-    const nextZoom = Math.max(
-      0.3,
-      Math.min(5, Math.min(WIDTH / bw, HEIGHT / bh)),
-    );
+    const nextZoom = Math.max(0.3, Math.min(3, Math.min(WIDTH / bw, HEIGHT / bh)));
     const cx = (minX + maxX) / 2;
     const cy = (minY + maxY) / 2;
     setZoom(nextZoom);
-    setPan({
-      x: WIDTH / 2 - cx * nextZoom,
-      y: HEIGHT / 2 - cy * nextZoom,
-    });
+    setPan({ x: WIDTH / 2 - cx * nextZoom, y: HEIGHT / 2 - cy * nextZoom });
+  };
+
+  const handleMouseDown = (e: React.MouseEvent<SVGSVGElement>) => {
+    if (e.button !== 0) return;
+    setIsDragging(true);
+    dragStart.current = { x: e.clientX - pan.x, y: e.clientY - pan.y };
+    dragDistance.current = 0;
+  };
+  const handleMouseMove = (e: React.MouseEvent<SVGSVGElement>) => {
+    if (!isDragging) return;
+    dragDistance.current += Math.abs(e.movementX) + Math.abs(e.movementY);
+    setPan({ x: e.clientX - dragStart.current.x, y: e.clientY - dragStart.current.y });
+  };
+  const handleMouseUp = () => setIsDragging(false);
+
+  const handleNodeClick = (e: React.MouseEvent, nodeId: string) => {
+    e.stopPropagation();
+    if (dragDistance.current > 6) return;
+    const shortId = openAlexIdToShort(nodeId);
+    const params = new URLSearchParams(searchParams);
+    params.set("v", shortId);
+    router.push(`${pathname}?${params.toString()}`, { scroll: false });
   };
 
   useEffect(() => {
     const svg = svgRef.current;
     if (!svg) return;
-    const handleNativeWheel = (e: WheelEvent) => {
-      e.preventDefault();
-    };
-    svg.addEventListener("wheel", handleNativeWheel, { passive: false });
-    return () => {
-      svg.removeEventListener("wheel", handleNativeWheel);
-    };
+    const prevent = (e: WheelEvent) => e.preventDefault();
+    svg.addEventListener("wheel", prevent, { passive: false });
+    return () => svg.removeEventListener("wheel", prevent);
   }, [ready]);
 
   if (!ready) return null;
 
-  const maxImp = Math.max(...nodes.map((n) => n.importance), 1e-9);
-  const map = new Map<string, SimNode>();
-  for (const n of nodes) map.set(n.id, n);
+  const nodeMap = new Map<string, SimNode>();
+  for (const n of nodes) nodeMap.set(n.id, n);
 
-  const labeledNodeIds = new Set(
+  // Edges connected to hovered node
+  const hoveredEdgeSet = new Set<number>();
+  if (hovered) {
+    edges.forEach((e, i) => {
+      if (e.source === hovered.id || e.target === hovered.id) hoveredEdgeSet.add(i);
+    });
+  }
+
+  // Top nodes get labels
+  const labeledIds = new Set(
     [...nodes]
-      .sort((a, b) => {
-        if (a.isSeed && !b.isSeed) return -1;
-        if (!a.isSeed && b.isSeed) return 1;
-        return b.importance - a.importance;
-      })
-      .slice(0, 25)
+      .sort((a, b) => (b.isSeed ? 1 : 0) - (a.isSeed ? 1 : 0) || b.importance - a.importance)
+      .slice(0, 20)
       .map((n) => n.id),
   );
 
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-border bg-gradient-to-br from-muted/30 to-background h-full w-full">
-      {/* Zoom / Pan Instructions & Reset button */}
-      <div className="absolute left-4 top-4 z-10 flex items-center gap-1.5 select-none">
-        <span className="text-[10px] text-muted-foreground bg-background/85 px-2.5 py-1.5 rounded-lg border border-border">
-          🖱 Drag to Pan
-        </span>
+    <div className="relative overflow-hidden rounded-2xl border border-border bg-[#fafafa] dark:bg-[#0f0f11] h-full w-full">
+
+      {/* ── Toolbar ── */}
+      <div className="absolute left-3 top-3 z-10 flex items-center gap-1 select-none">
         <button
           type="button"
-          onClick={zoomIn}
-          className="text-[13px] bg-background hover:bg-muted text-foreground size-7 flex items-center justify-center rounded-lg border border-border font-bold transition"
-          title="Zoom In"
+          onClick={() => applyZoom(1.25)}
+          className="size-7 flex items-center justify-center rounded-lg border border-border bg-card hover:bg-muted text-foreground transition"
+          title="Zoom in"
         >
-          +
+          <MagnifyingGlassPlus className="size-3.5" />
         </button>
         <button
           type="button"
-          onClick={zoomOut}
-          className="text-[13px] bg-background hover:bg-muted text-foreground size-7 flex items-center justify-center rounded-lg border border-border font-bold transition"
-          title="Zoom Out"
+          onClick={() => applyZoom(0.8)}
+          className="size-7 flex items-center justify-center rounded-lg border border-border bg-card hover:bg-muted text-foreground transition"
+          title="Zoom out"
         >
-          -
+          <MagnifyingGlassMinus className="size-3.5" />
         </button>
         <button
           type="button"
           onClick={fitToView}
-          className="text-[10px] bg-background hover:bg-muted text-foreground h-7 px-2.5 flex items-center justify-center rounded-lg border border-border font-semibold transition"
-          title="Fit graph to view"
+          className="size-7 flex items-center justify-center rounded-lg border border-border bg-card hover:bg-muted text-foreground transition"
+          title="Fit to view"
         >
-          Fit
+          <ArrowsOut className="size-3.5" />
         </button>
         <button
           type="button"
-          onClick={resetZoomPan}
-          className="text-[10px] bg-background hover:bg-muted text-foreground h-7 px-2.5 flex items-center justify-center rounded-lg border border-border font-semibold transition"
-          title="Reset zoom & pan"
+          onClick={() => { setZoom(1); setPan({ x: 0, y: 0 }); }}
+          className="size-7 flex items-center justify-center rounded-lg border border-border bg-card hover:bg-muted text-foreground transition"
+          title="Reset view"
         >
-          Reset
+          <ArrowCounterClockwise className="size-3.5" />
         </button>
         <button
           type="button"
           onClick={() => setShowLabels((v) => !v)}
-          className={`text-[10px] h-7 px-2.5 flex items-center justify-center rounded-lg border border-border font-semibold transition ${
+          className={`size-7 flex items-center justify-center rounded-lg border border-border transition ${
             showLabels
               ? "bg-primary text-primary-foreground hover:bg-primary/90"
-              : "bg-background hover:bg-muted text-foreground"
+              : "bg-card hover:bg-muted text-foreground"
           }`}
           title="Toggle labels"
         >
-          Labels
+          <TextT className="size-3.5" />
         </button>
+        <span className="ml-1.5 text-[10px] text-muted-foreground">scroll to zoom · drag to pan · click node to open</span>
       </div>
+
+      {/* ── Legend ── */}
+      {showLegend && (
+        <div className="absolute right-3 top-3 z-10 rounded-xl border border-border bg-card/90 backdrop-blur px-3 py-2.5 select-none">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground">Year published</span>
+            <button
+              type="button"
+              onClick={() => setShowLegend(false)}
+              className="ml-3 text-[9px] text-muted-foreground hover:text-foreground transition leading-none"
+            >
+              ×
+            </button>
+          </div>
+          <div className="flex flex-col gap-1">
+            {YEAR_LEGEND.map(({ label, color }) => (
+              <div key={label} className="flex items-center gap-1.5">
+                <span className="size-2 rounded-full shrink-0" style={{ background: color }} />
+                <span className="text-[10px] text-muted-foreground">{label}</span>
+              </div>
+            ))}
+          </div>
+          <div className="mt-2.5 pt-2 border-t border-border/50">
+            <span className="text-[9px] text-muted-foreground">Node size = citation influence</span>
+          </div>
+        </div>
+      )}
+
+      {!showLegend && (
+        <button
+          type="button"
+          onClick={() => setShowLegend(true)}
+          className="absolute right-3 top-3 z-10 text-[10px] text-muted-foreground bg-card/90 border border-border rounded-lg px-2.5 py-1.5 hover:bg-muted transition"
+        >
+          Legend
+        </button>
+      )}
 
       <svg
         ref={svgRef}
@@ -362,60 +386,107 @@ export function NetworkGraph({
         onMouseLeave={handleMouseUp}
       >
         <defs>
-          <filter id="nglow">
-            <feGaussianBlur stdDeviation="2.5" result="b" />
+          {/* Arrow marker for directed edges */}
+          <marker
+            id="arrow"
+            markerWidth="6"
+            markerHeight="6"
+            refX="5"
+            refY="3"
+            orient="auto"
+            markerUnits="strokeWidth"
+          >
+            <path d="M0,0 L0,6 L6,3 z" fill="var(--muted-foreground)" fillOpacity={0.35} />
+          </marker>
+          <marker
+            id="arrow-hi"
+            markerWidth="6"
+            markerHeight="6"
+            refX="5"
+            refY="3"
+            orient="auto"
+            markerUnits="strokeWidth"
+          >
+            <path d="M0,0 L0,6 L6,3 z" fill="var(--primary)" fillOpacity={0.9} />
+          </marker>
+          {/* Glow filter */}
+          <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur stdDeviation="3" result="blur" />
             <feMerge>
-              <feMergeNode in="b" />
+              <feMergeNode in="blur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+          <filter id="glow-strong" x="-80%" y="-80%" width="260%" height="260%">
+            <feGaussianBlur stdDeviation="5" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" />
               <feMergeNode in="SourceGraphic" />
             </feMerge>
           </filter>
         </defs>
 
-        {/* Outer transform group applying Zoom and Pan */}
         <g transform={`translate(${pan.x}, ${pan.y}) scale(${zoom})`}>
-          {/* dot grid */}
-          {Array.from({ length: 19 }, (_, i) =>
-            Array.from({ length: 13 }, (_, j) => (
+          {/* Subtle dot grid background */}
+          {Array.from({ length: 20 }, (_, i) =>
+            Array.from({ length: 14 }, (_, j) => (
               <circle
                 key={`${i}-${j}`}
                 cx={i * 48 + 12}
                 cy={j * 48 + 12}
                 r={1}
-                fill="var(--muted-foreground)"
-                opacity={0.15}
+                fill="currentColor"
+                className="text-muted-foreground"
+                opacity={0.12}
               />
             )),
           )}
 
-          {/* edges */}
+          {/* Edges */}
           <g>
             {edges.map((e, i) => {
-              const a = map.get(e.source);
-              const b = map.get(e.target);
+              const a = nodeMap.get(e.source);
+              const b = nodeMap.get(e.target);
               if (!a || !b) return null;
+
+              const isHighlighted = hoveredEdgeSet.has(i);
+              const isDimmed = hovered !== null && !isHighlighted;
+
+              // Shorten line so arrow doesn't overlap the target node circle
+              const dx = b.x - a.x;
+              const dy = b.y - a.y;
+              const dist = Math.sqrt(dx * dx + dy * dy) || 1;
+              const margin = b.r + 4;
+              const ex = b.x - (dx / dist) * margin;
+              const ey = b.y - (dy / dist) * margin;
+
               return (
                 <line
                   key={i}
                   x1={a.x}
                   y1={a.y}
-                  x2={b.x}
-                  y2={b.y}
-                  stroke="var(--muted-foreground)"
-                  strokeWidth={0.8}
-                  strokeOpacity={0.25}
+                  x2={ex}
+                  y2={ey}
+                  stroke={isHighlighted ? "var(--primary)" : "var(--muted-foreground)"}
+                  strokeWidth={isHighlighted ? 1.5 : 0.7}
+                  strokeOpacity={isDimmed ? 0.05 : isHighlighted ? 0.85 : 0.22}
+                  markerEnd={isHighlighted ? "url(#arrow-hi)" : "url(#arrow)"}
+                  style={{ transition: "stroke-opacity 0.15s, stroke-width 0.15s" }}
                 />
               );
             })}
           </g>
 
-          {/* nodes */}
+          {/* Nodes */}
           <g>
             {nodes.map((n) => {
               const isHi = highlight.has(n.id);
               const active = hovered?.id === n.id;
+              const color = nodeColor(n.year, n.isSeed);
+              const shouldLabel = showLabels && labeledIds.has(n.id);
 
-              // We render text label for seed papers or papers with significant importance/citations, capped to 25 titles
-              const shouldShowLabel = showLabels && labeledNodeIds.has(n.id);
+              const authorText = n.author !== "Unknown" ? truncate(n.author, 13) : "";
+              const labelText = n.year ? (authorText ? `${authorText}, ${n.year}` : `${n.year}`) : authorText;
 
               return (
                 <g
@@ -426,77 +497,68 @@ export function NetworkGraph({
                   onMouseLeave={() => setHovered(null)}
                   onClick={(e) => handleNodeClick(e, n.id)}
                 >
-                  {/* Outer halo */}
-                  <circle
-                    r={n.r + (active ? 3 : 0)}
-                    fill={
-                      n.isSeed
-                        ? "var(--primary)"
-                        : isHi
-                          ? "#f59e0b"
-                          : "var(--foreground)"
-                    }
-                    fillOpacity={
-                      n.isSeed ? 1 : isHi ? 0.9 : 0.35 + n.importance * 0.55
-                    }
-                    stroke={n.isSeed ? "var(--primary)" : "transparent"}
-                    strokeWidth={2}
-                    filter={active || n.isSeed ? "url(#nglow)" : undefined}
-                    style={{ transition: "r 0.15s" }}
-                  />
+                  {/* Outer pulse ring for seed papers */}
                   {n.isSeed && (
                     <circle
-                      r={n.r + 6}
+                      r={n.r + 8}
                       fill="none"
-                      stroke="var(--primary)"
-                      strokeWidth={1}
-                      strokeOpacity={0.4}
+                      stroke={color}
+                      strokeWidth={1.5}
+                      strokeOpacity={0.35}
+                    />
+                  )}
+                  {/* Active hover ring */}
+                  {active && (
+                    <circle
+                      r={n.r + 5}
+                      fill="none"
+                      stroke={color}
+                      strokeWidth={2}
+                      strokeOpacity={0.7}
                     />
                   )}
 
-                  {/* Text Label with background pill outline for readability */}
-                  {shouldShowLabel && (
+                  {/* Main circle */}
+                  <circle
+                    r={n.r}
+                    fill={color}
+                    fillOpacity={active ? 1 : n.isSeed ? 1 : 0.75 + n.importance * 0.25}
+                    filter={active || n.isSeed ? "url(#glow)" : undefined}
+                    style={{ transition: "r 0.15s, fill-opacity 0.15s" }}
+                  />
+
+                  {/* White inner dot for seed papers */}
+                  {n.isSeed && (
+                    <circle r={5} fill="white" fillOpacity={0.9} />
+                  )}
+
+                  {/* Label below node */}
+                  {shouldLabel && labelText && (
                     <g className="pointer-events-none select-none">
-                      {(() => {
-                        // Keep author short so the text always fits inside the pill
-                        const author = truncate(n.author, 14);
-                        const text = n.year ? `${author}, ${n.year}` : author;
-                        // 9px bold ≈ 5.9px per char + horizontal padding
-                        const w = Math.max(44, text.length * 5.9 + 16);
-                        const h = 16;
-                        const nodeColor = n.isSeed
-                          ? "var(--primary)"
-                          : isHi
-                            ? "#f59e0b"
-                            : "var(--foreground)";
-                        const opacity = n.isSeed ? 1 : isHi ? 0.95 : 0.8;
-                        const textCol = n.isSeed
-                          ? "var(--primary-foreground)"
-                          : "var(--background)";
-                        return (
-                          <g>
-                            <rect
-                              x={-w / 2}
-                              y={-h / 2}
-                              width={w}
-                              height={h}
-                              rx={h / 2}
-                              fill={nodeColor}
-                              fillOpacity={opacity}
-                              stroke="var(--background)"
-                              strokeWidth={1}
-                            />
-                            <text
-                              dy={3.5}
-                              textAnchor="middle"
-                              className="text-[9px] font-bold"
-                              fill={textCol}
-                            >
-                              {text}
-                            </text>
-                          </g>
-                        );
-                      })()}
+                      <text
+                        y={n.r + 13}
+                        textAnchor="middle"
+                        fontSize={9}
+                        fontWeight={n.isSeed ? 700 : 600}
+                        fill="currentColor"
+                        className="text-foreground"
+                        style={{ paintOrder: "stroke" }}
+                        stroke="var(--background)"
+                        strokeWidth={3}
+                        strokeLinejoin="round"
+                      >
+                        {labelText}
+                      </text>
+                      <text
+                        y={n.r + 13}
+                        textAnchor="middle"
+                        fontSize={9}
+                        fontWeight={n.isSeed ? 700 : 600}
+                        fill={color}
+                        opacity={active ? 1 : 0.85}
+                      >
+                        {labelText}
+                      </text>
                     </g>
                   )}
                 </g>
@@ -505,47 +567,50 @@ export function NetworkGraph({
           </g>
         </g>
 
-        {/* hover tooltip (rendered outside zoomed group so tooltip size stays constant) */}
-        {hovered && (
-          <g
-            // Calculate screen coordinates for tooltip based on current pan & zoom
-            transform={`translate(${Math.min(hovered.x * zoom + pan.x + 14, WIDTH - 240)},${Math.max(hovered.y * zoom + pan.y - 24, 8)})`}
-            style={{ pointerEvents: "none" }}
-          >
-            <rect
-              width={224}
-              height={50}
-              rx={8}
-              fill="var(--card)"
-              stroke="var(--border)"
-              strokeWidth={1}
-              style={{ filter: "drop-shadow(0 4px 12px rgba(0,0,0,0.12))" }}
-            />
-            <foreignObject x={10} y={7} width={204} height={38}>
-              <div
-                style={{
-                  fontSize: 10,
-                  lineHeight: 1.35,
-                  color: "var(--foreground)",
-                }}
-              >
-                <div style={{ fontWeight: 600 }}>
-                  {truncate(hovered.label, 62)}
+        {/* Tooltip — rendered outside zoom group so it stays constant size */}
+        {hovered && (() => {
+          const tx = Math.min(hovered.x * zoom + pan.x + 16, WIDTH - 260);
+          const ty = Math.max(hovered.y * zoom + pan.y - 20, 8);
+          const color = nodeColor(hovered.year, hovered.isSeed);
+          const authorLine = hovered.author !== "Unknown" ? hovered.author : "";
+          return (
+            <g transform={`translate(${tx},${ty})`} style={{ pointerEvents: "none" }}>
+              <rect
+                width={248}
+                height={hovered.isSeed ? 72 : 62}
+                rx={10}
+                fill="var(--card)"
+                stroke="var(--border)"
+                strokeWidth={1}
+                style={{ filter: "drop-shadow(0 6px 20px rgba(0,0,0,0.15))" }}
+              />
+              {/* color accent bar */}
+              <rect width={4} height={hovered.isSeed ? 72 : 62} rx={10} fill={color} />
+              <rect width={4} height={hovered.isSeed ? 72 : 62} x={0} rx={0} fill={color} />
+              <rect width={4} height={4} x={0} y={58} fill={color} />
+
+              <foreignObject x={14} y={10} width={224} height={58}>
+                <div style={{ fontSize: 11, lineHeight: 1.4, color: "var(--foreground)" }}>
+                  <div style={{ fontWeight: 700, marginBottom: 3 }}>
+                    {truncate(hovered.label, 55)}
+                  </div>
+                  <div style={{ color: "var(--muted-foreground)", fontSize: 10 }}>
+                    {[authorLine, hovered.year || null].filter(Boolean).join(" · ")}
+                    {hovered.citations > 0 && ` · ${hovered.citations.toLocaleString()} citations`}
+                  </div>
+                  {hovered.isSeed && (
+                    <div style={{ color, fontSize: 9, fontWeight: 700, marginTop: 4, textTransform: "uppercase", letterSpacing: "0.05em" }}>
+                      ★ Saved paper
+                    </div>
+                  )}
+                  <div style={{ color: "var(--muted-foreground)", fontSize: 9, marginTop: 3, opacity: 0.7 }}>
+                    Click to open details
+                  </div>
                 </div>
-                <div
-                  style={{
-                    color: "var(--muted-foreground)",
-                    fontSize: 9,
-                    marginTop: 2,
-                  }}
-                >
-                  {hovered.isSeed ? "★ Saved · " : ""}
-                  {hovered.citations.toLocaleString()} citations · click to open
-                </div>
-              </div>
-            </foreignObject>
-          </g>
-        )}
+              </foreignObject>
+            </g>
+          );
+        })()}
       </svg>
     </div>
   );

@@ -1,0 +1,167 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+
+export const metadata: Metadata = {
+  title: "Help",
+  description:
+    "Step-by-step guide to using EzCite — from searching papers to building citation networks and exporting references.",
+  openGraph: {
+    title: "How to use EzCite",
+    description:
+      "Step-by-step guide: search papers, save them, explore citation networks, and export references in any format.",
+  },
+};
+
+const STEPS = [
+  {
+    number: "01",
+    title: "Search for a topic or paper",
+    body: "Go to the home page and type a topic, paper title, author name, or paste a DOI directly into the search bar. Hit Enter.",
+    tip: "Tip: Use semantic mode (toggle bottom-right of the search box) when you want to describe a concept rather than match exact keywords.",
+  },
+  {
+    number: "02",
+    title: "Browse results and open a paper",
+    body: "Results appear ranked by relevance. Click any paper to open a drawer showing its abstract, authors, journal, citation count, and open access status.",
+    tip: "Tip: Click the external link icon to open the full paper on its publisher page or a free PDF when available.",
+  },
+  {
+    number: "03",
+    title: "Save papers to your list",
+    body: "Click the bookmark icon on any result or in the paper drawer to add it to your list. The counter in the top nav updates instantly.",
+    tip: "Tip: Save at least 3–5 papers before building the graph — the more you add, the richer the citation network.",
+  },
+  {
+    number: "04",
+    title: "Explore the citation network graph",
+    body: "Go to My List. EzCite automatically builds a force-directed graph from your saved papers. Each node is a paper — lines between nodes are citation links. Node size = influence (PageRank score).",
+    tip: "Tip: Scroll to zoom, drag to pan, click any node to open that paper. Use Fit to reset the view.",
+  },
+  {
+    number: "05",
+    title: "Discover similar papers",
+    body: "Below the graph, EzCite lists suggested papers discovered through bibliographic coupling — papers that share many of the same references as your saved ones. Add them to your list with one click.",
+    tip: "Tip: Adding suggested papers and rebuilding the graph iteratively is the best way to find every important paper in a field.",
+  },
+  {
+    number: "06",
+    title: "Export your references",
+    body: "When you're ready, click Export at the bottom of your list. Choose APA, MLA, Chicago, BibTeX, or RIS. Copy to clipboard or download as a file.",
+    tip: "Tip: Use BibTeX or RIS for LaTeX / Zotero / Mendeley. Use APA or MLA for Word documents.",
+  },
+];
+
+const FAQS = [
+  {
+    q: "Can I import papers I already have in Zotero or Mendeley?",
+    a: 'Export your library from Zotero or Mendeley as a .bib file, then click "or import BibTeX" on the home page or the Import BibTeX button on My List. EzCite will look up each paper by DOI and add it automatically.',
+  },
+  {
+    q: "Why is a paper missing from the graph?",
+    a: "The graph uses up to 10 of your saved papers to build the network. If a paper has very few citation links in OpenAlex (common for very new or niche papers), it may appear as an isolated node with no connections.",
+  },
+  {
+    q: "My list disappeared — what happened?",
+    a: "Your list is stored in your browser's local storage. Clearing browser data, switching browsers, or using private/incognito mode will lose the list. Use the Export button to keep a backup file.",
+  },
+  {
+    q: "How do I search by DOI?",
+    a: 'Paste the DOI directly into the search bar in any of these formats: bare DOI (10.xxxx/xxxxx), full URL (https://doi.org/10.xxxx/xxxxx), or with a prefix (doi:10.xxxx/xxxxx). EzCite detects it automatically and skips to the exact paper.',
+  },
+  {
+    q: "What does semantic search do differently?",
+    a: "Boolean (default) search matches your exact keywords. Semantic search uses AI to understand the meaning of your query, expand it with related terms, and find papers that match the concept — even if they use different wording.",
+  },
+];
+
+export default function HelpPage() {
+  return (
+    <div className="bg-background">
+      <div className="mx-auto max-w-3xl px-6 py-16 sm:py-24">
+
+        {/* Header */}
+        <div className="mb-14">
+          <p className="text-[13px] font-medium text-primary uppercase tracking-widest mb-4">Help</p>
+          <h1 className="text-[2.25rem] sm:text-[2.75rem] font-extrabold tracking-tight text-foreground leading-[1.1]">
+            How to use EzCite
+          </h1>
+          <p className="mt-5 text-[16px] text-muted-foreground leading-relaxed">
+            From your first search to a fully mapped literature review — here's the step-by-step workflow.
+          </p>
+        </div>
+
+        {/* Steps */}
+        <div className="space-y-0">
+          {STEPS.map((step, i) => (
+            <div key={step.number} className="flex gap-6 pb-12">
+              {/* Left: number + line */}
+              <div className="flex flex-col items-center">
+                <div className="flex size-10 shrink-0 items-center justify-center rounded-full border-2 border-foreground/15 bg-muted text-[13px] font-bold text-foreground">
+                  {step.number}
+                </div>
+                {i < STEPS.length - 1 && (
+                  <div className="mt-3 w-px flex-1 bg-border" />
+                )}
+              </div>
+
+              {/* Right: content */}
+              <div className="pb-2 min-w-0">
+                <h2 className="text-[17px] font-bold text-foreground mb-2 leading-snug">
+                  {step.title}
+                </h2>
+                <p className="text-[15px] text-muted-foreground leading-relaxed mb-3">
+                  {step.body}
+                </p>
+                <p className="text-[13px] text-muted-foreground/70 italic leading-relaxed">
+                  {step.tip}
+                </p>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Divider */}
+        <div className="border-t border-border mb-14" />
+
+        {/* FAQ */}
+        <div>
+          <h2 className="text-[1.5rem] font-extrabold tracking-tight text-foreground mb-8">
+            Common questions
+          </h2>
+          <div className="space-y-8">
+            {FAQS.map((faq) => (
+              <div key={faq.q}>
+                <h3 className="text-[15px] font-semibold text-foreground mb-2">
+                  {faq.q}
+                </h3>
+                <p className="text-[14px] text-muted-foreground leading-relaxed">
+                  {faq.a}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Divider */}
+        <div className="border-t border-border my-14" />
+
+        {/* CTA */}
+        <div className="flex flex-col sm:flex-row gap-3">
+          <Link
+            href="/"
+            className="rounded-lg bg-primary px-5 py-2.5 text-[14px] font-semibold text-primary-foreground hover:bg-primary/90 transition text-center"
+          >
+            Start searching
+          </Link>
+          <Link
+            href="/about"
+            className="rounded-lg border border-border px-5 py-2.5 text-[14px] font-medium text-foreground hover:bg-muted transition text-center"
+          >
+            About EzCite →
+          </Link>
+        </div>
+
+      </div>
+    </div>
+  );
+}

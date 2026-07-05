@@ -18,9 +18,70 @@ import { cn } from "@/lib/utils";
 const nunito = Nunito({ subsets: ["latin"], variable: "--font-sans" });
 const inter = Inter({ subsets: ["latin"], variable: "--font-heading" });
 
+const SITE_URL = "https://ezcite.app";
+
 export const metadata: Metadata = {
-  title: "EzCite — Literature Review",
-  description: "Search, save, and organize academic papers with advanced semantic search.",
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: "EzCite — Academic Literature Search & Citation Network",
+    template: "%s | EzCite",
+  },
+  description:
+    "Search 250M+ scholarly papers, build citation networks, and export references in APA, BibTeX, RIS and more. Free academic research tool powered by OpenAlex.",
+  keywords: [
+    "academic search",
+    "literature review",
+    "citation network",
+    "scholarly search",
+    "research papers",
+    "BibTeX export",
+    "semantic search",
+    "OpenAlex",
+    "bibliography",
+    "citation graph",
+    "paper discovery",
+  ],
+  authors: [{ name: "EzCite" }],
+  creator: "EzCite",
+  openGraph: {
+    type: "website",
+    locale: "en_US",
+    url: SITE_URL,
+    siteName: "EzCite",
+    title: "EzCite — Academic Literature Search & Citation Network",
+    description:
+      "Search 250M+ scholarly papers, build citation networks, and export references in APA, BibTeX, RIS and more.",
+    images: [
+      {
+        url: "/banner.png",
+        width: 1200,
+        height: 630,
+        alt: "EzCite — Academic Literature Search",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "EzCite — Academic Literature Search & Citation Network",
+    description:
+      "Search 250M+ scholarly papers, build citation networks, and export references in APA, BibTeX, RIS and more.",
+    images: ["/banner.png"],
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-video-preview": -1,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+    },
+  },
+  icons: {
+    icon: "/favicon.ico",
+    shortcut: "/favicon.ico",
+  },
 };
 
 export default function RootLayout({

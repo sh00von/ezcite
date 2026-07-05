@@ -1,32 +1,37 @@
 "use client";
 
-import { CaretDown, CaretUp, Check, LockOpen } from "@phosphor-icons/react";
+import { ArrowUp, BookmarkSimple, CaretDown, CaretUp, Check, ClockCounterClockwise, Graph, LockOpen, MagnifyingGlass, Sparkle, Upload, UsersThree, X } from "@phosphor-icons/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { ImportBibtexDialog } from "@/components/import-bibtex-dialog";
 import { Select } from "@/components/ui/select";
 
 const CURRENT_YEAR = new Date().getFullYear();
 
 const FAQS = [
   {
-    q: "How is EzCite different from Google Scholar?",
-    a: "EzCite is built on a massive catalog of 250M+ scholarly works. Unlike Google Scholar, you can perform deep semantic searches, build citation networks, discover related papers through PageRank, and seamlessly export references.",
+    q: "What exactly is a citation network and why does it matter?",
+    a: "A citation network is a visual map of how papers reference each other. When researchers cite a paper, they're vouching for its importance. EzCite traces those connections — so instead of guessing which papers matter, you see it clearly: the bigger the node, the more influential the paper in your personal research space.",
   },
   {
-    q: "How does the citation network work?",
-    a: "When you save papers to your list, EzCite builds a graph of their references and citations. It then uses PageRank to rank which papers are most influential in that network, and bibliographic coupling to find similar papers.",
+    q: "How is EzCite different from Google Scholar?",
+    a: "Google Scholar ranks by keywords and overall citation count globally. EzCite builds a network from your saved papers specifically, then uses PageRank to surface papers that are most influential within that network — not the most cited in the world, but the most relevant to your exact research direction.",
+  },
+  {
+    q: "Do I need to know which paper to start with?",
+    a: "No. You can start with a keyword or topic in natural language — EzCite's semantic search finds papers by meaning, not just matching words. Save a few you find interesting, then let the citation graph show you what else is connected.",
   },
   {
     q: "What export formats are supported?",
-    a: "You can export your references in APA, MLA, Chicago, Harvard, IEEE, Vancouver, BibTeX, and RIS formats. You can copy to clipboard or download as a file.",
+    a: "You can export references in APA, MLA, Chicago, BibTeX, and RIS formats — copy to clipboard or download as a file. Perfect for pasting into Word, LaTeX, Zotero, or Mendeley.",
   },
   {
     q: "Is EzCite free to use?",
-    a: "Yes, completely. EzCite provides free and open access to the world's scholarly metadata to empower your literature review.",
+    a: "Yes, completely free. EzCite is powered by OpenAlex, the world's largest open scholarly database with 250M+ works. No paywalls, no sign-up required to search.",
   },
   {
-    q: "Can I save and organize papers?",
-    a: "Absolutely. Save any paper to your list, add tags and notes, then export when you're ready. Your list persists in your browser's local storage.",
+    q: "Where is my saved paper list stored?",
+    a: "Your list is saved in your browser's local storage — no account needed. It stays between sessions automatically. Use the Export button to back it up as a file anytime.",
   },
 ];
 
@@ -64,18 +69,56 @@ export default function HomePage() {
   const [since, setSince] = useState("");
   const [type, setType] = useState("article");
   const [mounted, setMounted] = useState(false);
+  const [showImport, setShowImport] = useState(false);
+  const [searchHistory, setSearchHistory] = useState<string[]>([]);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const historyRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setMounted(true);
     inputRef.current?.focus();
+    try {
+      const stored = localStorage.getItem("ezcite_search_history");
+      if (stored) setSearchHistory(JSON.parse(stored));
+    } catch {}
   }, []);
+
+  function saveToHistory(q: string) {
+    const updated = [q, ...searchHistory.filter((h) => h !== q)].slice(0, 5);
+    setSearchHistory(updated);
+    try {
+      localStorage.setItem("ezcite_search_history", JSON.stringify(updated));
+    } catch {}
+  }
+
+  function removeFromHistory(q: string) {
+    const updated = searchHistory.filter((h) => h !== q);
+    setSearchHistory(updated);
+    try {
+      localStorage.setItem("ezcite_search_history", JSON.stringify(updated));
+    } catch {}
+  }
 
   function handleSearch(e: React.FormEvent) {
     e.preventDefault();
     const q = query.trim();
     if (!q) return;
+    saveToHistory(q);
+    setHistoryOpen(false);
     const params = new URLSearchParams({ q });
+    if (aiMode) params.set("ai", "true");
+    if (oaOnly) params.set("oa", "true");
+    if (since) params.set("from", since);
+    params.set("type", type);
+    router.push(`/search?${params.toString()}`);
+  }
+
+  function handleHistorySelect(h: string) {
+    setQuery(h);
+    setHistoryOpen(false);
+    saveToHistory(h);
+    const params = new URLSearchParams({ q: h });
     if (aiMode) params.set("ai", "true");
     if (oaOnly) params.set("oa", "true");
     if (since) params.set("from", since);
@@ -87,20 +130,27 @@ export default function HomePage() {
 
   return (
     <div className="bg-background">
+      {showImport && (
+        <ImportBibtexDialog
+          onClose={() => setShowImport(false)}
+          onImported={() => {
+            setShowImport(false);
+            router.push("/list");
+          }}
+        />
+      )}
       {/* ═══════════════════════════════════
           HERO
           ═══════════════════════════════════ */}
       <section className="mx-auto max-w-6xl px-6 pb-24 pt-16 sm:pt-24 flex flex-col items-center text-center">
         <h1 className="text-[2.5rem] sm:text-[3.25rem] font-extrabold leading-[1.12] tracking-tight text-foreground animate-fade-in-up">
-          All the world&apos;s research,
+          Your literature review,
           <br />
-          <span className="animate-sweep-text font-extrabold pb-1">
-            connected and searchable.
-          </span>
+          <span className="text-primary">done faster.</span>
         </h1>
 
-        <p className="mt-6 max-w-2xl text-[15px] text-muted-foreground leading-relaxed">
-          Experience next-generation literature discovery. We catalog over 250 million scholarly works, linking them to authors, institutions, and citations with advanced semantic search.
+        <p className="mt-6 max-w-xl text-[15px] text-muted-foreground leading-relaxed">
+          Save a few papers. EzCite maps how they cite each other, ranks the most influential ones, and surfaces what you're missing — all without leaving your browser.
         </p>
 
         {/* Search */}
@@ -108,16 +158,28 @@ export default function HomePage() {
           onSubmit={handleSearch}
           className="mt-10 w-full max-w-3xl text-left"
         >
-          <div className="rounded-xl border border-border bg-card overflow-visible transition-colors focus-within:border-foreground/20">
+          <div className="rounded-xl border border-border bg-card overflow-visible transition-colors focus-within:border-foreground/20 relative">
             {/* Input Row */}
             <div className="relative">
-              <input
-                ref={inputRef}
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search 250M+ scholarly works"
-                className="w-full bg-transparent px-5 py-4 text-[17px] text-foreground placeholder:text-muted-foreground/50 outline-none"
-              />
+              <div className="flex items-center">
+                <input
+                  ref={inputRef}
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  onFocus={() => setHistoryOpen(true)}
+                  onBlur={() => setTimeout(() => setHistoryOpen(false), 150)}
+                  placeholder="Search by topic, title, author, or paste a DOI…"
+                  className="flex-1 bg-transparent px-5 py-4 text-[17px] text-foreground placeholder:text-muted-foreground/50 outline-none"
+                />
+                <button
+                  type="submit"
+                  disabled={!query.trim()}
+                  className="mr-2 flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-[13px] font-semibold text-primary-foreground hover:bg-primary/90 transition disabled:opacity-40"
+                >
+                  <MagnifyingGlass className="size-3.5" />
+                  Search
+                </button>
+              </div>
             </div>
 
             {/* Toolbar Row */}
@@ -233,39 +295,187 @@ export default function HomePage() {
                 </div>
               </div>
             </div>
+
+            {/* Search history dropdown */}
+            {historyOpen && searchHistory.length > 0 && (
+              <div
+                ref={historyRef}
+                className="absolute left-0 right-0 top-full mt-1 z-50 rounded-xl border border-border bg-card shadow-lg overflow-hidden"
+              >
+                <div className="px-3 py-2 border-b border-border/50">
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Recent searches</span>
+                </div>
+                {searchHistory.map((h) => (
+                  <div
+                    key={h}
+                    className="flex items-center gap-3 px-4 py-2.5 hover:bg-muted transition-colors group cursor-pointer"
+                    onMouseDown={() => handleHistorySelect(h)}
+                  >
+                    <ClockCounterClockwise className="size-3.5 shrink-0 text-muted-foreground" />
+                    <span className="flex-1 text-sm text-foreground">{h}</span>
+                    <button
+                      type="button"
+                      onMouseDown={(e) => { e.stopPropagation(); removeFromHistory(h); }}
+                      className="opacity-0 group-hover:opacity-100 p-1 rounded hover:bg-muted-foreground/10 transition"
+                    >
+                      <X className="size-3 text-muted-foreground" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </form>
+
+        {/* Example search suggestions */}
+        <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+          <span className="text-[12px] text-muted-foreground mr-1">Try:</span>
+          {[
+            "CRISPR gene editing",
+            "large language models",
+            "climate change mitigation",
+            "mRNA vaccines",
+            "deep learning",
+          ].map((suggestion) => (
+            <button
+              key={suggestion}
+              type="button"
+              onClick={() => {
+                setQuery(suggestion);
+                router.push(`/search?q=${encodeURIComponent(suggestion)}`);
+              }}
+              className="rounded-full border border-border px-3 py-1 text-[12px] text-muted-foreground hover:border-foreground/30 hover:text-foreground transition"
+            >
+              {suggestion}
+            </button>
+          ))}
+        </div>
+
+        {/* Import BibTeX + feature list */}
+        <div className="mt-5 flex flex-col items-center gap-2">
+          <span className="text-[14px] text-muted-foreground">
+            or{" "}
+            <button
+              type="button"
+              onClick={() => setShowImport(true)}
+              className="text-primary font-medium hover:underline"
+            >
+              import BibTeX
+            </button>
+          </span>
+          <div className="flex flex-wrap items-center justify-center gap-x-7 gap-y-2">
+            {[
+              { icon: <MagnifyingGlass className="size-4" />, label: "Search 250M+ papers" },
+              { icon: <Graph className="size-4" />, label: "Build citation networks" },
+              { icon: <UsersThree className="size-4" />, label: "Discover related works" },
+              { icon: <ArrowUp className="size-4" weight="bold" />, label: "Export BibTeX, APA, RIS" },
+            ].map(({ icon, label }) => (
+              <span
+                key={label}
+                className="flex items-center gap-2 text-[14px] text-muted-foreground"
+              >
+                {icon}
+                {label}
+              </span>
+            ))}
+          </div>
+        </div>
       </section>
 
       {/* ═══════════════════════════════════
-          BUILT FOR
+          HOW IT WORKS
           ═══════════════════════════════════ */}
       <section className="border-t border-border">
         <div className="mx-auto max-w-6xl px-6 py-16 sm:py-24">
           <h2 className="text-center text-2xl sm:text-[1.75rem] font-extrabold tracking-tight text-foreground">
-            Built for researchers
+            How EzCite works
           </h2>
+          <p className="mt-3 text-center text-sm text-muted-foreground max-w-lg mx-auto">
+            Three steps from a topic idea to a fully mapped literature review.
+          </p>
 
-          <div className="mt-12 sm:mt-16 grid grid-cols-1 sm:grid-cols-3 gap-10 sm:gap-12 text-center sm:text-left">
+          <div className="mt-12 sm:mt-16 grid grid-cols-1 sm:grid-cols-3 gap-8 relative">
+            {/* connector line on desktop */}
+            <div className="hidden sm:block absolute top-5 left-[calc(33%+1rem)] right-[calc(33%+1rem)] h-px bg-border" />
+
             {[
               {
-                title: "Literature Review",
-                desc: "Build citation networks from your saved papers. PageRank surfaces the most influential works, while bibliographic coupling discovers similar papers.",
+                step: "1",
+                title: "Search by topic or keyword",
+                desc: "Type a topic in plain English — or paste an exact title. EzCite searches 250M+ papers using either keyword matching or semantic (meaning-based) AI search. Filter by date, paper type, or open access.",
               },
               {
-                title: "Reference Management",
-                desc: "Save papers to your list, organize with tags and notes, and export formatted references in APA, MLA, BibTeX, RIS, and more.",
+                step: "2",
+                title: "Save papers to your list",
+                desc: "Click the bookmark on any result to add it to your personal list. Add tags and notes to stay organized. Your list is saved automatically in your browser — no account needed.",
               },
               {
-                title: "Semantic Discovery",
-                desc: "Search 250M+ works across every discipline. Filter by year, citations, and open access status with our robust semantic indexing technology.",
+                step: "3",
+                title: "Explore the citation network",
+                desc: "Go to your List page. EzCite builds an interactive graph of how your saved papers reference each other. Larger nodes = more influential papers. Click any node to read it. Export your citations when ready.",
               },
-            ].map(({ title, desc }) => (
-              <div key={title}>
-                <h3 className="text-[15px] font-bold text-foreground">
+            ].map(({ step, title, desc }) => (
+              <div key={step} className="relative flex flex-col gap-3">
+                <div className="flex items-center gap-3 sm:flex-col sm:items-start sm:gap-2">
+                  <div className="size-10 rounded-full border-2 border-foreground/15 bg-muted flex items-center justify-center text-sm font-bold text-foreground shrink-0">
+                    {step}
+                  </div>
+                  <h3 className="text-[15px] font-bold text-foreground leading-snug">
+                    {title}
+                  </h3>
+                </div>
+                <p className="text-sm text-muted-foreground leading-relaxed sm:pl-0">
+                  {desc}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ═══════════════════════════════════
+          FEATURES
+          ═══════════════════════════════════ */}
+      <section className="border-t border-border">
+        <div className="mx-auto max-w-6xl px-6 py-16 sm:py-24">
+          <h2 className="text-center text-2xl sm:text-[1.75rem] font-extrabold tracking-tight text-foreground">
+            Everything you need for a literature review
+          </h2>
+
+          <div className="mt-12 sm:mt-16 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            {[
+              {
+                icon: <Graph className="size-9 text-foreground/50" />,
+                title: "Citation Network Graph",
+                desc: "Your saved papers are drawn as an interactive graph. Lines = citation links. Node size = influence score (PageRank). Instantly see which paper is the backbone of your research area.",
+              },
+              {
+                icon: <Sparkle className="size-9 text-foreground/50" />,
+                title: "Semantic Search",
+                desc: "Don't know the exact title? Describe the concept. Our AI-powered semantic mode understands meaning, not just words — finding relevant papers even when keywords don't match.",
+              },
+              {
+                icon: <BookmarkSimple className="size-9 text-foreground/50" />,
+                title: "Save & Organize",
+                desc: "Bookmark papers with one click. Add personal notes and tags. Your list is always there when you return — stored locally in your browser, no login required.",
+              },
+              {
+                icon: <Upload className="size-9 text-foreground/50" />,
+                title: "Export References",
+                desc: "Export your saved papers in APA, MLA, Chicago, BibTeX, or RIS format. Copy to clipboard or download as a file — ready to paste into Word, LaTeX, Zotero, or Mendeley.",
+              },
+            ].map(({ icon, title, desc }) => (
+              <div
+                key={title}
+                className="flex flex-col gap-3 px-1"
+              >
+                <div className="leading-none">
+                  {icon}
+                </div>
+                <h3 className="text-[14px] font-bold text-foreground">
                   {title}
                 </h3>
-                <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
+                <p className="text-[13px] text-muted-foreground leading-relaxed">
                   {desc}
                 </p>
               </div>
@@ -279,9 +489,12 @@ export default function HomePage() {
           ═══════════════════════════════════ */}
       <section className="border-t border-border">
         <div className="mx-auto max-w-6xl px-6 py-16 sm:py-24">
-          <h2 className="text-center text-2xl sm:text-[1.75rem] font-extrabold tracking-tight text-foreground mb-10 sm:mb-14">
-            Frequently asked questions
+          <h2 className="text-center text-2xl sm:text-[1.75rem] font-extrabold tracking-tight text-foreground mb-3">
+            Common questions
           </h2>
+          <p className="text-center text-sm text-muted-foreground mb-10 sm:mb-14">
+            Still unsure? These should clear it up.
+          </p>
 
           <div className="mx-auto max-w-3xl border-t border-border">
             {FAQS.map((faq) => (
