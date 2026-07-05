@@ -1,173 +1,138 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import Link from "next/link";
+import { useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import {
+  SlidersHorizontal,
+  CaretDown,
   MagnifyingGlass,
-  Books,
-  FolderSimple,
-  Plus,
-  ArrowRight,
-  BookBookmark,
 } from "@phosphor-icons/react";
-import { getCollections, createCollection } from "@/lib/storage";
-import type { Collection } from "@/lib/types";
+
+const TYPES = ["works", "authors", "sources", "institutions", "concepts"] as const;
+type SearchType = (typeof TYPES)[number];
 
 export default function DashboardPage() {
   const router = useRouter();
-  const [collections, setCollections] = useState<Collection[]>([]);
   const [query, setQuery] = useState("");
+  const [type, setType] = useState<SearchType>("works");
+  const [typeOpen, setTypeOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     setMounted(true);
-    setCollections(getCollections());
+    inputRef.current?.focus();
   }, []);
 
   function handleSearch(e: React.FormEvent) {
     e.preventDefault();
-    if (query.trim()) router.push(`/search?q=${encodeURIComponent(query.trim())}`);
+    const q = query.trim();
+    if (!q) return;
+    router.push(`/search?q=${encodeURIComponent(q)}&type=${type}`);
   }
-
-  function handleNewCollection() {
-    const name = prompt("Collection name:");
-    if (!name?.trim()) return;
-    createCollection(name.trim());
-    setCollections(getCollections());
-  }
-
-  const recent = collections.slice(-3).reverse();
-  const totalPapers = collections.reduce((s, c) => s + c.papers.length, 0);
 
   if (!mounted) return null;
 
-  const isEmpty = collections.length === 0;
-
   return (
-    <div className="flex flex-col gap-8 p-8">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-foreground">
-          {isEmpty ? "Welcome to EzCite" : "Dashboard"}
+    <div className="flex min-h-screen flex-col">
+      {/* ── HERO ── */}
+      <section className="flex flex-1 items-center justify-center px-8 pb-16 pt-16">
+        <div className="w-full max-w-2xl">
+        <h1 className="text-[3.5rem] font-black leading-[1.08] tracking-tight text-foreground">
+          All the world&apos;s research,<br />
+          connected and open.
         </h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          {isEmpty
-            ? "Search 250M+ academic papers and build your literature review."
-            : `${collections.length} collection${collections.length !== 1 ? "s" : ""} · ${totalPapers} paper${totalPapers !== 1 ? "s" : ""} saved`}
+
+        <p className="mt-5 max-w-lg text-base leading-relaxed text-muted-foreground">
+          Search 250M+ scholarly works, save papers into collections,
+          and visualise connections with mind maps — all fully free.
         </p>
-      </div>
 
-      <form onSubmit={handleSearch} className="flex gap-2">
-        <div className="relative flex-1 max-w-xl">
-          <MagnifyingGlass className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search papers, topics, authors..."
-            className="w-full rounded-lg border border-input bg-background py-2.5 pl-9 pr-4 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
-          />
-        </div>
-        <button
-          type="submit"
-          className="rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
+        {/* Search card */}
+        <form
+          onSubmit={handleSearch}
+          className="mt-8 max-w-xl rounded-xl border border-border bg-card shadow-sm overflow-hidden"
         >
-          Search
-        </button>
-      </form>
+          {/* Input area */}
+          <div className="flex items-center px-4 pt-4 pb-3">
+            <MagnifyingGlass className="size-4 shrink-0 text-muted-foreground mr-3" />
+            <input
+              ref={inputRef}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={`Search ${type === "works" ? "250M" : type === "authors" ? "90M" : "230K"}+ ${type}…`}
+              className="flex-1 bg-transparent text-sm text-foreground placeholder:text-muted-foreground/60 outline-none"
+            />
+          </div>
 
-      {!isEmpty && (
-        <div className="grid grid-cols-3 gap-4 max-w-xl">
-          {[
-            { label: "Collections", value: collections.length, icon: Books },
-            { label: "Papers saved", value: totalPapers, icon: BookBookmark },
-            {
-              label: "Tags used",
-              value: [...new Set(collections.flatMap((c) => c.papers.flatMap((p) => p.tags)))].length,
-              icon: FolderSimple,
-            },
-          ].map(({ label, value, icon: Icon }) => (
-            <div key={label} className="rounded-lg border border-border bg-card p-4">
-              <Icon className="size-4 text-muted-foreground mb-2" />
-              <p className="text-2xl font-bold text-foreground">{value}</p>
-              <p className="text-xs text-muted-foreground mt-0.5">{label}</p>
+          {/* Bottom toolbar inside card */}
+          <div className="flex items-center justify-between border-t border-border px-3 py-2">
+            {/* Type selector */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setTypeOpen((v) => !v)}
+                className="flex items-center gap-1.5 rounded-md border border-border bg-muted px-2.5 py-1 text-xs font-medium text-foreground hover:bg-accent transition-colors"
+              >
+                {type}
+                <CaretDown className={`size-3 transition-transform ${typeOpen ? "rotate-180" : ""}`} />
+              </button>
+              {typeOpen && (
+                <div className="absolute left-0 top-8 z-20 min-w-[120px] rounded-lg border border-border bg-card shadow-lg overflow-hidden">
+                  {TYPES.map((t) => (
+                    <button
+                      key={t}
+                      type="button"
+                      onClick={() => { setType(t); setTypeOpen(false); }}
+                      className={`flex w-full items-center px-3 py-2 text-xs transition-colors ${
+                        t === type
+                          ? "bg-primary/10 text-primary font-medium"
+                          : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                      }`}
+                    >
+                      {t}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
+
+            {/* Right side actions */}
+            <div className="flex items-center gap-3 text-xs text-muted-foreground">
+              <Link
+                href="/search"
+                className="flex items-center gap-1 hover:text-foreground transition-colors"
+              >
+                <SlidersHorizontal className="size-3.5" />
+                filters
+              </Link>
+              <button
+                type="submit"
+                className="rounded-md bg-foreground px-3 py-1 text-xs font-semibold text-background hover:bg-foreground/80 transition-colors"
+              >
+                Search
+              </button>
+            </div>
+          </div>
+        </form>
+
+        {/* Quick searches */}
+        <div className="mt-4 flex flex-wrap gap-2">
+          {["machine learning", "climate change", "CRISPR", "large language models", "cancer immunotherapy"].map((q) => (
+            <button
+              key={q}
+              type="button"
+              onClick={() => router.push(`/search?q=${encodeURIComponent(q)}`)}
+              className="rounded-full border border-border px-3 py-1 text-xs text-muted-foreground hover:border-primary/40 hover:text-foreground transition-colors"
+            >
+              {q}
+            </button>
           ))}
         </div>
-      )}
-
-      <div>
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-sm font-semibold text-foreground">
-            {isEmpty ? "Get started" : "Recent Collections"}
-          </h2>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={handleNewCollection}
-              className="flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
-            >
-              <Plus className="size-3.5" />
-              New Collection
-            </button>
-            {!isEmpty && (
-              <Link
-                href="/library"
-                className="flex items-center gap-1 text-xs text-primary hover:underline"
-              >
-                View all <ArrowRight className="size-3" />
-              </Link>
-            )}
-          </div>
         </div>
+      </section>
 
-        {isEmpty ? (
-          <div className="rounded-xl border border-dashed border-border bg-muted/30 p-10 text-center">
-            <Books className="size-8 text-muted-foreground mx-auto mb-3" />
-            <p className="text-sm font-medium text-foreground">No collections yet</p>
-            <p className="text-xs text-muted-foreground mt-1">
-              Search for papers and save them to a collection to build your review.
-            </p>
-            <Link
-              href="/search"
-              className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
-            >
-              <MagnifyingGlass className="size-3.5" />
-              Start searching
-            </Link>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 max-w-3xl">
-            {recent.map((col) => (
-              <Link
-                key={col.id}
-                href={`/library/${col.id}`}
-                className="group flex flex-col gap-2 rounded-lg border border-border bg-card p-4 hover:shadow-sm transition-shadow"
-              >
-                <div className="flex items-center gap-2">
-                  <div
-                    className="size-2.5 rounded-full"
-                    style={{ backgroundColor: col.color }}
-                  />
-                  <span className="text-sm font-semibold text-foreground truncate group-hover:text-primary transition-colors">
-                    {col.name}
-                  </span>
-                </div>
-                {col.description && (
-                  <p className="text-xs text-muted-foreground line-clamp-2">{col.description}</p>
-                )}
-                <div className="flex items-center justify-between mt-auto pt-1">
-                  <span className="text-xs text-muted-foreground">
-                    {col.papers.length} paper{col.papers.length !== 1 ? "s" : ""}
-                  </span>
-                  <span className="text-xs text-muted-foreground">
-                    {new Date(col.updatedAt).toLocaleDateString()}
-                  </span>
-                </div>
-              </Link>
-            ))}
-          </div>
-        )}
-      </div>
     </div>
   );
 }

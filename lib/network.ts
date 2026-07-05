@@ -1,0 +1,266 @@
+import type { Work } from "./types";
+import {
+  getWork,
+  getCitingWorks,
+  getWorksBatchWithRefs,
+  openAlexIdToShort,
+} from "./openalex";
+
+export interface NetNode {
+  id: string;
+  work: Work;
+  isSeed: boolean;
+  /** graph-centrality importance (0..1, normalised) */
+  importance: number;
+  /** shared references + co-citation with seeds */
+  similarity: number;
+  inDegree: number;
+  outDegree: number;
+}
+
+export interface NetEdge {
+  source: string; // citing paper
+  target: string; // cited paper
+}
+
+export interface Network {
+  nodes: NetNode[];
+  edges: NetEdge[];
+  seedIds: string[];
+}
+
+const MAX_CITING_PER_SEED = 80;
+const MAX_REFS_PER_SEED = 80;
+
+/**
+ * Build a citation network around one or more seed papers.
+ * Nodes = seeds + papers they cite + papers that cite them.
+ * Edges = citation relationships among that node set.
+ */
+export async function buildNetwork(seedIdsRaw: string[]): Promise<Network> {
+  const seedIds = seedIdsRaw.map(openAlexIdToShort);
+
+  // 1. Fetch each seed (full, with referenced_works)
+  const seeds = await Promise.all(seedIds.map((id) => getWork(id)));
+
+  // 2. Fetch citing works for each seed (incoming citations)
+  const citingLists = await Promise.all(
+    seedIds.map((id) => getCitingWorks(id, MAX_CITING_PER_SEED))
+  );
+
+  // 3. Collect candidate node ids: seeds + refs + citing
+  const candidateIds = new Set<string>();
+  for (const s of seeds) {
+    candidateIds.add(openAlexIdToShort(s.id));
+    for (const r of (s.referenced_works ?? []).slice(0, MAX_REFS_PER_SEED)) {
+      candidateIds.add(openAlexIdToShort(r));
+    }
+  }
+  const citingById = new Map<string, Work>();
+  for (const list of citingLists) {
+    for (const w of list) {
+      const sid = openAlexIdToShort(w.id);
+      candidateIds.add(sid);
+      citingById.set(sid, w);
+    }
+  }
+
+  // 4. Fetch full details (with referenced_works) for candidates we don't have yet.
+  const haveRefs = new Map<string, Work>();
+  for (const s of seeds) haveRefs.set(openAlexIdToShort(s.id), s);
+  for (const [id, w] of citingById) if (w.referenced_works) haveRefs.set(id, w);
+
+  const missing = [...candidateIds].filter((id) => !haveRefs.has(id));
+  const fetched = await getWorksBatchWithRefs(missing);
+  for (const w of fetched) haveRefs.set(openAlexIdToShort(w.id), w);
+
+  // Final node set = everything we actually have work data for
+  const nodeIds = new Set([...haveRefs.keys()]);
+
+  // 5. Build directed edges (citing -> cited) among node set
+  const edges: NetEdge[] = [];
+  const inDeg = new Map<string, number>();
+  const outDeg = new Map<string, number>();
+  for (const [id, w] of haveRefs) {
+    for (const refRaw of w.referenced_works ?? []) {
+      const ref = openAlexIdToShort(refRaw);
+      if (nodeIds.has(ref)) {
+        edges.push({ source: id, target: ref });
+        outDeg.set(id, (outDeg.get(id) ?? 0) + 1);
+        inDeg.set(ref, (inDeg.get(ref) ?? 0) + 1);
+      }
+    }
+  }
+
+  // 6. PageRank importance
+  const importance = pageRank(nodeIds, edges);
+  const maxImp = Math.max(...importance.values(), 1e-9);
+
+  // 7. Similarity to seeds (bibliographic coupling: shared references)
+  const seedRefSets = seeds.map(
+    (s) => new Set((s.referenced_works ?? []).map(openAlexIdToShort))
+  );
+  const seedSet = new Set(seedIds);
+
+  const similarity = new Map<string, number>();
+  for (const [id, w] of haveRefs) {
+    if (seedSet.has(id)) continue;
+    const refs = new Set((w.referenced_works ?? []).map(openAlexIdToShort));
+    let shared = 0;
+    for (const seedRefs of seedRefSets) {
+      for (const r of refs) if (seedRefs.has(r)) shared++;
+    }
+    // also: does it directly cite or get cited by a seed?
+    let direct = 0;
+    for (const sid of seedIds) {
+      if (refs.has(sid)) direct += 2; // it cites the seed
+    }
+    similarity.set(id, shared + direct);
+  }
+  const maxSim = Math.max(...similarity.values(), 1);
+
+  // 8. Assemble nodes
+  const nodes: NetNode[] = [];
+  for (const [id, w] of haveRefs) {
+    nodes.push({
+      id,
+      work: w,
+      isSeed: seedSet.has(id),
+      importance: (importance.get(id) ?? 0) / maxImp,
+      similarity: (similarity.get(id) ?? 0) / maxSim,
+      inDegree: inDeg.get(id) ?? 0,
+      outDegree: outDeg.get(id) ?? 0,
+    });
+  }
+
+  return { nodes, edges, seedIds };
+}
+
+/** Standard PageRank over a directed graph. */
+export function pageRank(
+  nodeIds: Set<string>,
+  edges: NetEdge[],
+  damping = 0.85,
+  iterations = 40
+): Map<string, number> {
+  const n = nodeIds.size;
+  const ids = [...nodeIds];
+  const rank = new Map<string, number>();
+  for (const id of ids) rank.set(id, 1 / n);
+
+  // outgoing adjacency
+  const outLinks = new Map<string, string[]>();
+  for (const id of ids) outLinks.set(id, []);
+  for (const e of edges) {
+    if (outLinks.has(e.source)) outLinks.get(e.source)!.push(e.target);
+  }
+
+  for (let iter = 0; iter < iterations; iter++) {
+    const next = new Map<string, number>();
+    for (const id of ids) next.set(id, (1 - damping) / n);
+
+    let danglingSum = 0;
+    for (const id of ids) {
+      const outs = outLinks.get(id)!;
+      if (outs.length === 0) danglingSum += rank.get(id)! / n;
+      else {
+        const share = (damping * rank.get(id)!) / outs.length;
+        for (const t of outs) next.set(t, (next.get(t) ?? 0) + share);
+      }
+    }
+    // redistribute dangling mass
+    for (const id of ids) {
+      next.set(id, next.get(id)! + damping * danglingSum);
+    }
+    for (const id of ids) rank.set(id, next.get(id)!);
+  }
+  return rank;
+}
+
+export interface PathResult {
+  paths: string[][]; // each path is a list of node ids from a -> b
+}
+
+/**
+ * Find shortest citation paths between two papers, treating citations as
+ * an undirected graph (a connects to b if either cites the other).
+ */
+export function findPaths(network: Network, aId: string, bId: string, maxPaths = 3): string[][] {
+  const a = openAlexIdToShort(aId);
+  const b = openAlexIdToShort(bId);
+
+  // undirected adjacency
+  const adj = new Map<string, Set<string>>();
+  const add = (x: string, y: string) => {
+    if (!adj.has(x)) adj.set(x, new Set());
+    adj.get(x)!.add(y);
+  };
+  for (const e of network.edges) {
+    add(e.source, e.target);
+    add(e.target, e.source);
+  }
+
+  if (!adj.has(a) || !adj.has(b)) return [];
+
+  // BFS for shortest path length, then collect a few shortest paths
+  const queue: string[][] = [[a]];
+  const visitedDepth = new Map<string, number>([[a, 0]]);
+  const found: string[][] = [];
+  let shortest = Infinity;
+
+  while (queue.length) {
+    const path = queue.shift()!;
+    const last = path[path.length - 1];
+    if (path.length - 1 > shortest) break;
+
+    if (last === b) {
+      shortest = path.length - 1;
+      found.push(path);
+      if (found.length >= maxPaths) break;
+      continue;
+    }
+    for (const nb of adj.get(last) ?? []) {
+      const d = visitedDepth.get(nb);
+      if (d === undefined || d >= path.length) {
+        visitedDepth.set(nb, path.length);
+        queue.push([...path, nb]);
+      }
+    }
+  }
+  return found;
+}
+
+/** Aggregate top authors across the network. */
+export function topAuthors(network: Network, limit = 10) {
+  const counts = new Map<string, { name: string; papers: number; citations: number }>();
+  for (const node of network.nodes) {
+    for (const a of node.work.authorships ?? []) {
+      const name = a.author.display_name;
+      if (!name) continue;
+      const cur = counts.get(name) ?? { name, papers: 0, citations: 0 };
+      cur.papers += 1;
+      cur.citations += node.work.cited_by_count ?? 0;
+      counts.set(name, cur);
+    }
+  }
+  return [...counts.values()].sort((a, b) => b.papers - a.papers).slice(0, limit);
+}
+
+/** Aggregate top institutions across the network. */
+export function topInstitutions(network: Network, limit = 10) {
+  const counts = new Map<string, { name: string; papers: number }>();
+  for (const node of network.nodes) {
+    const seen = new Set<string>();
+    for (const a of node.work.authorships ?? []) {
+      for (const inst of a.institutions ?? []) {
+        const name = inst.display_name;
+        if (!name || seen.has(name)) continue;
+        seen.add(name);
+        const cur = counts.get(name) ?? { name, papers: 0 };
+        cur.papers += 1;
+        counts.set(name, cur);
+      }
+    }
+  }
+  return [...counts.values()].sort((a, b) => b.papers - a.papers).slice(0, limit);
+}

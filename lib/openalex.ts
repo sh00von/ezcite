@@ -79,6 +79,63 @@ export async function getWorksByIds(ids: string[]): Promise<Work[]> {
   return data.results ?? [];
 }
 
+/** Works that CITE the given work (incoming citations). */
+export async function getCitingWorks(id: string, perPage = 100): Promise<Work[]> {
+  const shortId = openAlexIdToShort(id);
+  const params = new URLSearchParams();
+  params.set("filter", `cites:${shortId}`);
+  params.set("per-page", String(Math.min(perPage, 200)));
+  params.set("sort", "cited_by_count:desc");
+  params.set(
+    "select",
+    "id,title,display_name,publication_year,authorships,cited_by_count,concepts,open_access,doi,referenced_works"
+  );
+  const res = await fetch(`${BASE}/works?${params}`, { headers: headers() });
+  if (!res.ok) return [];
+  const data = await res.json();
+  return data.results ?? [];
+}
+
+/** Batch-fetch works including their referenced_works, in chunks of 50. */
+export async function getWorksBatchWithRefs(ids: string[]): Promise<Work[]> {
+  const unique = [...new Set(ids.map(openAlexIdToShort))];
+  const out: Work[] = [];
+  for (let i = 0; i < unique.length; i += 50) {
+    const chunk = unique.slice(i, i + 50);
+    const params = new URLSearchParams();
+    params.set("filter", `openalex:${chunk.join("|")}`);
+    params.set("per-page", "50");
+    params.set(
+      "select",
+      "id,title,display_name,publication_year,authorships,cited_by_count,concepts,open_access,doi,referenced_works"
+    );
+    const res = await fetch(`${BASE}/works?${params}`, { headers: headers() });
+    if (!res.ok) continue;
+    const data = await res.json();
+    out.push(...(data.results ?? []));
+  }
+  return out;
+}
+
+/** Autocomplete works by title for seed selection. */
+export async function autocompleteWorks(
+  query: string
+): Promise<{ id: string; title: string; year?: number; authors?: string; cited?: number }[]> {
+  if (!query.trim()) return [];
+  const params = new URLSearchParams();
+  params.set("q", query);
+  const res = await fetch(`${BASE}/autocomplete/works?${params}`, { headers: headers() });
+  if (!res.ok) return [];
+  const data = await res.json();
+  return (data.results ?? []).map((r: { id: string; display_name: string; hint?: string; cited_by_count?: number; publication_year?: number }) => ({
+    id: openAlexIdToShort(r.id),
+    title: r.display_name,
+    authors: r.hint,
+    cited: r.cited_by_count,
+    year: r.publication_year,
+  }));
+}
+
 export async function searchConcepts(query: string): Promise<{ id: string; display_name: string }[]> {
   const params = new URLSearchParams();
   params.set("search", query);

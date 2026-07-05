@@ -4,19 +4,22 @@ import { useEffect, useState, useCallback, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import {
   MagnifyingGlass,
-  Funnel,
   X,
   CaretLeft,
   CaretRight,
   SpinnerGap,
+  LockOpen,
+  SlidersHorizontal,
+  Sparkle,
 } from "@phosphor-icons/react";
 import { searchWorks } from "@/lib/openalex";
-import { isPaperSaved } from "@/lib/storage";
 import type { Work, SearchFilters } from "@/lib/types";
 import { PaperCard } from "@/components/paper/paper-card";
-import { SaveToCollectionModal } from "@/components/paper/save-to-collection-modal";
+import { EmptyState } from "@/components/ui/empty-state";
 
 const CURRENT_YEAR = new Date().getFullYear();
+
+const SUGGESTIONS = ["machine learning", "climate change", "CRISPR", "large language models"];
 
 function SearchInner() {
   const searchParams = useSearchParams();
@@ -27,249 +30,281 @@ function SearchInner() {
     query: searchParams.get("q") ?? "",
     openAccessOnly: false,
   });
-  const [showFilters, setShowFilters] = useState(false);
   const [results, setResults] = useState<Work[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [savedWork, setSavedWork] = useState<Work | null>(null);
-  const [savedMap, setSavedMap] = useState<Record<string, boolean>>({});
 
-  const doSearch = useCallback(
-    async (f: SearchFilters, p: number) => {
-      if (!f.query.trim()) return;
-      setLoading(true);
-      setError("");
-      try {
-        const { results: res, meta } = await searchWorks(f, p);
-        setResults(res);
-        setTotal(meta.count);
-        const map: Record<string, boolean> = {};
-        for (const w of res) map[w.id] = isPaperSaved(w.id).saved;
-        setSavedMap(map);
-      } catch {
-        setError("Search failed. Please try again.");
-      } finally {
-        setLoading(false);
-      }
-    },
-    []
-  );
+  const [yearFrom, setYearFrom] = useState("");
+  const [yearTo, setYearTo] = useState("");
+  const [minCit, setMinCit] = useState("");
+  const [oaOnly, setOaOnly] = useState(false);
 
-  useEffect(() => {
-    const q = searchParams.get("q") ?? "";
-    if (q) {
-      setQuery(q);
-      const f = { ...filters, query: q };
-      setFilters(f);
-      doSearch(f, 1);
+  const doSearch = useCallback(async (f: SearchFilters, p: number) => {
+    if (!f.query.trim()) return;
+    setLoading(true);
+    setError("");
+    try {
+      const { results: res, meta } = await searchWorks(f, p);
+      setResults(res);
+      setTotal(meta.count);
+    } catch {
+      setError("Search failed. Please try again.");
+    } finally {
+      setLoading(false);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  function handleSearch(e: React.FormEvent) {
-    e.preventDefault();
-    const f = { ...filters, query: query.trim() };
+  useEffect(() => {
+    const q = searchParams.get("q");
+    if (!q) {
+      router.replace("/");
+      return;
+    }
+    setQuery(q);
+    const f: SearchFilters = { query: q, openAccessOnly: false };
+    setFilters(f);
+    doSearch(f, 1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams, router]);
+
+  function runSearch(q: string) {
+    const f: SearchFilters = {
+      query: q.trim(),
+      openAccessOnly: oaOnly,
+      yearFrom: yearFrom ? +yearFrom : undefined,
+      yearTo: yearTo ? +yearTo : undefined,
+      minCitations: minCit ? +minCit : undefined,
+    };
     setFilters(f);
     setPage(1);
-    router.push(`/search?q=${encodeURIComponent(query.trim())}`);
+    router.push(`/search?q=${encodeURIComponent(q.trim())}`);
+    doSearch(f, 1);
+  }
+
+  function applyFilter(patch: Partial<SearchFilters>) {
+    const f = { ...filters, ...patch };
+    setFilters(f);
+    setPage(1);
     doSearch(f, 1);
   }
 
   function handlePageChange(next: number) {
     setPage(next);
     doSearch(filters, next);
-    window.scrollTo({ top: 0 });
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  function applyFilters() {
-    const f = { ...filters, query };
+  function clearFilters() {
+    setYearFrom(""); setYearTo(""); setMinCit(""); setOaOnly(false);
+    const f: SearchFilters = { query: filters.query, openAccessOnly: false };
     setFilters(f);
-    setPage(1);
     doSearch(f, 1);
-    setShowFilters(false);
-  }
-
-  function afterSave(work: Work) {
-    setSavedMap((prev) => ({ ...prev, [work.id]: true }));
-    setSavedWork(null);
   }
 
   const totalPages = Math.ceil(Math.min(total, 10000) / 20);
+  const hasFilters = !!(filters.openAccessOnly || filters.yearFrom || filters.yearTo || filters.minCitations);
 
   return (
-    <div className="flex min-h-screen">
-      {/* Main */}
-      <div className="flex-1 p-8">
-        {/* Search bar */}
-        <form onSubmit={handleSearch} className="flex gap-2 mb-6">
-          <div className="relative flex-1 max-w-2xl">
-            <MagnifyingGlass className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search 250M+ papers..."
-              className="w-full rounded-lg border border-input bg-background py-2.5 pl-9 pr-4 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
-            />
-          </div>
-          <button
-            type="submit"
-            className="rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
+    <div className="min-h-screen">
+      {/* Sticky search header */}
+      <header className="sticky top-0 z-30 border-b border-border bg-background/80 backdrop-blur-md">
+        <div className="mx-auto max-w-6xl px-6 lg:px-8 py-4">
+          <form
+            onSubmit={(e) => { e.preventDefault(); runSearch(query); }}
+            className="flex gap-2"
           >
-            Search
-          </button>
-          <button
-            type="button"
-            onClick={() => setShowFilters((s) => !s)}
-            className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-2.5 text-sm text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
-          >
-            <Funnel className="size-4" />
-            Filters
-          </button>
-        </form>
-
-        {/* Filter panel */}
-        {showFilters && (
-          <div className="mb-6 rounded-xl border border-border bg-card p-5 max-w-2xl">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-sm font-semibold">Filters</h3>
-              <button type="button" onClick={() => setShowFilters(false)}>
-                <X className="size-4 text-muted-foreground" />
-              </button>
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className="text-xs font-medium text-muted-foreground mb-1 block">Year from</label>
-                <input
-                  type="number"
-                  min={1900}
-                  max={CURRENT_YEAR}
-                  value={filters.yearFrom ?? ""}
-                  onChange={(e) => setFilters((f) => ({ ...f, yearFrom: e.target.value ? +e.target.value : undefined }))}
-                  placeholder="e.g. 2015"
-                  className="w-full rounded-md border border-input bg-background px-3 py-1.5 text-sm outline-none focus:border-primary"
-                />
-              </div>
-              <div>
-                <label className="text-xs font-medium text-muted-foreground mb-1 block">Year to</label>
-                <input
-                  type="number"
-                  min={1900}
-                  max={CURRENT_YEAR}
-                  value={filters.yearTo ?? ""}
-                  onChange={(e) => setFilters((f) => ({ ...f, yearTo: e.target.value ? +e.target.value : undefined }))}
-                  placeholder={String(CURRENT_YEAR)}
-                  className="w-full rounded-md border border-input bg-background px-3 py-1.5 text-sm outline-none focus:border-primary"
-                />
-              </div>
-              <div>
-                <label className="text-xs font-medium text-muted-foreground mb-1 block">Min citations</label>
-                <input
-                  type="number"
-                  min={0}
-                  value={filters.minCitations ?? ""}
-                  onChange={(e) => setFilters((f) => ({ ...f, minCitations: e.target.value ? +e.target.value : undefined }))}
-                  placeholder="e.g. 10"
-                  className="w-full rounded-md border border-input bg-background px-3 py-1.5 text-sm outline-none focus:border-primary"
-                />
-              </div>
-              <div className="flex items-end pb-1">
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={filters.openAccessOnly}
-                    onChange={(e) => setFilters((f) => ({ ...f, openAccessOnly: e.target.checked }))}
-                    className="rounded border-border accent-primary"
-                  />
-                  <span className="text-sm text-foreground">Open Access only</span>
-                </label>
-              </div>
+            <div className="relative flex-1">
+              <MagnifyingGlass className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+              <input
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search 250M+ scholarly works…"
+                className="w-full rounded-xl border border-border bg-card py-2.5 pl-10 pr-4 text-sm shadow-sm outline-none transition focus:border-ring focus:ring-2 focus:ring-ring/20"
+              />
             </div>
             <button
-              type="button"
-              onClick={applyFilters}
-              className="mt-4 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
+              type="submit"
+              className="rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary/90 transition-colors"
             >
-              Apply Filters
+              Search
             </button>
-          </div>
-        )}
+          </form>
+        </div>
+      </header>
 
-        {/* Results */}
-        {loading && (
-          <div className="flex items-center gap-2 text-sm text-muted-foreground py-12 justify-center">
-            <SpinnerGap className="size-4 animate-spin" />
-            Searching...
-          </div>
-        )}
+      <div className="mx-auto max-w-6xl px-6 lg:px-8 py-6">
+        <div className="flex gap-8">
+          {/* Filter rail */}
+          <aside className="hidden lg:block w-52 shrink-0">
+            <div className="sticky top-24 flex flex-col gap-6">
+              <div className="flex items-center justify-between">
+                <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-foreground">
+                  <SlidersHorizontal className="size-3.5" />
+                  Filters
+                </span>
+                {hasFilters && (
+                  <button type="button" onClick={clearFilters} className="text-xs text-muted-foreground hover:text-destructive transition-colors">
+                    Clear
+                  </button>
+                )}
+              </div>
 
-        {error && (
-          <div className="rounded-lg bg-destructive/10 border border-destructive/20 px-4 py-3 text-sm text-destructive">
-            {error}
-          </div>
-        )}
+              <div>
+                <p className="mb-2 text-xs font-medium text-muted-foreground">Publication Year</p>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="number" min={1900} max={CURRENT_YEAR} value={yearFrom}
+                    onChange={(e) => setYearFrom(e.target.value)}
+                    onBlur={() => applyFilter({ yearFrom: yearFrom ? +yearFrom : undefined })}
+                    placeholder="From"
+                    className="w-full rounded-lg border border-input bg-background px-2.5 py-1.5 text-xs outline-none focus:border-ring transition"
+                  />
+                  <span className="text-muted-foreground">–</span>
+                  <input
+                    type="number" min={1900} max={CURRENT_YEAR} value={yearTo}
+                    onChange={(e) => setYearTo(e.target.value)}
+                    onBlur={() => applyFilter({ yearTo: yearTo ? +yearTo : undefined })}
+                    placeholder="To"
+                    className="w-full rounded-lg border border-input bg-background px-2.5 py-1.5 text-xs outline-none focus:border-ring transition"
+                  />
+                </div>
+              </div>
 
-        {!loading && !error && results.length > 0 && (
-          <>
-            <p className="text-xs text-muted-foreground mb-4">
-              {total.toLocaleString()} results · page {page} of {totalPages}
-            </p>
-            <div className="flex flex-col gap-3 max-w-3xl">
-              {results.map((work) => (
-                <PaperCard
-                  key={work.id}
-                  work={work}
-                  isSaved={savedMap[work.id]}
-                  onSave={(w) => setSavedWork(w)}
+              <div>
+                <p className="mb-2 text-xs font-medium text-muted-foreground">Min. Citations</p>
+                <input
+                  type="number" min={0} value={minCit}
+                  onChange={(e) => setMinCit(e.target.value)}
+                  onBlur={() => applyFilter({ minCitations: minCit ? +minCit : undefined })}
+                  placeholder="e.g. 10"
+                  className="w-full rounded-lg border border-input bg-background px-2.5 py-1.5 text-xs outline-none focus:border-ring transition"
                 />
-              ))}
+              </div>
+
+              <div>
+                <p className="mb-2 text-xs font-medium text-muted-foreground">Access</p>
+                <button
+                  type="button"
+                  onClick={() => { const v = !oaOnly; setOaOnly(v); applyFilter({ openAccessOnly: v }); }}
+                  className={`flex w-full items-center gap-2 rounded-lg border px-3 py-2 text-xs font-medium transition-colors ${
+                    oaOnly
+                      ? "border-emerald-400/60 bg-emerald-50 text-emerald-700"
+                      : "border-border text-muted-foreground hover:text-foreground hover:border-foreground/20"
+                  }`}
+                >
+                  <LockOpen className="size-3.5" />
+                  Open Access only
+                  {oaOnly && <span className="ml-auto size-2 rounded-full bg-emerald-500" />}
+                </button>
+              </div>
             </div>
+          </aside>
 
-            {/* Pagination */}
-            <div className="flex items-center gap-2 mt-8">
-              <button
-                type="button"
-                disabled={page === 1}
-                onClick={() => handlePageChange(page - 1)}
-                className="flex items-center gap-1 rounded-md border border-border px-3 py-1.5 text-sm disabled:opacity-40 hover:bg-muted transition-colors"
-              >
-                <CaretLeft className="size-3.5" /> Prev
-              </button>
-              <span className="text-xs text-muted-foreground px-2">
-                {page} / {totalPages}
-              </span>
-              <button
-                type="button"
-                disabled={page >= totalPages}
-                onClick={() => handlePageChange(page + 1)}
-                className="flex items-center gap-1 rounded-md border border-border px-3 py-1.5 text-sm disabled:opacity-40 hover:bg-muted transition-colors"
-              >
-                Next <CaretRight className="size-3.5" />
-              </button>
-            </div>
-          </>
-        )}
+          {/* Results */}
+          <div className="flex-1 min-w-0">
+            {loading && (
+              <div className="flex flex-col items-center justify-center py-24 gap-3">
+                <SpinnerGap className="size-6 animate-spin text-primary" />
+                <p className="text-sm text-muted-foreground">Searching OpenAlex…</p>
+              </div>
+            )}
 
-        {!loading && !error && results.length === 0 && filters.query && (
-          <div className="py-16 text-center text-sm text-muted-foreground">
-            No results found for &ldquo;{filters.query}&rdquo;
+            {error && (
+              <div className="rounded-xl bg-destructive/10 border border-destructive/20 px-4 py-3 text-sm text-destructive">
+                {error}
+              </div>
+            )}
+
+            {!loading && !error && results.length > 0 && (
+              <>
+                <div className="flex items-center justify-between mb-4">
+                  <p className="text-sm text-muted-foreground">
+                    <span className="font-semibold text-foreground">{total.toLocaleString()}</span> results
+                  </p>
+                  <span className="text-xs text-muted-foreground">Page {page} of {totalPages}</span>
+                </div>
+
+                <div className="flex flex-col gap-3">
+                  {results.map((work) => (
+                    <PaperCard key={work.id} work={work} />
+                  ))}
+                </div>
+
+                {/* Pagination */}
+                <div className="flex items-center justify-center gap-2 mt-8">
+                  <button
+                    type="button"
+                    disabled={page === 1}
+                    onClick={() => handlePageChange(page - 1)}
+                    className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-xs font-medium disabled:opacity-40 hover:bg-muted transition-colors"
+                  >
+                    <CaretLeft className="size-3.5" /> Prev
+                  </button>
+                  <div className="flex items-center gap-1">
+                    {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                      const p = Math.max(1, Math.min(page - 2, totalPages - 4)) + i;
+                      return (
+                        <button
+                          key={p}
+                          type="button"
+                          onClick={() => handlePageChange(p)}
+                          className={`size-8 rounded-lg text-xs font-medium transition-colors ${
+                            p === page ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"
+                          }`}
+                        >
+                          {p}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <button
+                    type="button"
+                    disabled={page >= totalPages}
+                    onClick={() => handlePageChange(page + 1)}
+                    className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-xs font-medium disabled:opacity-40 hover:bg-muted transition-colors"
+                  >
+                    Next <CaretRight className="size-3.5" />
+                  </button>
+                </div>
+              </>
+            )}
+
+            {!loading && !error && results.length === 0 && filters.query && (
+              <EmptyState
+                icon={MagnifyingGlass}
+                title={`No results for “${filters.query}”`}
+                description="Try different keywords or remove some filters."
+              />
+            )}
+
+            {!filters.query && !loading && (
+              <div className="py-16">
+                <EmptyState
+                  icon={Sparkle}
+                  title="Search the world's research"
+                  description="Enter a topic, author, or keyword to explore 250M+ papers."
+                  action={
+                    <div className="flex flex-wrap justify-center gap-2">
+                      {SUGGESTIONS.map((s) => (
+                        <button
+                          key={s}
+                          type="button"
+                          onClick={() => { setQuery(s); runSearch(s); }}
+                          className="rounded-full border border-border px-3 py-1 text-xs text-muted-foreground hover:border-foreground/20 hover:text-foreground transition-colors"
+                        >
+                          {s}
+                        </button>
+                      ))}
+                    </div>
+                  }
+                />
+              </div>
+            )}
           </div>
-        )}
-
-        {!filters.query && !loading && (
-          <div className="py-16 text-center text-sm text-muted-foreground">
-            Enter a search term to find papers.
-          </div>
-        )}
+        </div>
       </div>
-
-      {savedWork && (
-        <SaveToCollectionModal
-          work={savedWork}
-          onClose={() => afterSave(savedWork)}
-        />
-      )}
     </div>
   );
 }
