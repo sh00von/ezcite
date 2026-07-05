@@ -182,12 +182,15 @@ function SearchInner() {
     }
     setQuery(q);
 
+    let active = true;
+
     if (isAi) {
       setLoading(true);
       setAiOriginalQuery(q);
       setAiExplanation("");
       expandQuery(q)
         .then((res) => {
+          if (!active) return;
           setAiExplanation(res.explanation);
           const f: SearchFilters = {
             ...buildFilters(res.optimizedQuery),
@@ -196,6 +199,7 @@ function SearchInner() {
           doSearch(f, 1);
         })
         .catch(() => {
+          if (!active) return;
           setError(
             "AI failed to process query. Falling back to standard search.",
           );
@@ -210,8 +214,12 @@ function SearchInner() {
       setFilters(f);
       doSearch(f, 1);
     }
+
+    return () => {
+      active = false;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchParams.get("q"), searchParams.get("ai"), router]);
+  }, [router, buildFilters, doSearch, searchParams.get]);
 
   function runSearch(q: string) {
     const f = buildFilters(q);

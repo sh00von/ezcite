@@ -71,6 +71,7 @@ export interface SavedPaper {
   savedAt: string;
   notes: string;
   tags: string[];
+  isOptimistic?: boolean;
 }
 
 export interface Collection {

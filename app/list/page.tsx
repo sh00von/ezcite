@@ -5,7 +5,6 @@ import {
   DownloadSimple,
   Lightning,
   MagnifyingGlass,
-  Newspaper,
   Plus,
   SpinnerGap,
   TreeStructure,
@@ -16,7 +15,6 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { useList } from "@/components/list/list-context";
 import { NetworkGraph } from "@/components/network/network-graph";
-import { PaperSearchInput } from "@/components/network/paper-search-input";
 import { Dialog } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { useToast } from "@/components/ui/toast";
@@ -32,6 +30,7 @@ import {
   updateListPaperTags,
 } from "@/lib/storage";
 import type { SavedPaper, Work } from "@/lib/types";
+import { cn } from "@/lib/utils";
 
 /* ═══════════════════════════════════════════════════
    Reusable citation export dropdown (BibTeX / RIS / APA / MLA / Chicago)
@@ -235,16 +234,17 @@ function ListInner() {
   const [newTag, setNewTag] = useState("");
   const [network, setNetwork] = useState<Network | null>(null);
   const [loadingNet, setLoadingNet] = useState(false);
+  const [similarLimit, setSimilarLimit] = useState(10);
 
   const [urlPapers, setUrlPapers] = useState<SavedPaper[]>([]);
   const [loadingUrlPapers, setLoadingUrlPapers] = useState(false);
 
   // Filter input states
-  const [keywordInput, setKeywordInput] = useState("");
-  const [minYearInput, setMinYearInput] = useState("");
-  const [maxYearInput, setMaxYearInput] = useState("");
-  const [minDistance, setMinDistance] = useState("");
-  const [maxDistance, setMaxDistance] = useState("");
+  const [keywordInput, _setKeywordInput] = useState("");
+  const [minYearInput, _setMinYearInput] = useState("");
+  const [maxYearInput, _setMaxYearInput] = useState("");
+  const [_minDistance, _setMinDistance] = useState("");
+  const [_maxDistance, _setMaxDistance] = useState("");
 
   // Applied filter states
   const [keywords, setKeywords] = useState("");
@@ -297,18 +297,28 @@ function ListInner() {
   const activePapers = urlPapers.length > 0 ? urlPapers : papers;
   const isUrlShared = urlPapers.length > 0;
 
-  // Build citation graph automatically
+  // Build citation graph automatically (debounced by 1.5s to avoid duplicate API calls when adding multiple papers)
   useEffect(() => {
     if (!activePapers.length) {
       setNetwork(null);
       return;
     }
-    setLoadingNet(true);
-    buildNetwork(activePapers.slice(0, 10).map((p) => p.id))
-      .then(setNetwork)
-      .catch(() => toast("Could not build graph", "error"))
-      .finally(() => setLoadingNet(false));
+
+    const timer = setTimeout(() => {
+      setLoadingNet(true);
+      buildNetwork(activePapers.slice(0, 10).map((p) => p.id))
+        .then(setNetwork)
+        .catch(() => toast("Could not build graph", "error"))
+        .finally(() => setLoadingNet(false));
+    }, 1500);
+
+    return () => clearTimeout(timer);
   }, [activePapers, toast]);
+
+  // Reset similar limit when network changes
+  useEffect(() => {
+    setSimilarLimit(10);
+  }, []);
 
   if (!mounted) return null;
 
@@ -323,36 +333,92 @@ function ListInner() {
   }
 
   async function handleAddPaper(suggestion: { id: string; title: string }) {
+    const shortId = suggestion.id.startsWith("http")
+      ? openAlexIdToShort(suggestion.id)
+      : suggestion.id;
+
+    // 1. Check duplicate first to prevent double-adding optimistically
+    const exists = isUrlShared
+      ? urlPapers.some((p) => p.id === shortId)
+      : papers.some((p) => p.id === shortId);
+
+    if (exists) {
+      toast("Paper is already in your list", "info");
+      return;
+    }
+
+    // 2. Create optimistic/temporary paper item
+    const optimisticPaper: SavedPaper = {
+      id: shortId,
+      work: {
+        id: suggestion.id,
+        display_name: suggestion.title,
+        title: suggestion.title,
+        publication_year: 0,
+        publication_date: "",
+        authorships: [],
+        cited_by_count: 0,
+        concepts: [],
+        referenced_works: [],
+        related_works: [],
+        type: "article",
+        open_access: { is_oa: false },
+      },
+      notes: "",
+      tags: [],
+      savedAt: new Date().toISOString(),
+      isOptimistic: true,
+    };
+
+    // 3. Render it in the UI immediately
+    if (isUrlShared) {
+      setUrlPapers((prev) => [...prev, optimisticPaper]);
+    } else {
+      setPapers((prev) => [...prev, optimisticPaper]);
+    }
+
+    // 4. Fire background API loading
     try {
       const w = await getWork(suggestion.id);
+
+      const realPaper: SavedPaper = {
+        id: openAlexIdToShort(w.id),
+        work: w,
+        notes: "",
+        tags: [],
+        savedAt: new Date().toISOString(),
+      };
+
       if (isUrlShared) {
-        const exists = urlPapers.some((p) => p.id === openAlexIdToShort(w.id));
-        if (!exists) {
-          setUrlPapers((prev) => [
-            ...prev,
-            {
-              id: openAlexIdToShort(w.id),
-              work: w,
-              notes: "",
-              tags: [],
-              savedAt: new Date().toISOString(),
-            },
-          ]);
-        }
+        setUrlPapers((prev) =>
+          prev.map((p) => (p.id === shortId ? realPaper : p)),
+        );
       } else {
+        // Save to actual localStorage
         toggle(w);
-        reload();
+        // Replace optimistic placeholder with real one in UI
+        setPapers((prev) =>
+          prev.map((p) => (p.id === shortId ? realPaper : p)),
+        );
+        // Notify context providers
+        refresh();
       }
       toast(`Added "${w.display_name || w.title}"`, "success");
     } catch {
+      // If fetching fails, remove the optimistic placeholder
+      if (isUrlShared) {
+        setUrlPapers((prev) => prev.filter((p) => p.id !== shortId));
+      } else {
+        setPapers((prev) => prev.filter((p) => p.id !== shortId));
+      }
       toast("Could not fetch paper details", "error");
     }
   }
 
   const matchesFilters = (node: NetNode) => {
     const year = node.work.publication_year;
-    if (minYear && year && year < parseInt(minYear)) return false;
-    if (maxYear && year && year > parseInt(maxYear)) return false;
+    if (minYear && year && year < parseInt(minYear, 10)) return false;
+    if (maxYear && year && year > parseInt(maxYear, 10)) return false;
 
     if (keywords.trim()) {
       const q = keywords.toLowerCase();
@@ -376,17 +442,14 @@ function ListInner() {
     return true;
   };
 
-  const important = network
-    ? network.nodes
-        .filter(
-          (n) =>
-            !n.isSeed &&
-            !activePapers.some((p) => p.id === n.id) &&
-            matchesFilters(n),
-        )
-        .sort((a, b) => b.importance - a.importance)
-        .slice(0, 10)
-    : [];
+  const totalSimilarCount = network
+    ? network.nodes.filter(
+        (n) =>
+          !n.isSeed &&
+          !activePapers.some((p) => p.id === n.id) &&
+          matchesFilters(n),
+      ).length
+    : 0;
 
   const similar = network
     ? network.nodes
@@ -397,30 +460,10 @@ function ListInner() {
             matchesFilters(n),
         )
         .sort((a, b) => b.similarity - a.similarity)
-        .slice(0, 10)
+        .slice(0, similarLimit)
     : [];
 
-  const reviewPapers = network
-    ? network.nodes
-        .filter(
-          (n) =>
-            !n.isSeed &&
-            !activePapers.some((p) => p.id === n.id) &&
-            matchesFilters(n),
-        )
-        .map((n) => {
-          const refs = new Set(
-            (n.work.referenced_works ?? []).map(openAlexIdToShort),
-          );
-          const numCiting = activePapers.filter((p) => refs.has(p.id)).length;
-          return { node: n, numCiting };
-        })
-        .filter((x) => x.numCiting > 0)
-        .sort((a, b) => b.numCiting - a.numCiting)
-        .slice(0, 10)
-    : [];
-
-  function openNote(paper: SavedPaper) {
+  function _openNote(paper: SavedPaper) {
     setSelectedPaper(paper);
     setNoteText(paper.notes);
   }
@@ -431,26 +474,26 @@ function ListInner() {
     reload();
     toast("Note saved", "success");
   }
-  function addTag(paper: SavedPaper) {
+  function _addTag(paper: SavedPaper) {
     if (!newTag.trim()) return;
     updateListPaperTags(paper.id, [...new Set([...paper.tags, newTag.trim()])]);
     setNewTag("");
     reload();
   }
-  function removeTag(paper: SavedPaper, tag: string) {
+  function _removeTag(paper: SavedPaper, tag: string) {
     updateListPaperTags(
       paper.id,
       paper.tags.filter((t) => t !== tag),
     );
     reload();
   }
-  async function removePaper(id: string) {
+  async function _removePaper(id: string) {
     removeFromList(id);
     reload();
     toast("Removed from list", "info");
   }
 
-  function handleApplyFilters(e: React.FormEvent) {
+  function _handleApplyFilters(e: React.FormEvent) {
     e.preventDefault();
     setKeywords(keywordInput);
     setMinYear(minYearInput);
@@ -516,19 +559,34 @@ function ListInner() {
                       return (
                         <tr
                           key={sp.id}
-                          className="group hover:bg-muted/20 transition-colors"
+                          className={cn(
+                            "group hover:bg-muted/20 transition-colors",
+                            sp.isOptimistic && "opacity-60",
+                          )}
                         >
-                          <td className="px-4 py-2.5">
+                          <td className="px-4 py-2.5 flex items-center gap-2">
+                            {sp.isOptimistic && (
+                              <SpinnerGap className="size-3.5 animate-spin text-primary shrink-0" />
+                            )}
                             <Link
                               href={`/list?v=${shortId}`}
                               scroll={false}
-                              className="text-primary font-medium hover:underline line-clamp-1 text-sm"
+                              className={cn(
+                                "text-primary font-medium hover:underline line-clamp-1 text-sm",
+                                sp.isOptimistic && "pointer-events-none",
+                              )}
                             >
                               {w.display_name || w.title}
                             </Link>
                           </td>
                           <td className="px-4 py-2.5 text-muted-foreground">
-                            {author}
+                            {sp.isOptimistic ? (
+                              <span className="text-xs italic text-muted-foreground/60">
+                                Saving paper...
+                              </span>
+                            ) : (
+                              author
+                            )}
                           </td>
                           <td className="px-4 py-2.5 text-muted-foreground tabular-nums">
                             {w.publication_year ?? "—"}
@@ -634,133 +692,29 @@ function ListInner() {
                 </table>
               </div>
               {similar.length > 0 && (
-                <div className="flex justify-end border-t border-border px-4 py-3">
-                  <ExportMenu
-                    works={similar.map((n) => n.work)}
-                    filename="similar-papers"
-                  />
+                <div className="flex items-center justify-between border-t border-border px-4 py-3">
+                  <div className="text-xs text-muted-foreground">
+                    Showing {similar.length} of {totalSimilarCount} similar
+                    papers
+                  </div>
+                  <div className="flex gap-2">
+                    {similar.length < totalSimilarCount && (
+                      <button
+                        type="button"
+                        onClick={() => setSimilarLimit((prev) => prev + 10)}
+                        className="rounded-lg border border-border px-3.5 py-1.5 text-[13px] font-semibold text-foreground hover:bg-muted transition"
+                      >
+                        Load More
+                      </button>
+                    )}
+                    <ExportMenu
+                      works={similar.map((n) => n.work)}
+                      filename="similar-papers"
+                    />
+                  </div>
                 </div>
               )}
             </Section>
-
-            {/* ── Important & Review Papers ── */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-              <Section
-                title="Most Important Papers"
-                icon={Lightning}
-                subtitle="Ranked by PageRank — typically foundational works."
-                className="flex flex-col"
-              >
-                <div className="overflow-x-auto flex-1">
-                  <table className="w-full text-left text-sm">
-                    <thead>
-                      <tr className="border-b border-border bg-muted/20">
-                        <th className={`${TH} w-10`}></th>
-                        <th className={`${TH} w-[50%]`}>Paper</th>
-                        <th className={TH}>Year</th>
-                        <th className={TH}>Cited By</th>
-                        <th className={TH}>Rank</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-border">
-                      {important.map((node) => (
-                        <PaperRow
-                          key={node.id}
-                          node={node}
-                          onAdd={() =>
-                            handleAddPaper({
-                              id: node.id,
-                              title: node.work.display_name || node.work.title,
-                            })
-                          }
-                          extraCols={
-                            <td className="px-4 py-2.5 text-muted-foreground tabular-nums">
-                              {node.importance.toFixed(4)}
-                            </td>
-                          }
-                        />
-                      ))}
-                      {important.length === 0 && (
-                        <tr>
-                          <td
-                            colSpan={5}
-                            className="p-8 text-center text-sm text-muted-foreground"
-                          >
-                            No important papers found.
-                          </td>
-                        </tr>
-                      )}
-                    </tbody>
-                  </table>
-                </div>
-                {important.length > 0 && (
-                  <div className="flex justify-end border-t border-border px-4 py-3">
-                    <ExportMenu
-                      works={important.map((n) => n.work)}
-                      filename="important-papers"
-                    />
-                  </div>
-                )}
-              </Section>
-
-              <Section
-                title="Review Papers"
-                icon={Newspaper}
-                subtitle="Papers that cite the most of your saved papers."
-                className="flex flex-col"
-              >
-                <div className="overflow-x-auto flex-1">
-                  <table className="w-full text-left text-sm">
-                    <thead>
-                      <tr className="border-b border-border bg-muted/20">
-                        <th className={`${TH} w-10`}></th>
-                        <th className={`${TH} w-[50%]`}>Paper</th>
-                        <th className={TH}>Year</th>
-                        <th className={TH}>Cited By</th>
-                        <th className={TH}>Saved</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-border">
-                      {reviewPapers.map(({ node, numCiting }) => (
-                        <PaperRow
-                          key={node.id}
-                          node={node}
-                          onAdd={() =>
-                            handleAddPaper({
-                              id: node.id,
-                              title: node.work.display_name || node.work.title,
-                            })
-                          }
-                          extraCols={
-                            <td className="px-4 py-2.5 font-semibold text-primary tabular-nums">
-                              {numCiting}
-                            </td>
-                          }
-                        />
-                      ))}
-                      {reviewPapers.length === 0 && (
-                        <tr>
-                          <td
-                            colSpan={5}
-                            className="p-8 text-center text-sm text-muted-foreground"
-                          >
-                            No review papers found.
-                          </td>
-                        </tr>
-                      )}
-                    </tbody>
-                  </table>
-                </div>
-                {reviewPapers.length > 0 && (
-                  <div className="flex justify-end border-t border-border px-4 py-3">
-                    <ExportMenu
-                      works={reviewPapers.map(({ node }) => node.work)}
-                      filename="review-papers"
-                    />
-                  </div>
-                )}
-              </Section>
-            </div>
           </div>
         )}
       </div>
