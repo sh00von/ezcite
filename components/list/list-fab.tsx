@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Stack } from "@phosphor-icons/react";
+import { Stack } from "@phosphor-icons/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useList } from "./list-context";
@@ -16,18 +16,12 @@ export function ListFab() {
     <Link
       href="/list"
       title={`${count} paper${count !== 1 ? "s" : ""} in your list`}
-      className="group fixed right-0 top-1/2 z-50 -translate-y-1/2 animate-in slide-in-from-right-4 fade-in duration-300"
+      className="group fixed bottom-6 right-6 z-50 animate-in slide-in-from-bottom-4 fade-in duration-300"
     >
-      {/* Hover-revealed label to the left of the tab */}
-      <span className="pointer-events-none absolute right-full top-1/2 mr-2 flex -translate-y-1/2 translate-x-2 items-center gap-1 whitespace-nowrap rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground opacity-0 shadow-lg transition-all duration-200 group-hover:translate-x-0 group-hover:opacity-100">
-        View list
-        <ArrowRight className="size-3.5" />
-      </span>
-
-      {/* Vertical tab */}
-      <span className="flex flex-col items-center gap-1 rounded-l-2xl bg-primary py-3.5 pl-3 pr-2.5 text-primary-foreground shadow-lg transition-colors group-hover:bg-primary/90">
+      <span className="flex items-center gap-2.5 rounded-full bg-primary px-5 py-3 text-primary-foreground shadow-lg shadow-primary/25 transition-all hover:-translate-y-1 hover:shadow-xl hover:shadow-primary/30">
         <Stack weight="fill" className="size-5" />
-        <span className="text-sm font-bold leading-none tabular-nums">
+        <span className="text-[14px] font-bold">View list</span>
+        <span className="flex h-5 items-center justify-center rounded-full bg-primary-foreground/20 px-2 text-[11px] font-bold tabular-nums">
           {count}
         </span>
       </span>

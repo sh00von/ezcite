@@ -169,7 +169,7 @@ export default function HomePage() {
                   onFocus={() => setHistoryOpen(true)}
                   onBlur={() => setTimeout(() => setHistoryOpen(false), 150)}
                   placeholder="Search by topic, title, author, or paste a DOI…"
-                  className="flex-1 bg-transparent px-5 py-4 text-[17px] text-foreground placeholder:text-muted-foreground/50 outline-none"
+                  className="flex-1 min-w-0 bg-transparent px-5 py-4 text-[17px] text-foreground placeholder:text-muted-foreground/50 outline-none truncate"
                 />
                 <button
                   type="submit"
@@ -351,8 +351,7 @@ export default function HomePage() {
           ))}
         </div>
 
-        {/* Import BibTeX + feature list */}
-        <div className="mt-5 flex flex-col items-center gap-2">
+        <div className="mt-5 flex flex-col items-center gap-3">
           <span className="text-[14px] text-muted-foreground">
             or{" "}
             <button
@@ -363,20 +362,23 @@ export default function HomePage() {
               import BibTeX
             </button>
           </span>
-          <div className="flex flex-wrap items-center justify-center gap-x-7 gap-y-2">
+          
+          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-[13px] text-muted-foreground max-w-lg mx-auto text-center px-4">
             {[
-              { icon: <MagnifyingGlass className="size-4" />, label: "Search 250M+ papers" },
-              { icon: <Graph className="size-4" />, label: "Build citation networks" },
-              { icon: <UsersThree className="size-4" />, label: "Discover related works" },
-              { icon: <ArrowUp className="size-4" weight="bold" />, label: "Export BibTeX, APA, RIS" },
-            ].map(({ icon, label }) => (
-              <span
-                key={label}
-                className="flex items-center gap-2 text-[14px] text-muted-foreground"
-              >
-                {icon}
-                {label}
-              </span>
+              { icon: <MagnifyingGlass className="size-3.5" />, label: "Search 250M+ papers" },
+              { icon: <Graph className="size-3.5" />, label: "Build citation networks" },
+              { icon: <UsersThree className="size-3.5" />, label: "Discover related works" },
+              { icon: <ArrowUp className="size-3.5" weight="bold" />, label: "Export BibTeX, APA, RIS" },
+            ].map(({ icon, label }, i, arr) => (
+              <div key={label} className="flex items-center gap-4">
+                <span className="flex items-center gap-1.5 whitespace-nowrap">
+                  {icon}
+                  {label}
+                </span>
+                {i < arr.length - 1 && (
+                  <span className="hidden sm:inline-block text-muted-foreground/30">•</span>
+                )}
+              </div>
             ))}
           </div>
         </div>

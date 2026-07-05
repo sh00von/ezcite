@@ -166,16 +166,16 @@ export default function DataSourcePage() {
         </section>
 
         {/* CTA */}
-        <div className="mt-14 flex gap-3">
+        <div className="mt-14 flex flex-col sm:flex-row gap-3">
           <Link
             href="/"
-            className="rounded-lg bg-primary px-5 py-2.5 text-[14px] font-semibold text-primary-foreground hover:bg-primary/90 transition"
+            className="rounded-full bg-primary px-6 py-3 text-[14px] font-semibold text-primary-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md text-center"
           >
             Start searching
           </Link>
           <Link
             href="/about"
-            className="rounded-lg border border-border px-5 py-2.5 text-[14px] font-medium text-foreground hover:bg-muted transition"
+            className="rounded-full border border-border bg-background px-6 py-3 text-[14px] font-medium text-foreground transition-colors hover:bg-muted text-center"
           >
             About EzCite →
           </Link>
