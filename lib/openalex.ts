@@ -169,8 +169,12 @@ export async function getSearchFacets(
   return result;
 }
 
+const workCache = new Map<string, Work>();
+const citingWorksCache = new Map<string, Work[]>();
+
 export async function getWork(id: string): Promise<Work> {
   const cleanId = id.startsWith("W") ? id : `W${id}`;
+  if (workCache.has(cleanId)) return workCache.get(cleanId)!;
   const params = new URLSearchParams();
   params.set(
     "select",
@@ -178,7 +182,9 @@ export async function getWork(id: string): Promise<Work> {
   );
   const res = await oaFetch(url(`/works/${cleanId}`, params));
   if (!res.ok) throw new Error(`OpenAlex error: ${res.status}`);
-  return res.json();
+  const data = await res.json();
+  workCache.set(cleanId, data);
+  return data;
 }
 
 export async function getWorksByIds(ids: string[]): Promise<Work[]> {
@@ -205,6 +211,9 @@ export async function getCitingWorks(
   perPage = 20,
 ): Promise<Work[]> {
   const shortId = openAlexIdToShort(id);
+  const cacheKey = `${shortId}-${page}-${perPage}`;
+  if (citingWorksCache.has(cacheKey)) return citingWorksCache.get(cacheKey)!;
+  
   const params = new URLSearchParams();
   params.set("filter", `cites:${shortId}`);
   params.set("page", String(page));
@@ -217,15 +226,32 @@ export async function getCitingWorks(
   const res = await oaFetch(url("/works", params));
   if (!res.ok) return [];
   const data = await res.json();
-  return data.results ?? [];
+  const results = data.results ?? [];
+  
+  citingWorksCache.set(cacheKey, results);
+  for (const w of results) {
+    workCache.set(openAlexIdToShort(w.id), w);
+  }
+  return results;
 }
 
 /** Batch-fetch works including their referenced_works, in chunks of 50. */
 export async function getWorksBatchWithRefs(ids: string[]): Promise<Work[]> {
   const unique = [...new Set(ids.map(openAlexIdToShort))];
   const out: Work[] = [];
-  for (let i = 0; i < unique.length; i += 50) {
-    const chunk = unique.slice(i, i + 50);
+  const missing: string[] = [];
+
+  for (const id of unique) {
+    const cached = workCache.get(id);
+    if (cached && cached.referenced_works) {
+      out.push(cached);
+    } else {
+      missing.push(id);
+    }
+  }
+
+  for (let i = 0; i < missing.length; i += 50) {
+    const chunk = missing.slice(i, i + 50);
     const params = new URLSearchParams();
     params.set("filter", `openalex:${chunk.join("|")}`);
     params.set("per-page", "50");
@@ -236,7 +262,12 @@ export async function getWorksBatchWithRefs(ids: string[]): Promise<Work[]> {
     const res = await oaFetch(url("/works", params));
     if (!res.ok) continue;
     const data = await res.json();
-    out.push(...(data.results ?? []));
+    const results = data.results ?? [];
+    
+    out.push(...results);
+    for (const w of results) {
+      workCache.set(openAlexIdToShort(w.id), w);
+    }
   }
   return out;
 }

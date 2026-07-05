@@ -11,6 +11,7 @@ interface DialogProps {
   description?: string;
   children: React.ReactNode;
   className?: string;
+  contentClassName?: string;
 }
 
 export function Dialog({
@@ -20,6 +21,7 @@ export function Dialog({
   description,
   children,
   className,
+  contentClassName,
 }: DialogProps) {
   useEffect(() => {
     if (!open) return;
@@ -70,7 +72,7 @@ export function Dialog({
             </button>
           </div>
         )}
-        <div className="px-5 pb-5">{children}</div>
+        <div className={cn("px-5 pb-5", contentClassName)}>{children}</div>
       </div>
     </div>
   );

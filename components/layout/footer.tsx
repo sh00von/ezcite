@@ -57,11 +57,7 @@ export function Footer() {
             <p className="mt-3 text-sm text-muted-foreground leading-relaxed">
               Semantic search and citation network explorer for scholarly literature.
             </p>
-            {views !== null && (
-              <p className="mt-3 text-xs text-muted-foreground/60">
-                {views.toLocaleString()} searches served
-              </p>
-            )}
+
           </div>
 
           {/* Links */}
@@ -102,18 +98,11 @@ export function Footer() {
             </a>
             .
           </p>
-          <p className="text-xs text-muted-foreground/60">
-            Data from{" "}
-            <a
-              href="https://openalex.org"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hover:text-foreground transition-colors underline underline-offset-2"
-            >
-              OpenAlex
-            </a>
-            {" "}— open scholarly metadata
-          </p>
+          {views !== null && (
+            <p className="text-xs text-muted-foreground/80 font-medium tracking-wide">
+              Searched Count: {views.toLocaleString()}
+            </p>
+          )}
         </div>
       </div>
     </footer>

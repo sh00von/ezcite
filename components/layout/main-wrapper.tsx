@@ -1,6 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
+import { WelcomeModal } from "@/components/welcome-modal";
 
 export function MainWrapper({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -9,5 +10,10 @@ export function MainWrapper({ children }: { children: React.ReactNode }) {
     return <main className="min-h-screen bg-muted/20">{children}</main>;
   }
 
-  return <main className="min-h-screen pt-14">{children}</main>;
+  return (
+    <main className="min-h-screen pt-14">
+      {children}
+      <WelcomeModal />
+    </main>
+  );
 }

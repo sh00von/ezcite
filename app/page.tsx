@@ -362,25 +362,6 @@ export default function HomePage() {
               import BibTeX
             </button>
           </span>
-          
-          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-[13px] text-muted-foreground max-w-lg mx-auto text-center px-4">
-            {[
-              { icon: <MagnifyingGlass className="size-3.5" />, label: "Search 250M+ papers" },
-              { icon: <Graph className="size-3.5" />, label: "Build citation networks" },
-              { icon: <UsersThree className="size-3.5" />, label: "Discover related works" },
-              { icon: <ArrowUp className="size-3.5" weight="bold" />, label: "Export BibTeX, APA, RIS" },
-            ].map(({ icon, label }, i, arr) => (
-              <div key={label} className="flex items-center gap-4">
-                <span className="flex items-center gap-1.5 whitespace-nowrap">
-                  {icon}
-                  {label}
-                </span>
-                {i < arr.length - 1 && (
-                  <span className="hidden sm:inline-block text-muted-foreground/30">•</span>
-                )}
-              </div>
-            ))}
-          </div>
         </div>
       </section>
 
