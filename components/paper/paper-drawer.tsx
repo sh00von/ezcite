@@ -1,37 +1,37 @@
 "use client";
 
-import { useEffect, useState, Suspense } from "react";
-import { useSearchParams, useRouter, usePathname } from "next/navigation";
-import Link from "next/link";
 import {
   ArrowSquareOut,
-  Quotes,
-  LockOpen,
+  Article,
+  BookmarkSimple,
+  BookOpen,
+  CalendarBlank,
+  Check,
+  Export,
   Lock,
+  LockOpen,
+  Plus,
+  Quotes,
   SpinnerGap,
   Tag,
   Users,
-  CalendarBlank,
-  BookOpen,
-  Article,
-  Export,
-  BookmarkSimple,
   X,
-  Plus,
-  Check,
 } from "@phosphor-icons/react";
+import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
+import { useList } from "@/components/list/list-context";
+import { ExportModal } from "@/components/paper/export-modal";
+import { useToast } from "@/components/ui/toast";
 import {
+  getCitingWorks,
   getWork,
-  reconstructAbstract,
   getWorksByIds,
   openAlexIdToShort,
-  getCitingWorks,
+  reconstructAbstract,
 } from "@/lib/openalex";
 import type { Work } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { useToast } from "@/components/ui/toast";
-import { useList } from "@/components/list/list-context";
-import { ExportModal } from "@/components/paper/export-modal";
 
 function PaperDrawerContent() {
   const searchParams = useSearchParams();
@@ -207,6 +207,7 @@ function PaperDrawerContent() {
                 <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
+                    data-analytics="drawer_save_paper"
                     onClick={() => {
                       const now = toggle(work);
                       toast(
@@ -229,6 +230,7 @@ function PaperDrawerContent() {
 
                   <button
                     type="button"
+                    data-analytics="drawer_export_paper"
                     onClick={() => setExportOpen(true)}
                     className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
                   >
@@ -249,6 +251,7 @@ function PaperDrawerContent() {
                     return (
                       <a
                         href={externalUrl}
+                        data-analytics="drawer_open_paper"
                         target="_blank"
                         rel="noopener noreferrer"
                         className="flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
@@ -360,6 +363,7 @@ function PaperDrawerContent() {
                 <div className="flex gap-1 mb-4 border-b border-border">
                   <button
                     type="button"
+                    data-analytics="drawer_tab_references"
                     onClick={() => setTab("references")}
                     className={`flex items-center gap-1.5 px-3 py-2 text-sm font-semibold uppercase tracking-wider border-b-2 -mb-px transition-colors ${
                       tab === "references"
@@ -371,6 +375,7 @@ function PaperDrawerContent() {
                   </button>
                   <button
                     type="button"
+                    data-analytics="drawer_tab_citations"
                     onClick={() => setTab("citations")}
                     className={`flex items-center gap-1.5 px-3 py-2 text-sm font-semibold uppercase tracking-wider border-b-2 -mb-px transition-colors ${
                       tab === "citations"

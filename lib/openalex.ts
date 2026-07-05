@@ -1,10 +1,64 @@
-import type { Work, SearchFilters } from "./types";
+import type { SearchFacets, SearchFilters, Work } from "./types";
 
-const BASE = "https://api.openalex.org";
-const EMAIL = "hello@ezcite.app"; // polite pool
+// All OpenAlex traffic goes through our own server route, which injects the API
+// key server-side. The browser never sees the key (not in the bundle, URLs, or
+// Referer/access logs). See app/api/openalex/[...path]/route.ts.
+const PROXY = "/api/openalex";
 
-function headers() {
-  return { "User-Agent": `ezcite/1.0 (mailto:${EMAIL})` };
+function url(path: string, params: URLSearchParams): string {
+  return `${PROXY}${path}?${params}`;
+}
+
+/**
+ * fetch wrapper that transparently retries on 429 (rate limit) with a short
+ * backoff. OpenAlex's per-second cap is easy to hit when several calls fire at
+ * once; a couple of quick retries almost always succeed.
+ */
+async function oaFetch(
+  requestUrl: string,
+  signal?: AbortSignal,
+  retries = 2,
+): Promise<Response> {
+  for (let attempt = 0; ; attempt++) {
+    const res = await fetch(requestUrl, { signal });
+    if (res.status !== 429 || attempt >= retries) return res;
+    await new Promise((r) => setTimeout(r, 600 * (attempt + 1)));
+    if (signal?.aborted) return res;
+  }
+}
+
+const WORK_SELECT =
+  "id,title,display_name,publication_year,publication_date,authorships,cited_by_count,concepts,primary_location,open_access,doi,type,abstract_inverted_index";
+
+/** Shared filter builder so search results and facet counts stay in sync. */
+function buildWorkFilter(filters: SearchFilters): string[] {
+  const parts: string[] = [];
+
+  // Field-scoped query (title/author/abstract). "all" uses the `search` param instead.
+  const q = filters.query.trim();
+  if (q && filters.scope === "title") parts.push(`title.search:${q}`);
+  else if (q && filters.scope === "author")
+    parts.push(`raw_author_name.search:${q}`);
+  else if (q && filters.scope === "abstract")
+    parts.push(`abstract.search:${q}`);
+
+  const workType = filters.workType ?? "article";
+  if (workType) parts.push(`type:${workType}`);
+  if (filters.yearFrom) parts.push(`publication_year:>${filters.yearFrom - 1}`);
+  if (filters.yearTo) parts.push(`publication_year:<${filters.yearTo + 1}`);
+  if (filters.openAccessOnly) parts.push("open_access.is_oa:true");
+  if (filters.minCitations)
+    parts.push(`cited_by_count:>${filters.minCitations - 1}`);
+  if (filters.conceptId) parts.push(`concepts.id:${filters.conceptId}`);
+  if (filters.hasDoi) parts.push("has_doi:true");
+  if (filters.language) parts.push(`language:${filters.language}`);
+  return parts;
+}
+
+function sortParam(sort: SearchFilters["sort"]): string | null {
+  if (sort === "citations") return "cited_by_count:desc";
+  if (sort === "date") return "publication_date:desc";
+  return null; // relevance → OpenAlex default relevance_score:desc
 }
 
 export function reconstructAbstract(
@@ -24,39 +78,95 @@ export async function searchWorks(
   filters: SearchFilters,
   page = 1,
   perPage = 20,
+  signal?: AbortSignal,
 ): Promise<{
   results: Work[];
   meta: { count: number; page: number; per_page: number };
 }> {
   const params = new URLSearchParams();
-  params.set("search", filters.query);
+
+  // "all" scope uses the free-text `search` param; field scopes go in `filter`.
+  if (filters.query.trim() && (filters.scope ?? "all") === "all") {
+    params.set("search", filters.query.trim());
+  }
   params.set("page", String(page));
   params.set("per-page", String(perPage));
-  params.set(
-    "select",
-    "id,title,display_name,publication_year,publication_date,authorships,cited_by_count,concepts,primary_location,open_access,doi,type,abstract_inverted_index",
-  );
+  params.set("select", WORK_SELECT);
 
-  const filterParts: string[] = ["type:article"];
-  if (filters.yearFrom)
-    filterParts.push(`publication_year:>${filters.yearFrom - 1}`);
-  if (filters.yearTo)
-    filterParts.push(`publication_year:<${filters.yearTo + 1}`);
-  if (filters.openAccessOnly) filterParts.push("open_access.is_oa:true");
-  if (filters.minCitations)
-    filterParts.push(`cited_by_count:>${filters.minCitations - 1}`);
-  if (filters.conceptId) filterParts.push(`concepts.id:${filters.conceptId}`);
+  const filterParts = buildWorkFilter(filters);
   if (filterParts.length) params.set("filter", filterParts.join(","));
 
-  params.set("sort", "cited_by_count:desc");
+  const sort = sortParam(filters.sort);
+  if (sort) params.set("sort", sort);
 
-  const res = await fetch(`${BASE}/works?${params}`, { headers: headers() });
+  const res = await oaFetch(url("/works", params), signal);
   if (!res.ok) throw new Error(`OpenAlex error: ${res.status}`);
   const data = await res.json();
   return {
     results: data.results ?? [],
     meta: data.meta ?? { count: 0, page, per_page: perPage },
   };
+}
+
+/**
+ * Facet counts for the current query (Open Access total + counts per work type),
+ * ignoring the OA and type filters themselves so the numbers reflect what
+ * toggling them would yield. One request per grouped dimension.
+ */
+const facetCache = new Map<string, SearchFacets>();
+
+export async function getSearchFacets(
+  filters: SearchFilters,
+  signal?: AbortSignal,
+): Promise<SearchFacets> {
+  const key = JSON.stringify({
+    q: filters.query.trim(),
+    scope: filters.scope ?? "all",
+    yf: filters.yearFrom,
+    yt: filters.yearTo,
+    mc: filters.minCitations,
+    lang: filters.language,
+    doi: filters.hasDoi,
+  });
+  const cached = facetCache.get(key);
+  if (cached) return cached;
+
+  async function groupBy(
+    f: SearchFilters,
+    field: string,
+  ): Promise<{ key: string; count: number }[]> {
+    const params = new URLSearchParams();
+    if (f.query.trim() && (f.scope ?? "all") === "all") {
+      params.set("search", f.query.trim());
+    }
+    const parts = buildWorkFilter(f);
+    if (parts.length) params.set("filter", parts.join(","));
+    params.set("group_by", field);
+    params.set("per-page", "1");
+    const res = await oaFetch(url("/works", params), signal);
+    if (!res.ok) return [];
+    const data = await res.json();
+    return (data.group_by ?? []).map(
+      (g: { key: string; key_display_name?: string; count: number }) => ({
+        key: g.key_display_name ?? g.key,
+        count: g.count,
+      }),
+    );
+  }
+
+  // Sequential (not parallel) to stay under the per-second rate limit.
+  const oaGroups = await groupBy(
+    { ...filters, openAccessOnly: false },
+    "open_access.is_oa",
+  );
+  const typeGroups = await groupBy({ ...filters, workType: "" }, "type");
+
+  const openAccess =
+    oaGroups.find((g) => g.key.toLowerCase() === "true")?.count ?? 0;
+
+  const result: SearchFacets = { openAccess, types: typeGroups.slice(0, 6) };
+  facetCache.set(key, result);
+  return result;
 }
 
 export async function getWork(id: string): Promise<Work> {
@@ -66,9 +176,7 @@ export async function getWork(id: string): Promise<Work> {
     "select",
     "id,title,display_name,publication_year,publication_date,authorships,cited_by_count,concepts,primary_location,open_access,doi,type,abstract_inverted_index,referenced_works,related_works",
   );
-  const res = await fetch(`${BASE}/works/${cleanId}?${params}`, {
-    headers: headers(),
-  });
+  const res = await oaFetch(url(`/works/${cleanId}`, params));
   if (!res.ok) throw new Error(`OpenAlex error: ${res.status}`);
   return res.json();
 }
@@ -84,7 +192,7 @@ export async function getWorksByIds(ids: string[]): Promise<Work[]> {
     "select",
     "id,title,display_name,publication_year,authorships,cited_by_count,concepts,open_access,doi",
   );
-  const res = await fetch(`${BASE}/works?${params}`, { headers: headers() });
+  const res = await oaFetch(url("/works", params));
   if (!res.ok) return [];
   const data = await res.json();
   return data.results ?? [];
@@ -106,7 +214,7 @@ export async function getCitingWorks(
     "select",
     "id,title,display_name,publication_year,authorships,cited_by_count,concepts,open_access,doi,referenced_works",
   );
-  const res = await fetch(`${BASE}/works?${params}`, { headers: headers() });
+  const res = await oaFetch(url("/works", params));
   if (!res.ok) return [];
   const data = await res.json();
   return data.results ?? [];
@@ -125,7 +233,7 @@ export async function getWorksBatchWithRefs(ids: string[]): Promise<Work[]> {
       "select",
       "id,title,display_name,publication_year,authorships,cited_by_count,concepts,open_access,doi,referenced_works",
     );
-    const res = await fetch(`${BASE}/works?${params}`, { headers: headers() });
+    const res = await oaFetch(url("/works", params));
     if (!res.ok) continue;
     const data = await res.json();
     out.push(...(data.results ?? []));
@@ -146,9 +254,7 @@ export async function autocompleteWorks(query: string): Promise<
   if (!query.trim()) return [];
   const params = new URLSearchParams();
   params.set("q", query);
-  const res = await fetch(`${BASE}/autocomplete/works?${params}`, {
-    headers: headers(),
-  });
+  const res = await oaFetch(url("/autocomplete/works", params));
   if (!res.ok) return [];
   const data = await res.json();
   return (data.results ?? []).map(
@@ -175,7 +281,7 @@ export async function searchConcepts(
   params.set("search", query);
   params.set("per-page", "10");
   params.set("select", "id,display_name");
-  const res = await fetch(`${BASE}/concepts?${params}`, { headers: headers() });
+  const res = await oaFetch(url("/concepts", params));
   if (!res.ok) return [];
   const data = await res.json();
   return data.results ?? [];

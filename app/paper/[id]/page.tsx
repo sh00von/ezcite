@@ -1,36 +1,35 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { use } from "react";
-import Link from "next/link";
 import {
   ArrowSquareOut,
-  Quotes,
-  LockOpen,
+  Article,
+  BookmarkSimple,
+  BookOpen,
+  CalendarBlank,
+  Export,
+  Graph,
   Lock,
+  LockOpen,
+  Quotes,
   SpinnerGap,
   Tag,
   Users,
-  CalendarBlank,
-  BookOpen,
-  Article,
-  Graph,
-  Export,
-  BookmarkSimple,
 } from "@phosphor-icons/react";
-import {
-  getWork,
-  reconstructAbstract,
-  getWorksByIds,
-  openAlexIdToShort,
-  getCitingWorks,
-} from "@/lib/openalex";
-import type { Work } from "@/lib/types";
+import Link from "next/link";
+import { use, useEffect, useState } from "react";
 import { PageShell } from "@/components/layout/page-shell";
-import { useToast } from "@/components/ui/toast";
 import { ExportModal } from "@/components/paper/export-modal";
 import { SaveToCollectionModal } from "@/components/paper/save-to-collection-modal";
+import { useToast } from "@/components/ui/toast";
+import {
+  getCitingWorks,
+  getWork,
+  getWorksByIds,
+  openAlexIdToShort,
+  reconstructAbstract,
+} from "@/lib/openalex";
 import { isPaperSaved } from "@/lib/storage";
+import type { Work } from "@/lib/types";
 
 export default function PaperDetailPage({
   params,

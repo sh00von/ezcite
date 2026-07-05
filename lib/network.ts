@@ -1,10 +1,10 @@
-import type { Work } from "./types";
 import {
-  getWork,
   getCitingWorks,
+  getWork,
   getWorksBatchWithRefs,
   openAlexIdToShort,
 } from "./openalex";
+import type { Work } from "./types";
 
 export interface NetNode {
   id: string;

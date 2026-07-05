@@ -1,14 +1,14 @@
 "use client";
 
+import { Check, CopySimple, DownloadSimple } from "@phosphor-icons/react";
 import { useState } from "react";
-import { DownloadSimple, CopySimple, Check } from "@phosphor-icons/react";
 import { Dialog } from "@/components/ui/dialog";
 import { useToast } from "@/components/ui/toast";
 import {
   formatCitation,
   generateBibTeX,
-  generateRIS,
   generateCSV,
+  generateRIS,
 } from "@/lib/storage";
 import type { SavedPaper } from "@/lib/types";
 

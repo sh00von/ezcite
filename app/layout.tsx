@@ -1,19 +1,20 @@
 import type { Metadata } from "next";
-import { Inter, Urbanist } from "next/font/google";
+import { Inter, Nunito } from "next/font/google";
 import "./globals.css";
-import { cn } from "@/lib/utils";
+import { AnalyticsTracker } from "@/components/analytics-tracker";
+import { Footer } from "@/components/layout/footer";
+import { MainWrapper } from "@/components/layout/main-wrapper";
 import { Nav } from "@/components/layout/nav";
 import { SidebarProvider } from "@/components/layout/sidebar-context";
-import { MainWrapper } from "@/components/layout/main-wrapper";
-import { Footer } from "@/components/layout/footer";
-import { ToastProvider } from "@/components/ui/toast";
-import { DialogProvider } from "@/components/ui/prompt";
 import { ListProvider } from "@/components/list/list-context";
 import { ListFab } from "@/components/list/list-fab";
 import { PaperDrawer } from "@/components/paper/paper-drawer";
+import { DialogProvider } from "@/components/ui/prompt";
+import { ToastProvider } from "@/components/ui/toast";
+import { cn } from "@/lib/utils";
 
-// Body text uses Work Sans; headings use Inter.
-const workSans = Work_Sans({ subsets: ["latin"], variable: "--font-sans" });
+// Body text uses Nunito; headings use Inter.
+const nunito = Nunito({ subsets: ["latin"], variable: "--font-sans" });
 const inter = Inter({ subsets: ["latin"], variable: "--font-heading" });
 
 export const metadata: Metadata = {
@@ -29,7 +30,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={cn("h-full antialiased", workSans.variable, inter.variable)}
+      className={cn("h-full antialiased", nunito.variable, inter.variable)}
     >
       <head>
         <script
@@ -51,6 +52,7 @@ export default function RootLayout({
           <DialogProvider>
             <ListProvider>
               <SidebarProvider>
+                <AnalyticsTracker />
                 <Nav />
                 <MainWrapper>{children}</MainWrapper>
                 <Footer />

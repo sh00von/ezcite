@@ -1,14 +1,14 @@
 "use client";
 
+import { WarningCircle } from "@phosphor-icons/react";
 import {
   createContext,
-  useContext,
-  useState,
   useCallback,
+  useContext,
   useRef,
+  useState,
 } from "react";
 import { Dialog } from "./dialog";
-import { WarningCircle } from "@phosphor-icons/react";
 
 interface PromptOptions {
   title: string;

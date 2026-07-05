@@ -1,15 +1,18 @@
 "use client";
 
-import { useEffect, useState, useRef } from "react";
-import { useRouter } from "next/navigation";
 import {
   CaretDown,
   CaretUp,
+  Check,
+  LockOpen,
   MagnifyingGlass,
   Sparkle,
-  SlidersHorizontal,
-  Check,
 } from "@phosphor-icons/react";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { Select } from "@/components/ui/select";
+
+const CURRENT_YEAR = new Date().getFullYear();
 
 const FAQS = [
   {
@@ -18,7 +21,7 @@ const FAQS = [
   },
   {
     q: "How does the citation network work?",
-    a: "When you add seed papers to your list, EzCite builds a graph of their references and citations. It then uses PageRank to rank which papers are most influential in that network, and bibliographic coupling to find similar papers.",
+    a: "When you save papers to your list, EzCite builds a graph of their references and citations. It then uses PageRank to rank which papers are most influential in that network, and bibliographic coupling to find similar papers.",
   },
   {
     q: "What export formats are supported?",
@@ -64,6 +67,9 @@ export default function HomePage() {
   const [query, setQuery] = useState("");
   const [aiMode, setAiMode] = useState(false);
   const [aiMenuOpen, setAiMenuOpen] = useState(false);
+  const [oaOnly, setOaOnly] = useState(false);
+  const [since, setSince] = useState("");
+  const [type, setType] = useState("article");
   const [mounted, setMounted] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -76,9 +82,12 @@ export default function HomePage() {
     e.preventDefault();
     const q = query.trim();
     if (!q) return;
-    router.push(
-      `/search?q=${encodeURIComponent(q)}${aiMode ? "&ai=true" : ""}`,
-    );
+    const params = new URLSearchParams({ q });
+    if (aiMode) params.set("ai", "true");
+    if (oaOnly) params.set("oa", "true");
+    if (since) params.set("from", since);
+    params.set("type", type);
+    router.push(`/search?${params.toString()}`);
   }
 
   if (!mounted) return null;
@@ -120,18 +129,51 @@ export default function HomePage() {
 
             {/* Toolbar Row */}
             <div className="flex items-center justify-between px-3 py-2 border-t border-border/50">
-              {/* Left Toolbar */}
-              <div></div>
-
-              {/* Right Toolbar */}
+              {/* Left Toolbar — minimal filters */}
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  className="text-muted-foreground hover:text-foreground transition p-1.5"
+                  onClick={() => setOaOnly((v) => !v)}
+                  className={`flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[13px] font-medium transition ${
+                    oaOnly
+                      ? "bg-emerald-50 text-emerald-700"
+                      : "text-muted-foreground hover:bg-muted"
+                  }`}
                 >
-                  <SlidersHorizontal className="size-4.5" />
+                  <LockOpen className="size-3.5" />
+                  Open Access
                 </button>
+                <Select
+                  value={type}
+                  onChange={setType}
+                  options={[
+                    { value: "article", label: "Articles" },
+                    { value: "review", label: "Review papers" },
+                    { value: "book-chapter", label: "Books" },
+                    { value: "dataset", label: "Datasets" },
+                    { value: "", label: "Any type" },
+                  ]}
+                />
+                <Select
+                  value={since}
+                  onChange={setSince}
+                  options={[
+                    { value: "", label: "Any time" },
+                    {
+                      value: String(CURRENT_YEAR - 1),
+                      label: "Since last year",
+                    },
+                    { value: String(CURRENT_YEAR - 5), label: "Last 5 years" },
+                    {
+                      value: String(CURRENT_YEAR - 10),
+                      label: "Last 10 years",
+                    },
+                  ]}
+                />
+              </div>
 
+              {/* Right Toolbar */}
+              <div className="flex items-center gap-2">
                 <div className="relative">
                   <button
                     type="button"
@@ -213,7 +255,7 @@ export default function HomePage() {
             {[
               {
                 title: "Literature Review",
-                desc: "Build citation networks from seed papers. PageRank surfaces the most influential works, while bibliographic coupling discovers similar papers.",
+                desc: "Build citation networks from your saved papers. PageRank surfaces the most influential works, while bibliographic coupling discovers similar papers.",
               },
               {
                 title: "Reference Management",

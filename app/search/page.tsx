@@ -1,23 +1,30 @@
 "use client";
 
-import { useEffect, useState, useCallback, Suspense } from "react";
-import { useSearchParams, useRouter } from "next/navigation";
 import {
-  MagnifyingGlass,
-  X,
+  ArrowClockwise,
   CaretLeft,
   CaretRight,
-  SpinnerGap,
   LockOpen,
+  MagnifyingGlass,
   SlidersHorizontal,
   Sparkle,
-  Lightning,
+  SpinnerGap,
+  X,
 } from "@phosphor-icons/react";
-import { searchWorks } from "@/lib/openalex";
-import { expandQuery } from "@/lib/ai";
-import type { Work, SearchFilters } from "@/lib/types";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { PaperCard } from "@/components/paper/paper-card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Select } from "@/components/ui/select";
+import { expandQuery } from "@/lib/ai";
+import { getSearchFacets, searchWorks } from "@/lib/openalex";
+import type {
+  SearchFacets,
+  SearchFilters,
+  SearchScope,
+  SearchSort,
+  Work,
+} from "@/lib/types";
 
 const CURRENT_YEAR = new Date().getFullYear();
 
@@ -27,6 +34,40 @@ const SUGGESTIONS = [
   "CRISPR",
   "large language models",
 ];
+
+const SCOPES: { value: SearchScope; label: string }[] = [
+  { value: "all", label: "Everything" },
+  { value: "title", label: "Title" },
+  { value: "author", label: "Author" },
+  { value: "abstract", label: "Abstract" },
+];
+
+const WORK_TYPES: { value: string; label: string }[] = [
+  { value: "article", label: "Articles" },
+  { value: "review", label: "Reviews" },
+  { value: "book-chapter", label: "Book chapters" },
+  { value: "dataset", label: "Datasets" },
+  { value: "", label: "Any type" },
+];
+
+const LANGUAGES: { value: string; label: string }[] = [
+  { value: "", label: "Any language" },
+  { value: "en", label: "English" },
+  { value: "es", label: "Spanish" },
+  { value: "fr", label: "French" },
+  { value: "de", label: "German" },
+  { value: "zh", label: "Chinese" },
+];
+
+const SORTS: { value: SearchSort; label: string }[] = [
+  { value: "relevance", label: "Relevance" },
+  { value: "citations", label: "Most cited" },
+  { value: "date", label: "Newest" },
+];
+
+// Simple in-memory cache so paging back/forward and re-visits don't refetch.
+const resultCache = new Map<string, { results: Work[]; total: number }>();
+const cacheKey = (f: SearchFilters, p: number) => JSON.stringify({ f, p });
 
 function SearchInner() {
   const searchParams = useSearchParams();
@@ -42,29 +83,95 @@ function SearchInner() {
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [facets, setFacets] = useState<SearchFacets | null>(null);
 
   const [aiExplanation, setAiExplanation] = useState("");
   const [aiOriginalQuery, setAiOriginalQuery] = useState("");
 
-  const [yearFrom, setYearFrom] = useState("");
+  // Filter controls (initialised from URL so home-page filters carry over)
+  const [yearFrom, setYearFrom] = useState(searchParams.get("from") ?? "");
   const [yearTo, setYearTo] = useState("");
   const [minCit, setMinCit] = useState("");
-  const [oaOnly, setOaOnly] = useState(false);
+  const [oaOnly, setOaOnly] = useState(searchParams.get("oa") === "true");
+  const [scope, setScope] = useState<SearchScope>("all");
+  const [workType, setWorkType] = useState(
+    searchParams.get("type") ?? "article",
+  );
+  const [hasDoi, setHasDoi] = useState(false);
+  const [language, setLanguage] = useState("");
+  const [sort, setSort] = useState<SearchSort>("relevance");
+
+  // Abort the in-flight request when a newer one starts.
+  const abortRef = useRef<AbortController | null>(null);
 
   const doSearch = useCallback(async (f: SearchFilters, p: number) => {
     if (!f.query.trim()) return;
-    setLoading(true);
-    setError("");
-    try {
-      const { results: res, meta } = await searchWorks(f, p);
-      setResults(res);
-      setTotal(meta.count);
-    } catch {
-      setError("Search failed. Please try again.");
-    } finally {
+
+    // Serve from cache instantly if we have it.
+    const cached = resultCache.get(cacheKey(f, p));
+    if (cached) {
+      setResults(cached.results);
+      setTotal(cached.total);
+      setError("");
       setLoading(false);
     }
+
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+
+    if (!cached) setLoading(true);
+    setError("");
+    try {
+      const { results: res, meta } = await searchWorks(
+        f,
+        p,
+        20,
+        controller.signal,
+      );
+      if (controller.signal.aborted) return;
+      setResults(res);
+      setTotal(meta.count);
+      resultCache.set(cacheKey(f, p), { results: res, total: meta.count });
+    } catch (e) {
+      if ((e as Error)?.name === "AbortError") return; // superseded — ignore
+      const msg = (e as Error)?.message ?? "";
+      setError(
+        msg.includes("429")
+          ? "OpenAlex is rate-limiting requests right now. Please wait a few seconds and retry."
+          : "Search failed. Please try again.",
+      );
+    } finally {
+      if (!controller.signal.aborted) setLoading(false);
+    }
+
+    // Facets: best-effort, only meaningful on page 1, never blocks results.
+    if (p === 1) {
+      setFacets(null);
+      getSearchFacets(f, controller.signal)
+        .then((fc) => {
+          if (!controller.signal.aborted) setFacets(fc);
+        })
+        .catch(() => {});
+    }
   }, []);
+
+  // Build a full filter object from the current control state.
+  const buildFilters = useCallback(
+    (q: string): SearchFilters => ({
+      query: q.trim(),
+      openAccessOnly: oaOnly,
+      yearFrom: yearFrom ? +yearFrom : undefined,
+      yearTo: yearTo ? +yearTo : undefined,
+      minCitations: minCit ? +minCit : undefined,
+      scope,
+      workType,
+      hasDoi,
+      language: language || undefined,
+      sort,
+    }),
+    [oaOnly, yearFrom, yearTo, minCit, scope, workType, hasDoi, language, sort],
+  );
 
   useEffect(() => {
     const q = searchParams.get("q");
@@ -75,7 +182,6 @@ function SearchInner() {
     }
     setQuery(q);
 
-    // Only run if the query or AI mode actually changed to avoid infinite loops
     if (isAi) {
       setLoading(true);
       setAiOriginalQuery(q);
@@ -84,8 +190,7 @@ function SearchInner() {
         .then((res) => {
           setAiExplanation(res.explanation);
           const f: SearchFilters = {
-            query: res.optimizedQuery,
-            openAccessOnly: false,
+            ...buildFilters(res.optimizedQuery),
           };
           setFilters(f);
           doSearch(f, 1);
@@ -94,14 +199,14 @@ function SearchInner() {
           setError(
             "AI failed to process query. Falling back to standard search.",
           );
-          const f: SearchFilters = { query: q, openAccessOnly: false };
+          const f = buildFilters(q);
           setFilters(f);
           doSearch(f, 1);
         });
     } else {
       setAiOriginalQuery("");
       setAiExplanation("");
-      const f: SearchFilters = { query: q, openAccessOnly: false };
+      const f = buildFilters(q);
       setFilters(f);
       doSearch(f, 1);
     }
@@ -109,26 +214,17 @@ function SearchInner() {
   }, [searchParams.get("q"), searchParams.get("ai"), router]);
 
   function runSearch(q: string) {
-    const f: SearchFilters = {
-      query: q.trim(),
-      openAccessOnly: oaOnly,
-      yearFrom: yearFrom ? +yearFrom : undefined,
-      yearTo: yearTo ? +yearTo : undefined,
-      minCitations: minCit ? +minCit : undefined,
-    };
+    const f = buildFilters(q);
     setFilters(f);
     setPage(1);
-
     const isAi = searchParams.get("ai") === "true";
     router.push(
       `/search?q=${encodeURIComponent(q.trim())}${isAi ? "&ai=true" : ""}`,
     );
-
-    if (!isAi) {
-      doSearch(f, 1);
-    }
+    if (!isAi) doSearch(f, 1);
   }
 
+  // Re-run with a patch to the current filters (page resets to 1).
   function applyFilter(patch: Partial<SearchFilters>) {
     const f = { ...filters, ...patch };
     setFilters(f);
@@ -147,8 +243,20 @@ function SearchInner() {
     setYearTo("");
     setMinCit("");
     setOaOnly(false);
-    const f: SearchFilters = { query: filters.query, openAccessOnly: false };
+    setScope("all");
+    setWorkType("article");
+    setHasDoi(false);
+    setLanguage("");
+    setSort("relevance");
+    const f: SearchFilters = {
+      query: filters.query,
+      openAccessOnly: false,
+      scope: "all",
+      workType: "article",
+      sort: "relevance",
+    };
     setFilters(f);
+    setPage(1);
     doSearch(f, 1);
   }
 
@@ -157,19 +265,28 @@ function SearchInner() {
     filters.openAccessOnly ||
     filters.yearFrom ||
     filters.yearTo ||
-    filters.minCitations
+    filters.minCitations ||
+    (filters.scope && filters.scope !== "all") ||
+    (filters.workType ?? "article") !== "article" ||
+    filters.hasDoi ||
+    filters.language
   );
+
+  const labelCls =
+    "mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground";
+  const controlCls =
+    "w-full rounded-lg border border-input bg-background px-2.5 py-1.5 text-sm outline-none focus:border-ring transition";
 
   return (
     <div className="min-h-screen">
       <div className="mx-auto max-w-6xl px-6 lg:px-8 py-6">
         <div className="flex gap-8">
           {/* Filter rail */}
-          <aside className="hidden lg:block w-52 shrink-0">
+          <aside className="hidden lg:block w-56 shrink-0">
             <div className="sticky top-24 flex flex-col gap-6">
               <div className="flex items-center justify-between">
                 <span className="flex items-center gap-1.5 text-sm font-semibold uppercase tracking-wider text-foreground">
-                  <SlidersHorizontal className="size-3.5" />
+                  <SlidersHorizontal className="size-4" />
                   Filters
                 </span>
                 {hasFilters && (
@@ -183,10 +300,61 @@ function SearchInner() {
                 )}
               </div>
 
+              {/* Search scope */}
               <div>
-                <p className="mb-2 text-sm font-medium text-muted-foreground">
-                  Publication Year
-                </p>
+                <p className={labelCls}>Search in</p>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {SCOPES.map((s) => (
+                    <button
+                      key={s.value}
+                      type="button"
+                      onClick={() => {
+                        setScope(s.value);
+                        applyFilter({ scope: s.value });
+                      }}
+                      className={`rounded-lg border px-2 py-1.5 text-[13px] font-medium transition-colors ${
+                        scope === s.value
+                          ? "border-primary/40 bg-primary/10 text-primary"
+                          : "border-border text-muted-foreground hover:text-foreground hover:border-foreground/20"
+                      }`}
+                    >
+                      {s.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Work type */}
+              <div>
+                <p className={labelCls}>Type</p>
+                <Select
+                  value={workType}
+                  onChange={(v) => {
+                    setWorkType(v);
+                    applyFilter({ workType: v });
+                  }}
+                  className="w-full justify-between border border-input bg-background"
+                  options={WORK_TYPES.map((t) => {
+                    const c =
+                      facets && t.value
+                        ? facets.types.find(
+                            (x) =>
+                              x.key.toLowerCase() ===
+                              t.label.slice(0, -1).toLowerCase(),
+                          )?.count
+                        : undefined;
+                    return {
+                      value: t.value,
+                      label: t.label,
+                      hint: c ? `(${c.toLocaleString()})` : undefined,
+                    };
+                  })}
+                />
+              </div>
+
+              {/* Publication year */}
+              <div>
+                <p className={labelCls}>Publication year</p>
                 <div className="flex items-center gap-2">
                   <input
                     type="number"
@@ -200,7 +368,7 @@ function SearchInner() {
                         applyFilter({ yearFrom: val });
                     }}
                     placeholder="From"
-                    className="w-full rounded-lg border border-input bg-background px-2.5 py-1.5 text-sm outline-none focus:border-ring transition"
+                    className={controlCls}
                   />
                   <span className="text-muted-foreground">–</span>
                   <input
@@ -214,15 +382,14 @@ function SearchInner() {
                       if (val !== filters.yearTo) applyFilter({ yearTo: val });
                     }}
                     placeholder="To"
-                    className="w-full rounded-lg border border-input bg-background px-2.5 py-1.5 text-sm outline-none focus:border-ring transition"
+                    className={controlCls}
                   />
                 </div>
               </div>
 
+              {/* Min citations */}
               <div>
-                <p className="mb-2 text-sm font-medium text-muted-foreground">
-                  Min. Citations
-                </p>
+                <p className={labelCls}>Min. citations</p>
                 <input
                   type="number"
                   min={0}
@@ -234,14 +401,27 @@ function SearchInner() {
                       applyFilter({ minCitations: val });
                   }}
                   placeholder="e.g. 10"
-                  className="w-full rounded-lg border border-input bg-background px-2.5 py-1.5 text-sm outline-none focus:border-ring transition"
+                  className={controlCls}
                 />
               </div>
 
+              {/* Language */}
               <div>
-                <p className="mb-2 text-sm font-medium text-muted-foreground">
-                  Access
-                </p>
+                <p className={labelCls}>Language</p>
+                <Select
+                  value={language}
+                  onChange={(v) => {
+                    setLanguage(v);
+                    applyFilter({ language: v || undefined });
+                  }}
+                  className="w-full justify-between border border-input bg-background"
+                  options={LANGUAGES}
+                />
+              </div>
+
+              {/* Access + DOI toggles */}
+              <div className="flex flex-col gap-2">
+                <p className={labelCls}>Access</p>
                 <button
                   type="button"
                   onClick={() => {
@@ -249,7 +429,7 @@ function SearchInner() {
                     setOaOnly(v);
                     applyFilter({ openAccessOnly: v });
                   }}
-                  className={`flex w-full items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium transition-colors ${
+                  className={`flex w-full items-center gap-2 rounded-lg border px-3 py-2 text-[13px] font-medium transition-colors ${
                     oaOnly
                       ? "border-emerald-400/60 bg-emerald-50 text-emerald-700"
                       : "border-border text-muted-foreground hover:text-foreground hover:border-foreground/20"
@@ -257,8 +437,28 @@ function SearchInner() {
                 >
                   <LockOpen className="size-3.5" />
                   Open Access only
-                  {oaOnly && (
-                    <span className="ml-auto size-2 rounded-full bg-emerald-500" />
+                  {facets && facets.openAccess > 0 && (
+                    <span className="ml-auto text-[11px] tabular-nums text-muted-foreground">
+                      {facets.openAccess.toLocaleString()}
+                    </span>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const v = !hasDoi;
+                    setHasDoi(v);
+                    applyFilter({ hasDoi: v });
+                  }}
+                  className={`flex w-full items-center gap-2 rounded-lg border px-3 py-2 text-[13px] font-medium transition-colors ${
+                    hasDoi
+                      ? "border-primary/40 bg-primary/10 text-primary"
+                      : "border-border text-muted-foreground hover:text-foreground hover:border-foreground/20"
+                  }`}
+                >
+                  Has DOI
+                  {hasDoi && (
+                    <span className="ml-auto size-2 rounded-full bg-primary" />
                   )}
                 </button>
               </div>
@@ -267,6 +467,19 @@ function SearchInner() {
 
           {/* Results */}
           <div className="flex-1 min-w-0">
+            {/* AI explanation banner */}
+            {aiExplanation && aiOriginalQuery && (
+              <div className="mb-4 flex items-start gap-2 rounded-xl border border-primary/20 bg-primary/5 px-4 py-3 text-sm">
+                <Sparkle className="mt-0.5 size-4 shrink-0 text-primary" />
+                <p className="text-muted-foreground">
+                  <span className="font-semibold text-foreground">
+                    Semantic search:
+                  </span>{" "}
+                  {aiExplanation}
+                </p>
+              </div>
+            )}
+
             {loading && (
               <div className="flex flex-col items-center justify-center py-24 gap-3">
                 <SpinnerGap className="size-6 animate-spin text-primary" />
@@ -278,29 +491,49 @@ function SearchInner() {
               </div>
             )}
 
-            {error && (
-              <div className="rounded-xl bg-destructive/10 border border-destructive/20 px-4 py-3 text-sm text-destructive">
-                {error}
+            {error && !loading && (
+              <div className="flex items-center justify-between gap-3 rounded-xl bg-destructive/10 border border-destructive/20 px-4 py-3 text-sm text-destructive">
+                <span>{error}</span>
+                <button
+                  type="button"
+                  onClick={() => doSearch(filters, page)}
+                  className="flex items-center gap-1.5 rounded-lg border border-destructive/30 px-2.5 py-1 text-[13px] font-medium hover:bg-destructive/10 transition"
+                >
+                  <ArrowClockwise className="size-3.5" /> Retry
+                </button>
               </div>
             )}
 
             {!loading && !error && results.length > 0 && (
               <>
-                <div className="flex items-center justify-between mb-4">
+                <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
                   <p className="text-sm text-muted-foreground">
                     <span className="font-semibold text-foreground">
                       {total.toLocaleString()}
                     </span>{" "}
                     results
+                    <span className="ml-2 text-muted-foreground/70">
+                      Page {page} of {totalPages}
+                    </span>
                   </p>
-                  <span className="text-sm text-muted-foreground">
-                    Page {page} of {totalPages}
-                  </span>
+                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                    Sort by
+                    <Select
+                      value={sort}
+                      align="right"
+                      onChange={(v) => {
+                        setSort(v as SearchSort);
+                        applyFilter({ sort: v as SearchSort });
+                      }}
+                      className="border border-input bg-background"
+                      options={SORTS}
+                    />
+                  </div>
                 </div>
 
                 <div className="flex flex-col gap-3">
                   {results.map((work) => (
-                    <PaperCard key={work.id} work={work} />
+                    <PaperCard key={work.id} work={work} highlight={query} />
                   ))}
                 </div>
 
@@ -351,6 +584,17 @@ function SearchInner() {
                 icon={MagnifyingGlass}
                 title={`No results for “${filters.query}”`}
                 description="Try different keywords or remove some filters."
+                action={
+                  hasFilters ? (
+                    <button
+                      type="button"
+                      onClick={clearFilters}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-sm font-medium hover:bg-muted transition"
+                    >
+                      <X className="size-3.5" /> Clear filters
+                    </button>
+                  ) : undefined
+                }
               />
             )}
 

@@ -1,17 +1,17 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { Plus, FolderSimple, Check } from "@phosphor-icons/react";
-import { cn } from "@/lib/utils";
-import type { Work, Collection } from "@/lib/types";
-import {
-  getCollections,
-  addPaperToCollection,
-  createCollection,
-  isPaperSaved,
-} from "@/lib/storage";
+import { Check, FolderSimple, Plus } from "@phosphor-icons/react";
+import { useEffect, useState } from "react";
 import { Dialog } from "@/components/ui/dialog";
 import { useToast } from "@/components/ui/toast";
+import {
+  addPaperToCollection,
+  createCollection,
+  getCollections,
+  isPaperSaved,
+} from "@/lib/storage";
+import type { Collection, Work } from "@/lib/types";
+import { cn } from "@/lib/utils";
 
 interface SaveToCollectionModalProps {
   work: Work;

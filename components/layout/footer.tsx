@@ -1,11 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import Image from "next/image";
-import { GithubLogo, Heart } from "@phosphor-icons/react";
-
-import { useSidebar } from "./sidebar-context";
-import { cn } from "@/lib/utils";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 
 const FOOTER_LINKS = [
   {
@@ -33,6 +31,23 @@ const FOOTER_LINKS = [
 ];
 
 export function Footer() {
+  const pathname = usePathname();
+  const [views, setViews] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (pathname.startsWith("/admin")) return;
+    fetch("/api/analytics/views")
+      .then((res) => res.json())
+      .then((data) => {
+        if (typeof data.views === "number") {
+          setViews(data.views);
+        }
+      })
+      .catch(() => {});
+  }, [pathname]);
+
+  if (pathname.startsWith("/admin")) return null;
+
   return (
     <footer className="border-t border-border bg-card/50">
       <div className="mx-auto max-w-6xl px-6 py-12">
@@ -77,21 +92,15 @@ export function Footer() {
 
         {/* Bottom bar */}
         <div className="mt-10 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-border pt-6">
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             © {new Date().getFullYear()} EzCite. All rights reserved.
           </p>
           <div className="flex items-center gap-4">
-            <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
-              Made with <Heart weight="fill" className="size-3 text-red-400" />{" "}
-              for researchers
-            </span>
-            <Link
-              href="https://github.com"
-              target="_blank"
-              className="text-muted-foreground hover:text-foreground transition-colors"
-            >
-              <GithubLogo className="size-4" />
-            </Link>
+            {views !== null && (
+              <span className="flex items-center gap-1.5 text-xs text-muted-foreground font-mono">
+                Total views: {views.toLocaleString()}
+              </span>
+            )}
           </div>
         </div>
       </div>

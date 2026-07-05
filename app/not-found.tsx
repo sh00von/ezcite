@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { House, Warning } from "@phosphor-icons/react";
+import Link from "next/link";
 
 export default function NotFound() {
   return (

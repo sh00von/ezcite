@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { CaretRight } from "@phosphor-icons/react";
+import Link from "next/link";
 
 interface Crumb {
   label: string;

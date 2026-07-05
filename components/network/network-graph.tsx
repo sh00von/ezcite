@@ -1,7 +1,7 @@
 "use client";
 
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import type { Network } from "@/lib/network";
 import { openAlexIdToShort } from "@/lib/openalex";
 
@@ -460,9 +460,7 @@ export function NetworkGraph({
                       {(() => {
                         // Keep author short so the text always fits inside the pill
                         const author = truncate(n.author, 14);
-                        const text = n.year
-                          ? `${author}, ${n.year}`
-                          : author;
+                        const text = n.year ? `${author}, ${n.year}` : author;
                         // 9px bold ≈ 5.9px per char + horizontal padding
                         const w = Math.max(44, text.length * 5.9 + 16);
                         const h = 16;
@@ -541,7 +539,7 @@ export function NetworkGraph({
                     marginTop: 2,
                   }}
                 >
-                  {hovered.isSeed ? "★ Seed · " : ""}
+                  {hovered.isSeed ? "★ Saved · " : ""}
                   {hovered.citations.toLocaleString()} citations · click to open
                 </div>
               </div>

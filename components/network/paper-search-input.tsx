@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
 import { MagnifyingGlass, SpinnerGap } from "@phosphor-icons/react";
+import { useEffect, useRef, useState } from "react";
 import { autocompleteWorks } from "@/lib/openalex";
 
 interface Suggestion {
@@ -87,6 +87,7 @@ export function PaperSearchInput({
             <button
               key={s.id}
               type="button"
+              data-analytics="search_suggestion_click"
               onMouseDown={(e) => e.preventDefault()}
               onMouseEnter={() => setActive(i)}
               onClick={() => pick(s)}

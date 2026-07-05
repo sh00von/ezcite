@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect } from "react";
 import { X } from "@phosphor-icons/react";
+import { useEffect } from "react";
 import { cn } from "@/lib/utils";
 
 interface DialogProps {

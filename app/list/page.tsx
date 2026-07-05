@@ -1,37 +1,37 @@
 "use client";
 
-import { useEffect, useState, useCallback, Suspense } from "react";
-import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 import {
-  Plus,
   BookmarkSimple,
-  X,
+  DownloadSimple,
+  Lightning,
   MagnifyingGlass,
+  Newspaper,
+  Plus,
   SpinnerGap,
   TreeStructure,
-  Newspaper,
-  Lightning,
-  DownloadSimple,
+  X,
 } from "@phosphor-icons/react";
-import { PaperSearchInput } from "@/components/network/paper-search-input";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useEffect, useState } from "react";
+import { useList } from "@/components/list/list-context";
 import { NetworkGraph } from "@/components/network/network-graph";
+import { PaperSearchInput } from "@/components/network/paper-search-input";
+import { Dialog } from "@/components/ui/dialog";
+import { EmptyState } from "@/components/ui/empty-state";
+import { useToast } from "@/components/ui/toast";
+import { buildNetwork, type NetNode, type Network } from "@/lib/network";
+import { getWork, openAlexIdToShort } from "@/lib/openalex";
 import {
+  formatCitation,
+  generateBibTeX,
+  generateRIS,
   getListPapers,
   removeFromList,
   updateListPaperNotes,
   updateListPaperTags,
-  generateBibTeX,
-  generateRIS,
-  formatCitation,
 } from "@/lib/storage";
 import type { SavedPaper, Work } from "@/lib/types";
-import { openAlexIdToShort, getWork } from "@/lib/openalex";
-import { buildNetwork, type Network, type NetNode } from "@/lib/network";
-import { EmptyState } from "@/components/ui/empty-state";
-import { Dialog } from "@/components/ui/dialog";
-import { useToast } from "@/components/ui/toast";
-import { useList } from "@/components/list/list-context";
 
 /* ═══════════════════════════════════════════════════
    Reusable citation export dropdown (BibTeX / RIS / APA / MLA / Chicago)
@@ -72,7 +72,10 @@ function ExportMenu({
     a.click();
     URL.revokeObjectURL(url);
     setOpen(false);
-    toast(`Exported ${works.length} papers as ${format.toUpperCase()}`, "success");
+    toast(
+      `Exported ${works.length} papers as ${format.toUpperCase()}`,
+      "success",
+    );
   }
 
   if (!works.length) return null;
@@ -143,9 +146,7 @@ function Section({
     <section className={className}>
       <div className="flex items-start justify-between gap-3 mb-3">
         <div className="flex items-start gap-2.5 min-w-0">
-          {Icon && (
-            <Icon className="mt-0.5 size-5 shrink-0 text-primary" />
-          )}
+          {Icon && <Icon className="mt-0.5 size-5 shrink-0 text-primary" />}
           <div className="min-w-0">
             <h2 className="flex items-center gap-2 text-lg font-extrabold tracking-tight text-foreground">
               {title}
@@ -317,7 +318,7 @@ function ListInner() {
     } else {
       removeFromList(id);
       reload();
-      toast("Removed seed paper", "info");
+      toast("Removed saved paper", "info");
     }
   }
 
@@ -488,9 +489,9 @@ function ListInner() {
           />
         ) : (
           <div className="flex flex-col gap-6">
-            {/* ── Seed Papers Table ── */}
+            {/* ── Saved Papers Table ── */}
             <Section
-              title="Seed Papers"
+              title="Saved Papers"
               icon={BookmarkSimple}
               badge={activePapers.length}
               subtitle="The papers you saved — the graph is built from these."
@@ -553,7 +554,7 @@ function ListInner() {
               <div className="flex justify-end border-t border-border px-4 py-3">
                 <ExportMenu
                   works={activePapers.map((p) => p.work)}
-                  filename="seed-papers"
+                  filename="saved-papers"
                 />
               </div>
             </Section>
@@ -563,7 +564,7 @@ function ListInner() {
               title="Citation Network"
               icon={TreeStructure}
               badge={network?.nodes.length ?? undefined}
-              subtitle="Seeds and their neighbours — drag to pan, scroll to zoom, click a node to open it."
+              subtitle="Saved papers and their neighbours — drag to pan, scroll to zoom, click a node to open it."
             >
               <div className="h-[520px] relative bg-muted/10">
                 {loadingNet ? (
@@ -588,7 +589,7 @@ function ListInner() {
             <Section
               title="Similar Papers"
               icon={Lightning}
-              subtitle="Papers that tend to cite the same works as your seeds — biased towards newer literature."
+              subtitle="Papers that tend to cite the same works as your saved papers — biased towards newer literature."
             >
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-sm">
@@ -705,7 +706,7 @@ function ListInner() {
               <Section
                 title="Review Papers"
                 icon={Newspaper}
-                subtitle="Papers that cite the most of your seeds."
+                subtitle="Papers that cite the most of your saved papers."
                 className="flex flex-col"
               >
                 <div className="overflow-x-auto flex-1">
@@ -716,7 +717,7 @@ function ListInner() {
                         <th className={`${TH} w-[50%]`}>Paper</th>
                         <th className={TH}>Year</th>
                         <th className={TH}>Cited By</th>
-                        <th className={TH}>Seeds</th>
+                        <th className={TH}>Saved</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-border">
@@ -760,7 +761,6 @@ function ListInner() {
                 )}
               </Section>
             </div>
-
           </div>
         )}
       </div>

@@ -37,6 +37,9 @@ export interface Work {
   type: string;
 }
 
+export type SearchSort = "relevance" | "citations" | "date";
+export type SearchScope = "all" | "title" | "author" | "abstract";
+
 export interface SearchFilters {
   query: string;
   yearFrom?: number;
@@ -45,6 +48,21 @@ export interface SearchFilters {
   minCitations?: number;
   conceptId?: string;
   conceptName?: string;
+  /** How results are ordered. Defaults to relevance. */
+  sort?: SearchSort;
+  /** Which field the query targets. Defaults to all fields. */
+  scope?: SearchScope;
+  /** OpenAlex work type, e.g. "article", "review", "book-chapter". Empty = any. */
+  workType?: string;
+  /** Only works that have a DOI. */
+  hasDoi?: boolean;
+  /** ISO language code, e.g. "en". Empty = any. */
+  language?: string;
+}
+
+export interface SearchFacets {
+  openAccess: number;
+  types: { key: string; count: number }[];
 }
 
 export interface SavedPaper {

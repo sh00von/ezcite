@@ -1,18 +1,18 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import Link from "next/link";
-import Image from "next/image";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
-  MagnifyingGlass,
-  ListBullets,
-  Sun,
-  Moon,
   House,
+  ListBullets,
+  MagnifyingGlass,
+  Moon,
+  Sun,
 } from "@phosphor-icons/react";
-import { cn } from "@/lib/utils";
+import Image from "next/image";
+import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
 import { useList } from "@/components/list/list-context";
+import { cn } from "@/lib/utils";
 
 const NAV_ITEMS = [
   { href: "/", label: "Home", icon: House },
@@ -43,6 +43,8 @@ export function Nav() {
     localStorage.setItem("theme", next ? "dark" : "light");
     setDark(next);
   }
+
+  if (pathname.startsWith("/admin")) return null;
 
   return (
     <header className="fixed inset-x-0 top-0 z-50 h-16 border-b border-border bg-background">

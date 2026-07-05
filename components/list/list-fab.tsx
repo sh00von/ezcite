@@ -1,8 +1,8 @@
 "use client";
 
+import { ArrowRight, Stack } from "@phosphor-icons/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Stack, ArrowRight } from "@phosphor-icons/react";
 import { useList } from "./list-context";
 
 export function ListFab() {

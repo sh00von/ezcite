@@ -1,10 +1,10 @@
 "use client";
 
+import { Check, CopySimple, DownloadSimple } from "@phosphor-icons/react";
 import { useState } from "react";
 import { Dialog } from "@/components/ui/dialog";
-import { DownloadSimple, CopySimple, Check } from "@phosphor-icons/react";
-import { formatCitation, generateBibTeX, generateRIS } from "@/lib/storage";
 import { useToast } from "@/components/ui/toast";
+import { formatCitation, generateBibTeX, generateRIS } from "@/lib/storage";
 import type { Work } from "@/lib/types";
 
 interface ExportModalProps {

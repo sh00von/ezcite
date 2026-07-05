@@ -1,7 +1,7 @@
 "use client";
 
-import { createContext, useContext, useState, useCallback } from "react";
-import { CheckCircle, WarningCircle, Info, X } from "@phosphor-icons/react";
+import { CheckCircle, Info, WarningCircle, X } from "@phosphor-icons/react";
+import { createContext, useCallback, useContext, useState } from "react";
 
 type ToastVariant = "success" | "error" | "info";
 
