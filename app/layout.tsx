@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Inter, Nunito } from "next/font/google";
+import { Suspense } from "react";
 import "./globals.css";
 import { AnalyticsTracker } from "@/components/analytics-tracker";
 import { Footer } from "@/components/layout/footer";
@@ -38,8 +39,12 @@ export default function RootLayout({
             <ListProvider>
               <SidebarProvider>
                 <div className="flex flex-col flex-1 w-full min-h-screen">
-                  <AnalyticsTracker />
-                  <Nav />
+                  <Suspense fallback={null}>
+                    <AnalyticsTracker />
+                  </Suspense>
+                  <Suspense fallback={null}>
+                    <Nav />
+                  </Suspense>
                   <MainWrapper>{children}</MainWrapper>
                   <Footer />
                   <ListFab />

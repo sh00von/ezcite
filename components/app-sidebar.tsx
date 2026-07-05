@@ -88,35 +88,25 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
               const hasSubItems = !!item.items?.length;
               const isMainActive = !hasSubItems && currentTab === item.tab;
               const _isSubActive =
-                hasSubItems && item.items.some((sub) => currentTab === sub.tab);
+                hasSubItems && item.items?.some((sub) => currentTab === sub.tab);
 
               return (
                 <SidebarMenuItem key={item.title}>
-                  <SidebarMenuButton isActive={isMainActive} asChild>
-                    <a
-                      href={item.url}
-                      className="font-medium flex items-center gap-2"
-                    >
-                      <item.icon className="size-4 text-muted-foreground" />
-                      <span>{item.title}</span>
-                    </a>
+                  <SidebarMenuButton isActive={isMainActive} render={<a href={item.url} className="font-medium flex items-center gap-2" />}>
+                    <item.icon className="size-4 text-muted-foreground" />
+                    <span>{item.title}</span>
                   </SidebarMenuButton>
 
                   {hasSubItems ? (
                     <SidebarMenuSub>
-                      {item.items.map((subItem) => (
+                      {item.items?.map((subItem) => (
                         <SidebarMenuSubItem key={subItem.title}>
                           <SidebarMenuSubButton
                             isActive={currentTab === subItem.tab}
-                            asChild
+                            render={<a href={subItem.url} className="flex items-center gap-2" />}
                           >
-                            <a
-                              href={subItem.url}
-                              className="flex items-center gap-2"
-                            >
-                              <subItem.icon className="size-3.5 text-muted-foreground" />
-                              <span>{subItem.title}</span>
-                            </a>
+                            <subItem.icon className="size-3.5 text-muted-foreground" />
+                            <span>{subItem.title}</span>
                           </SidebarMenuSubButton>
                         </SidebarMenuSubItem>
                       ))}
