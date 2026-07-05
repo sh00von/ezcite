@@ -10,7 +10,7 @@ const CURRENT_YEAR = new Date().getFullYear();
 const FAQS = [
   {
     q: "How is EzCite different from Google Scholar?",
-    a: "EzCite is built on the OpenAlex dataset — a fully open catalog of 250M+ scholarly works. Unlike Google Scholar, you can build citation networks, discover related papers through PageRank, and export references in multiple formats.",
+    a: "EzCite is built on a massive catalog of 250M+ scholarly works. Unlike Google Scholar, you can perform deep semantic searches, build citation networks, discover related papers through PageRank, and seamlessly export references.",
   },
   {
     q: "How does the citation network work?",
@@ -22,7 +22,7 @@ const FAQS = [
   },
   {
     q: "Is EzCite free to use?",
-    a: "Yes, completely. EzCite is an open-source tool powered by the OpenAlex API, which provides free and open access to the world's scholarly metadata.",
+    a: "Yes, completely. EzCite provides free and open access to the world's scholarly metadata to empower your literature review.",
   },
   {
     q: "Can I save and organize papers?",
@@ -95,14 +95,12 @@ export default function HomePage() {
           All the world&apos;s research,
           <br />
           <span className="animate-sweep-text font-extrabold pb-1">
-            connected and open.
+            connected and searchable.
           </span>
         </h1>
 
         <p className="mt-6 max-w-2xl text-[15px] text-muted-foreground leading-relaxed">
-          Inspired by the Library of Alexandria, we catalog 250&nbsp;million
-          scholarly works, linking them to authors, institutions, funders, and
-          more — all fully open.
+          Experience next-generation literature discovery. We catalog over 250 million scholarly works, linking them to authors, institutions, and citations with advanced semantic search.
         </p>
 
         {/* Search */}
@@ -117,7 +115,7 @@ export default function HomePage() {
                 ref={inputRef}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search 480M scholarly works"
+                placeholder="Search 250M+ scholarly works"
                 className="w-full bg-transparent px-5 py-4 text-[17px] text-foreground placeholder:text-muted-foreground/50 outline-none"
               />
             </div>
@@ -259,8 +257,8 @@ export default function HomePage() {
                 desc: "Save papers to your list, organize with tags and notes, and export formatted references in APA, MLA, BibTeX, RIS, and more.",
               },
               {
-                title: "Open Discovery",
-                desc: "Search 250M+ works across every discipline. Filter by year, citations, and open access status — all powered by the open OpenAlex dataset.",
+                title: "Semantic Discovery",
+                desc: "Search 250M+ works across every discipline. Filter by year, citations, and open access status with our robust semantic indexing technology.",
               },
             ].map(({ title, desc }) => (
               <div key={title}>

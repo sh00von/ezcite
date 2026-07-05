@@ -139,7 +139,7 @@ function SearchInner() {
       const msg = (e as Error)?.message ?? "";
       setError(
         msg.includes("429")
-          ? "OpenAlex is rate-limiting requests right now. Please wait a few seconds and retry."
+          ? "The search index is rate-limiting requests right now. Please wait a few seconds and retry."
           : "Search failed. Please try again.",
       );
     } finally {
@@ -525,7 +525,7 @@ function SearchInner() {
                 <p className="text-sm text-muted-foreground">
                   {searchParams.get("ai") === "true" && !aiExplanation
                     ? "AI is analyzing your query…"
-                    : "Searching OpenAlex…"}
+                    : "Searching 250M+ scholarly works…"}
                 </p>
               </div>
             )}

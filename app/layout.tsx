@@ -20,7 +20,7 @@ const inter = Inter({ subsets: ["latin"], variable: "--font-heading" });
 
 export const metadata: Metadata = {
   title: "EzCite — Literature Review",
-  description: "Search, save, and organize academic papers with OpenAlex.",
+  description: "Search, save, and organize academic papers with advanced semantic search.",
 };
 
 export default function RootLayout({

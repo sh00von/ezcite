@@ -16,7 +16,7 @@ const FOOTER_LINKS = [
   {
     heading: "Resources",
     links: [
-      { label: "OpenAlex API", href: "https://openalex.org" },
+      { label: "Semantic Search API", href: "#" },
       { label: "Documentation", href: "#" },
       { label: "Changelog", href: "#" },
     ],
@@ -64,7 +64,7 @@ export function Footer() {
               />
             </Link>
             <p className="mt-3 text-xs text-muted-foreground leading-relaxed max-w-[200px]">
-              Open-source literature review platform powered by OpenAlex.
+              Your personal, proprietary semantic search platform for literature review.
             </p>
           </div>
 
