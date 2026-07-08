@@ -9,8 +9,9 @@ export function SignInButton() {
   const pathname = usePathname();
   return (
     <button
+      type="button"
       onClick={() => signIn.social({ provider: "google", callbackURL: pathname })}
-      className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[13px] font-medium bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
+      className="flex items-center gap-1.5 rounded-lg px-3 py-2 sm:py-1.5 text-[13px] font-medium bg-primary text-primary-foreground hover:bg-primary/90 transition-colors touch-manipulation"
     >
       <SignIn className="size-4" />
       <span className="hidden sm:inline">Sign in</span>
@@ -54,8 +55,9 @@ export function UserMenu({ name }: { name: string }) {
             <p className="text-[13px] font-medium truncate">{name}</p>
           </div>
           <button
+            type="button"
             onClick={() => signOut()}
-            className="flex w-full items-center gap-2 px-3 py-2 text-[13px] text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+            className="flex w-full items-center gap-2 px-3 py-2 text-[13px] text-muted-foreground hover:text-foreground hover:bg-muted transition-colors touch-manipulation"
           >
             <SignOut className="size-4" />
             Sign out
