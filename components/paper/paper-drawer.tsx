@@ -303,8 +303,8 @@ function PaperDrawerContent() {
 
                   {(() => {
                     const pdfUrl =
-                      work.open_access?.oa_url ||
-                      work.primary_location?.pdf_url;
+                      work.primary_location?.pdf_url ||
+                      work.open_access?.oa_url;
                     const landingUrl = work.primary_location?.landing_page_url;
                     const doiUrl = work.doi
                       ? `https://doi.org/${work.doi}`
@@ -367,9 +367,19 @@ function PaperDrawerContent() {
                   <div className="flex flex-col gap-1.5">
                     {work.authorships.map((a, i) => (
                       <div key={i} className="text-sm">
-                        <span className="font-medium text-foreground mr-1.5">
-                          {a.author.display_name}
-                        </span>
+                        {a.author.id ? (
+                          <Link
+                            href={`?${new URLSearchParams({ ...Object.fromEntries(searchParams.entries()), author: openAlexIdToShort(a.author.id) }).toString()}`}
+                            scroll={false}
+                            className="font-medium text-foreground hover:text-primary transition-colors hover:underline mr-1.5"
+                          >
+                            {a.author.display_name}
+                          </Link>
+                        ) : (
+                          <span className="font-medium text-foreground mr-1.5">
+                            {a.author.display_name}
+                          </span>
+                        )}
                         {a.institutions?.[0] && (
                           <span className="text-muted-foreground">
                             {a.institutions[0].display_name}

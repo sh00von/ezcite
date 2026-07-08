@@ -17,6 +17,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { ImportBibtexDialog } from "@/components/import-bibtex-dialog";
+import { FolderSelector } from "@/components/list/folder-selector";
 import { useList } from "@/components/list/list-context";
 import { NetworkGraph } from "@/components/network/network-graph";
 import { Dialog } from "@/components/ui/dialog";
@@ -29,10 +30,6 @@ import {
   generateBibTeX,
   generateRIS,
   generateMarkdown,
-  getListPapers,
-  removeFromList,
-  updateListPaperNotes,
-  updateListPaperTags,
 } from "@/lib/storage";
 import type { SavedPaper, Work } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -285,7 +282,7 @@ function SimilarCard({ node, onAdd }: { node: NetNode; onAdd: () => void }) {
 function ListInner() {
   const params = useSearchParams();
   const toast = useToast();
-  const { refresh, toggle } = useList();
+  const { refresh, toggle, activeCollection, collections, setActiveCollectionId, createFolder, updateNotes, updateTags, removePaper } = useList();
   const [papers, setPapers] = useState<SavedPaper[]>([]);
   const [mounted, setMounted] = useState(false);
   const [selectedPaper, setSelectedPaper] = useState<SavedPaper | null>(null);
@@ -313,14 +310,16 @@ function ListInner() {
   const [scope, setScope] = useState<"focused" | "broad">("focused");
 
   const reload = useCallback(() => {
-    setPapers(getListPapers());
     refresh();
   }, [refresh]);
 
   useEffect(() => {
     setMounted(true);
-    setPapers(getListPapers());
   }, []);
+
+  useEffect(() => {
+    setPapers(activeCollection?.papers || []);
+  }, [activeCollection]);
 
   // Load shared query parameter papers if present
   useEffect(() => {
@@ -391,7 +390,7 @@ function ListInner() {
     if (isUrlShared) {
       setUrlPapers((prev) => prev.filter((p) => p.id !== id));
     } else {
-      removeFromList(id);
+      removePaper(id);
       reload();
       toast("Removed saved paper", "info");
     }
@@ -534,31 +533,31 @@ function ListInner() {
   }
   function saveNote() {
     if (!selectedPaper) return;
-    updateListPaperNotes(selectedPaper.id, noteText);
+    updateNotes(selectedPaper.id, noteText);
     setSelectedPaper(null);
     reload();
     toast("Note saved", "success");
   }
   function addTag(paper: SavedPaper) {
     if (!newTag.trim()) return;
-    updateListPaperTags(paper.id, [...new Set([...paper.tags, newTag.trim()])]);
+    updateTags(paper.id, [...new Set([...paper.tags, newTag.trim()])]);
     setNewTag("");
     reload();
     // Keep dialog open with updated paper
-    const updated = getListPapers().find((p) => p.id === paper.id);
+    const updated = (activeCollection?.papers || []).find((p) => p.id === paper.id);
     if (updated) setSelectedPaper(updated);
   }
   function removeTag(paper: SavedPaper, tag: string) {
-    updateListPaperTags(
+    updateTags(
       paper.id,
       paper.tags.filter((t) => t !== tag),
     );
     reload();
-    const updated = getListPapers().find((p) => p.id === paper.id);
+    const updated = (activeCollection?.papers || []).find((p) => p.id === paper.id);
     if (updated) setSelectedPaper(updated);
   }
   async function _removePaper(id: string) {
-    removeFromList(id);
+    removePaper(id);
     reload();
     toast("Removed from list", "info");
   }
@@ -727,6 +726,7 @@ function ListInner() {
               icon={BookmarkSimple}
               badge={activePapers.length}
               subtitle="The papers you saved — the graph is built from these."
+              action={<FolderSelector />}
             >
               <div className="divide-y divide-border/0">
                 {activePapers.map((sp) => {
