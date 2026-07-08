@@ -98,6 +98,24 @@ export const savedPapers = pgTable("saved_papers", {
   savedAt: timestamp("saved_at").defaultNow().notNull(),
 });
 
+export const aiSummaries = pgTable("ai_summaries", {
+  paperId: text("paper_id").primaryKey(), // OpenAlex short id e.g. W1234
+  contribution: text("contribution").notNull(),
+  method: text("method").notNull(),
+  result: text("result").notNull(),
+  limitation: text("limitation").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const aiSummaryUsage = pgTable("ai_summary_usage", {
+  id: serial("id").primaryKey(),
+  userId: text("user_id")
+    .notNull()
+    .references(() => user.id, { onDelete: "cascade" }),
+  date: text("date").notNull(), // YYYY-MM-DD
+  count: integer("count").notNull().default(0),
+});
+
 export const sharedLinks = pgTable("shared_links", {
   id: text("id").primaryKey(), // random token
   collectionId: text("collection_id")

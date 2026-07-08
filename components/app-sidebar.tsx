@@ -7,6 +7,7 @@ import {
   ChartPieSlice,
   CursorClick,
   MagnifyingGlass,
+  Sparkle,
   Users,
 } from "@phosphor-icons/react";
 import Image from "next/image";
@@ -73,6 +74,12 @@ const data = {
       icon: BookmarkSimple,
       url: "/admin?tab=library",
       tab: "library",
+    },
+    {
+      title: "AI Summaries",
+      icon: Sparkle,
+      url: "/admin?tab=ai",
+      tab: "ai",
     },
   ],
 };

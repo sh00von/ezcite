@@ -7,6 +7,7 @@ import {
   ChartPieSlice,
   FolderSimple,
   LinkSimple,
+  Sparkle,
   Timer,
   Users,
 } from "@phosphor-icons/react";
@@ -74,11 +75,19 @@ interface LibraryData {
   topCollectors: { name: string; email: string; papers: number }[];
 }
 
+interface AiData {
+  cachedSummaries: number;
+  totalApiCalls: number;
+  todayCalls: number;
+  topUsers: { name: string; email: string; total: number }[];
+}
+
 interface AdminDashboardProps {
   tab: string;
   activeCount: number;
   usersData?: UserRow[];
   libraryData?: LibraryData;
+  aiData?: AiData;
   overview?: {
     totalViews: number;
     totalVisitors: number;
@@ -107,6 +116,7 @@ export function AdminDashboard({
   searchesData,
   usersData,
   libraryData,
+  aiData,
 }: AdminDashboardProps) {
   let content = null;
 
@@ -589,6 +599,73 @@ export function AdminDashboard({
                     className="text-center text-muted-foreground py-10"
                   >
                     No search terms recorded yet
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </div>
+      </div>
+    );
+  } else if (tab === "ai" && aiData) {
+    const savedRate = aiData.totalApiCalls > 0
+      ? Math.round((aiData.cachedSummaries / (aiData.totalApiCalls + aiData.cachedSummaries)) * 100)
+      : 0;
+    content = (
+      <div className="space-y-6">
+        <div className="grid gap-4 md:grid-cols-3">
+          <div className="space-y-1 p-4 border border-border rounded-lg bg-card/10">
+            <div className="flex items-center justify-between pb-2">
+              <span className="text-muted-foreground text-sm font-medium">Cached Summaries</span>
+              <Sparkle className="size-4 text-primary" />
+            </div>
+            <div className="text-2xl font-bold">{aiData.cachedSummaries.toLocaleString()}</div>
+            <p className="text-xs text-muted-foreground">Unique papers summarized</p>
+          </div>
+          <div className="space-y-1 p-4 border border-border rounded-lg bg-card/10">
+            <div className="flex items-center justify-between pb-2">
+              <span className="text-muted-foreground text-sm font-medium">Total API Calls</span>
+              <ChartPieSlice className="size-4 text-chart-2" />
+            </div>
+            <div className="text-2xl font-bold">{aiData.totalApiCalls.toLocaleString()}</div>
+            <p className="text-xs text-muted-foreground">{savedRate}% served from cache</p>
+          </div>
+          <div className="space-y-1 p-4 border border-border rounded-lg bg-card/10">
+            <div className="flex items-center justify-between pb-2">
+              <span className="text-muted-foreground text-sm font-medium">Today's Calls</span>
+              <Timer className="size-4 text-chart-3" />
+            </div>
+            <div className="text-2xl font-bold">{aiData.todayCalls.toLocaleString()}</div>
+            <p className="text-xs text-muted-foreground">Gemini API calls today</p>
+          </div>
+        </div>
+        <div className="space-y-4 p-4 sm:p-6 border border-border rounded-lg bg-card/10">
+          <div>
+            <h3 className="text-foreground text-lg font-semibold tracking-tight">Top Users</h3>
+            <p className="text-muted-foreground text-sm">Users who generated the most summaries</p>
+          </div>
+          <Table>
+            <TableHeader>
+              <TableRow className="hover:bg-muted/30">
+                <TableHead className="text-muted-foreground">User</TableHead>
+                <TableHead className="text-muted-foreground text-right">Total Summaries</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {aiData.topUsers.length > 0 ? (
+                aiData.topUsers.map((u) => (
+                  <TableRow key={u.email} className="hover:bg-muted/50 border-border">
+                    <TableCell>
+                      <p className="font-semibold text-foreground">{u.name}</p>
+                      <p className="text-xs text-muted-foreground">{u.email}</p>
+                    </TableCell>
+                    <TableCell className="text-right font-medium">{u.total.toLocaleString()}</TableCell>
+                  </TableRow>
+                ))
+              ) : (
+                <TableRow>
+                  <TableCell colSpan={2} className="text-center text-muted-foreground py-10">
+                    No AI summaries generated yet
                   </TableCell>
                 </TableRow>
               )}

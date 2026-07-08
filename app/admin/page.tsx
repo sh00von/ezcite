@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { AdminDashboard } from "@/components/admin-dashboard";
 import { db } from "@/lib/db";
-import { collections, events, savedPapers, sharedLinks, user } from "@/lib/db/schema";
+import { aiSummaries, aiSummaryUsage, collections, events, savedPapers, sharedLinks, user } from "@/lib/db/schema";
 import { verifyToken } from "@/lib/auth";
 
 export const metadata: Metadata = {
@@ -64,6 +64,7 @@ export default async function AdminPage({
   // Tab specific data loaders
   let usersData: { id: string; name: string; email: string; image: string | null; createdAt: string; collectionsCount: number; papersCount: number }[] | undefined;
   let libraryData: { totalUsers: number; totalCollections: number; totalPapers: number; totalSharedLinks: number; topCollectors: { name: string; email: string; papers: number }[] } | undefined;
+  let aiData: { cachedSummaries: number; totalApiCalls: number; todayCalls: number; topUsers: { name: string; email: string; total: number }[] } | undefined;
 
   let overviewData:
     | {
@@ -259,6 +260,27 @@ export default async function AdminPage({
       totalSharedLinks: totalSharesRes[0]?.count ?? 0,
       topCollectors: (topCollectorsQuery.rows as Array<{ name: string; email: string; papers: number }>).map(r => ({ name: r.name, email: r.email, papers: Number(r.papers) })),
     };
+  } else if (tab === "ai") {
+    const today = new Date().toISOString().slice(0, 10);
+    const [cachedRes, totalCallsRes, todayCallsRes] = await Promise.all([
+      db.select({ count: sql<number>`cast(count(*) as integer)` }).from(aiSummaries),
+      db.select({ total: sql<number>`cast(coalesce(sum(count), 0) as integer)` }).from(aiSummaryUsage),
+      db.select({ total: sql<number>`cast(coalesce(sum(count), 0) as integer)` }).from(aiSummaryUsage).where(sql`${aiSummaryUsage.date} = ${today}`),
+    ]);
+    const topUsersQuery = await db.execute(sql`
+      SELECT u.name, u.email, SUM(a.count) as total
+      FROM ai_summary_usage a
+      JOIN "user" u ON u.id = a.user_id
+      GROUP BY u.id, u.name, u.email
+      ORDER BY total DESC
+      LIMIT 10
+    `);
+    aiData = {
+      cachedSummaries: cachedRes[0]?.count ?? 0,
+      totalApiCalls: totalCallsRes[0]?.total ?? 0,
+      todayCalls: todayCallsRes[0]?.total ?? 0,
+      topUsers: (topUsersQuery.rows as Array<{ name: string; email: string; total: number }>).map(r => ({ name: r.name, email: r.email, total: Number(r.total) })),
+    };
   } else if (tab === "search") {
     const searchesQuery = await db.execute(sql`
       SELECT 
@@ -282,6 +304,7 @@ export default async function AdminPage({
       searchesData={searchesData}
       usersData={usersData}
       libraryData={libraryData}
+      aiData={aiData}
     />
   );
 }

@@ -13,6 +13,7 @@ import {
   LockOpen,
   Plus,
   Quotes,
+  Sparkle,
   SpinnerGap,
   Tag,
   Users,
@@ -50,6 +51,15 @@ function PaperDrawerContent() {
   const [loadingMoreRefs, setLoadingMoreRefs] = useState(false);
   const [loadingMoreCiting, setLoadingMoreCiting] = useState(false);
   const [tab, setTab] = useState<"references" | "citations">("references");
+  const [summaryPanelOpen, setSummaryPanelOpen] = useState(false);
+  const [summary, setSummary] = useState<{
+    contribution: string;
+    method: string;
+    result: string;
+    limitation: string;
+  } | null>(null);
+  const [summaryLoading, setSummaryLoading] = useState(false);
+  const [summaryError, setSummaryError] = useState("");
   const [loading, setLoading] = useState(true);
   const [loadingTab, setLoadingTab] = useState(false);
   const [error, setError] = useState("");
@@ -114,6 +124,8 @@ function PaperDrawerContent() {
       setRefs([]);
       setCiting([]);
       setTab("references");
+      setSummary(null);
+      setSummaryError("");
       setRefsPage(1);
       setCitingPage(1);
       try {
@@ -158,6 +170,40 @@ function PaperDrawerContent() {
       clearTimeout(timer);
     };
   }, [id]);
+
+  async function handleSummarize() {
+    if (!work) return;
+    setSummaryLoading(true);
+    setSummaryError("");
+    try {
+      const abstract = reconstructAbstract(work.abstract_inverted_index);
+      const authors = (work.authorships ?? [])
+        .slice(0, 5)
+        .map((a) => a.author.display_name)
+        .join(", ");
+      const res = await fetch("/api/paper/summarize", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          paperId: workShortId,
+          title: work.display_name || work.title,
+          abstract: abstract || "",
+          authors,
+          year: work.publication_year,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setSummaryError(data.error || "Failed to generate summary");
+      } else {
+        setSummary(data);
+      }
+    } catch {
+      setSummaryError("Failed to generate summary");
+    } finally {
+      setSummaryLoading(false);
+    }
+  }
 
   async function loadMoreRefs() {
     if (!work || !work.referenced_works) return;
@@ -431,32 +477,32 @@ function PaperDrawerContent() {
                 </section>
               )}
 
-              {/* Tab selectors for References and Citations */}
-              <div>
+              {/* Tab selectors */}
+              <div className="sticky top-0 z-10 -mx-6 px-6 bg-card pt-2">
                 <div className="flex w-full mb-4 border-b border-border">
                   <button
                     type="button"
                     data-analytics="drawer_tab_references"
                     onClick={() => setTab("references")}
-                    className={`flex flex-1 items-center justify-center gap-2 py-3 px-4 text-[15px] font-bold uppercase tracking-wider border-b-2 -mb-px transition-colors ${
+                    className={`flex flex-1 items-center justify-center gap-2 py-3 px-4 text-[13px] font-bold uppercase tracking-wider border-b-2 -mb-px transition-colors ${
                       tab === "references"
-                        ? "border-primary text-foreground font-extrabold"
+                        ? "border-primary text-foreground"
                         : "border-transparent text-muted-foreground hover:text-foreground"
                     }`}
                   >
-                    <BookOpen className="size-4.5" /> References ({refs.length})
+                    <BookOpen className="size-4 shrink-0" /> References ({refs.length})
                   </button>
                   <button
                     type="button"
                     data-analytics="drawer_tab_citations"
                     onClick={() => setTab("citations")}
-                    className={`flex flex-1 items-center justify-center gap-2 py-3 px-4 text-[15px] font-bold uppercase tracking-wider border-b-2 -mb-px transition-colors ${
+                    className={`flex flex-1 items-center justify-center gap-2 py-3 px-4 text-[13px] font-bold uppercase tracking-wider border-b-2 -mb-px transition-colors ${
                       tab === "citations"
-                        ? "border-primary text-foreground font-extrabold"
+                        ? "border-primary text-foreground"
                         : "border-transparent text-muted-foreground hover:text-foreground"
                     }`}
                   >
-                    <Quotes className="size-4.5" /> Citations ({citing.length})
+                    <Quotes className="size-4 shrink-0" /> Citations ({citing.length})
                   </button>
                 </div>
 
@@ -652,10 +698,100 @@ function PaperDrawerContent() {
                     )}
                   </section>
                 )}
+
               </div>
             </div>
           )}
         </div>
+
+        {/* Floating AI Summary button */}
+        {work && (
+          <button
+            type="button"
+            onClick={() => setSummaryPanelOpen((o) => !o)}
+            className="absolute bottom-6 right-6 z-20 flex items-center gap-2 rounded-full bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground shadow-lg hover:bg-primary/90 transition-all hover:scale-105 hover:shadow-xl"
+          >
+            <Sparkle className="size-4" weight="fill" />
+            AI Summary
+          </button>
+        )}
+
+        {/* Slide-up AI summary panel */}
+        {work && summaryPanelOpen && (
+          <div className="absolute inset-x-0 bottom-0 z-30 flex flex-col border-t border-border bg-card shadow-2xl animate-in slide-in-from-bottom duration-200">
+            {/* Panel header */}
+            <div className="flex items-center justify-between px-6 py-4 border-b border-border">
+              <div className="flex items-center gap-2">
+                <Sparkle className="size-4 text-primary" weight="fill" />
+                <span className="text-sm font-bold">AI Summary</span>
+                <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-amber-600 dark:text-amber-400">Beta</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSummaryPanelOpen(false)}
+                className="flex size-7 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+              >
+                <X className="size-4" />
+              </button>
+            </div>
+
+            {/* Panel content */}
+            <div className="overflow-y-auto max-h-[60vh] p-6">
+              {summaryLoading ? (
+                <div className="flex flex-col items-center justify-center py-10 gap-3 text-sm text-muted-foreground">
+                  <SpinnerGap className="size-6 animate-spin text-primary" />
+                  <span>Generating AI summary…</span>
+                </div>
+              ) : summaryError ? (
+                <div className="flex flex-col items-center justify-center py-8 gap-4 text-center">
+                  <p className="text-sm text-destructive">{summaryError}</p>
+                  {!summaryError.includes("Daily limit") && (
+                    <button
+                      type="button"
+                      onClick={handleSummarize}
+                      className="rounded-lg border border-border px-4 py-2 text-sm font-semibold hover:bg-muted transition-colors"
+                    >
+                      Try again
+                    </button>
+                  )}
+                </div>
+              ) : summary ? (
+                <div className="flex flex-col gap-3">
+                  {(
+                    [
+                      { key: "contribution", label: "Contribution", color: "bg-blue-500/10 text-blue-700 dark:text-blue-400" },
+                      { key: "method", label: "Method", color: "bg-violet-500/10 text-violet-700 dark:text-violet-400" },
+                      { key: "result", label: "Result", color: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400" },
+                      { key: "limitation", label: "Limitation", color: "bg-amber-500/10 text-amber-700 dark:text-amber-400" },
+                    ] as const
+                  ).map(({ key, label, color }) => (
+                    <div key={key} className="py-3 border-b border-border last:border-0">
+                      <span className={`inline-block text-[11px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-full mb-2 ${color}`}>
+                        {label}
+                      </span>
+                      <p className="text-sm text-foreground leading-relaxed">{summary[key]}</p>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="flex flex-col items-center justify-center py-8 gap-4 text-center">
+                  <p className="text-[13px] text-muted-foreground max-w-[260px]">
+                    Get a structured breakdown of this paper's contribution, method, result, and limitations.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={handleSummarize}
+                    className="flex items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground hover:bg-primary/90 transition-colors"
+                  >
+                    <Sparkle className="size-4" />
+                    Generate Summary
+                  </button>
+                  <p className="text-[11px] text-muted-foreground">Sign in required · 10 summaries/day</p>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
       </div>
 
       {work && (
