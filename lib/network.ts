@@ -46,9 +46,9 @@ const MAX_REFS_PER_SEED = 80;
  *
  * - In-flight requests are de-duped so two quick mounts don't double-fetch.
  * - Results live in module memory (survives client-side navigation) and are
- *   mirrored to sessionStorage (survives a tab reload) with a TTL.
+ *   mirrored to localStorage (survives a tab reload) with a TTL.
  */
-const NETWORK_CACHE_TTL = 1000 * 60 * 30; // 30 minutes
+const NETWORK_CACHE_TTL = 1000 * 60 * 60 * 24 * 7; // 7 days
 const netMemCache = new Map<string, { at: number; net: Network }>();
 const netInflight = new Map<string, Promise<Network>>();
 
@@ -57,6 +57,32 @@ function seedSignature(seedIdsRaw: string[], scope: string): string {
     [...new Set(seedIdsRaw.map(openAlexIdToShort))].sort().join(",") +
     `:${scope}`
   );
+}
+
+/** Synchronous cache check — returns the network if cached, null otherwise. */
+export function getCachedNetwork(
+  seedIdsRaw: string[],
+  scope: "focused" | "broad" = "focused",
+): Network | null {
+  const sig = seedSignature(seedIdsRaw, scope);
+
+  const mem = netMemCache.get(sig);
+  if (mem && Date.now() - mem.at < NETWORK_CACHE_TTL) return mem.net;
+
+  if (typeof window !== "undefined") {
+    try {
+      const raw = localStorage.getItem(`ezcite:netcache:${sig}`);
+      if (raw) {
+        const parsed = JSON.parse(raw) as { at: number; net: Network };
+        if (Date.now() - parsed.at < NETWORK_CACHE_TTL) {
+          netMemCache.set(sig, parsed);
+          return parsed.net;
+        }
+      }
+    } catch {}
+  }
+
+  return null;
 }
 
 export async function buildNetwork(
@@ -73,10 +99,10 @@ export async function buildNetwork(
   const pending = netInflight.get(sig);
   if (pending) return pending;
 
-  // 3. sessionStorage hit (survives a reload within the tab)
+  // 3. localStorage hit (survives a reload within the tab)
   if (typeof window !== "undefined") {
     try {
-      const raw = sessionStorage.getItem(`ezcite:net:${sig}`);
+      const raw = localStorage.getItem(`ezcite:netcache:${sig}`);
       if (raw) {
         const parsed = JSON.parse(raw) as { at: number; net: Network };
         if (Date.now() - parsed.at < NETWORK_CACHE_TTL) {
@@ -96,7 +122,7 @@ export async function buildNetwork(
       netMemCache.set(sig, entry);
       if (typeof window !== "undefined") {
         try {
-          sessionStorage.setItem(`ezcite:net:${sig}`, JSON.stringify(entry));
+          localStorage.setItem(`ezcite:netcache:${sig}`, JSON.stringify(entry));
         } catch {
           /* quota exceeded — memory cache still applies */
         }

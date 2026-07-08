@@ -3,6 +3,7 @@ import { Inter, Nunito } from "next/font/google";
 import { Suspense } from "react";
 import "./globals.css";
 import { AnalyticsTracker } from "@/components/analytics-tracker";
+import { AuthButton } from "@/components/auth/auth-button";
 import { AuthorDrawer } from "@/components/author/author-drawer";
 import { Footer } from "@/components/layout/footer";
 import { MainWrapper } from "@/components/layout/main-wrapper";
@@ -105,7 +106,7 @@ export default function RootLayout({
                     <AnalyticsTracker />
                   </Suspense>
                   <Suspense fallback={null}>
-                    <Nav />
+                    <Nav authButton={<AuthButton />} />
                   </Suspense>
                   <MainWrapper>{children}</MainWrapper>
                   <Footer />

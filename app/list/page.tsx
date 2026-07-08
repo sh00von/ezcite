@@ -2,11 +2,14 @@
 
 import {
   BookmarkSimple,
+  ChartBar,
   DownloadSimple,
   Lightning,
   MagnifyingGlass,
   NotePencil,
   Plus,
+  SlidersHorizontal,
+  Sparkle,
   SpinnerGap,
   Tag,
   TreeStructure,
@@ -14,16 +17,19 @@ import {
   X,
 } from "@phosphor-icons/react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { ImportBibtexDialog } from "@/components/import-bibtex-dialog";
 import { FolderSelector } from "@/components/list/folder-selector";
+import { ShareCollectionButton } from "@/components/list/share-collection-button";
+import { ConceptMap } from "@/components/library/concept-map";
+import { PublicationTimeline } from "@/components/library/publication-timeline";
 import { useList } from "@/components/list/list-context";
 import { NetworkGraph } from "@/components/network/network-graph";
 import { Dialog } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { useToast } from "@/components/ui/toast";
-import { buildNetwork, type NetNode, type Network } from "@/lib/network";
+import { buildNetwork, getCachedNetwork, type NetNode, type Network } from "@/lib/network";
 import { getWork, openAlexIdToShort } from "@/lib/openalex";
 import {
   formatCitation,
@@ -281,6 +287,7 @@ function SimilarCard({ node, onAdd }: { node: NetNode; onAdd: () => void }) {
    ═══════════════════════════════════════════════════ */
 function ListInner() {
   const params = useSearchParams();
+  const router = useRouter();
   const toast = useToast();
   const { refresh, toggle, activeCollection, collections, setActiveCollectionId, createFolder, updateNotes, updateTags, removePaper } = useList();
   const [papers, setPapers] = useState<SavedPaper[]>([]);
@@ -295,6 +302,7 @@ function ListInner() {
   const [urlPapers, setUrlPapers] = useState<SavedPaper[]>([]);
   const [loadingUrlPapers, setLoadingUrlPapers] = useState(false);
   const [showImport, setShowImport] = useState(false);
+  const [showAllPapers, setShowAllPapers] = useState(false);
 
   // Filter input states
   const [keywordInput, _setKeywordInput] = useState("");
@@ -316,6 +324,26 @@ function ListInner() {
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  // Read ?col= from URL and activate that collection
+  useEffect(() => {
+    const colParam = params.get("col");
+    if (colParam && collections.length > 0) {
+      const match = collections.find((c) => c.id === colParam);
+      if (match) setActiveCollectionId(match.id);
+    }
+  }, [params, collections, setActiveCollectionId]);
+
+  // Keep ?col= in sync when active collection changes
+  useEffect(() => {
+    if (!activeCollection) return;
+    const current = params.get("col");
+    if (current !== activeCollection.id) {
+      const next = new URLSearchParams(params.toString());
+      next.set("col", activeCollection.id);
+      router.replace(`/list?${next.toString()}`, { scroll: false });
+    }
+  }, [activeCollection, params, router]);
 
   useEffect(() => {
     setPapers(activeCollection?.papers || []);
@@ -364,13 +392,20 @@ function ListInner() {
       return;
     }
 
+    const seedIds = activePapers.slice(0, 10).map((p) => p.id);
+
+    // Check cache synchronously — if hit, render immediately with no spinner/debounce
+    const cached = getCachedNetwork(seedIds, scope);
+    if (cached) {
+      setNetwork(cached);
+      setLoadingNet(false);
+      return;
+    }
+
     setLoadingNet(true);
 
     const timer = setTimeout(() => {
-      buildNetwork(
-        activePapers.slice(0, 10).map((p) => p.id),
-        scope,
-      )
+      buildNetwork(seedIds, scope)
         .then(setNetwork)
         .catch(() => toast("Could not build graph", "error"))
         .finally(() => setLoadingNet(false));
@@ -726,125 +761,147 @@ function ListInner() {
               icon={BookmarkSimple}
               badge={activePapers.length}
               subtitle="The papers you saved — the graph is built from these."
-              action={<FolderSelector />}
+              action={<div className="flex items-center gap-2"><ShareCollectionButton /><FolderSelector /></div>}
             >
-              <div className="divide-y divide-border/0">
-                {activePapers.map((sp) => {
-                  const w = sp.work;
-                  const shortId = openAlexIdToShort(w.id);
-                  const authors =
-                    w.authorships
-                      ?.slice(0, 2)
-                      .map((a) => a.author.display_name) ?? [];
-                  const moreAuthors = (w.authorships?.length ?? 0) - 2;
-                  const journal =
-                    w.primary_location?.source?.display_name ?? "";
-                  const year = w.publication_year ?? 0;
-                  const dotColor = yearDotColor(year);
+              <div className="relative">
+                <div 
+                  className={cn(
+                    "divide-y divide-border/0 relative overflow-hidden transition-all duration-500",
+                    !showAllPapers && activePapers.length > 3 ? "max-h-[260px]" : "max-h-[10000px]"
+                  )}
+                >
+                  {activePapers.map((sp) => {
+                    const w = sp.work;
+                    const shortId = openAlexIdToShort(w.id);
+                    const authors =
+                      w.authorships
+                        ?.slice(0, 2)
+                        .map((a) => a.author.display_name) ?? [];
+                    const moreAuthors = (w.authorships?.length ?? 0) - 2;
+                    const journal =
+                      w.primary_location?.source?.display_name ?? "";
+                    const year = w.publication_year ?? 0;
+                    const dotColor = yearDotColor(year);
 
-                  return (
-                    <div
-                      key={sp.id}
-                      className={cn(
-                        "group flex items-start justify-between gap-4 py-4 border-b border-border/60 last:border-0",
-                        sp.isOptimistic && "opacity-60",
-                      )}
-                    >
-                      <div className="flex items-start gap-3 min-w-0">
-                        {sp.isOptimistic ? (
-                          <SpinnerGap className="size-2 animate-spin text-primary shrink-0 mt-2" />
-                        ) : (
-                          <span
-                            className="mt-1.5 size-2 rounded-full shrink-0"
-                            style={{ background: dotColor }}
-                            title={year ? String(year) : "Unknown year"}
-                          />
+                    return (
+                      <div
+                        key={sp.id}
+                        className={cn(
+                          "group flex items-start justify-between gap-4 py-4 border-b border-border/60 last:border-0",
+                          sp.isOptimistic && "opacity-60",
                         )}
-                        <div className="min-w-0">
-                          <Link
-                            href={`/list?v=${shortId}`}
-                            scroll={false}
-                            className={cn(
-                              "text-sm font-medium text-primary hover:underline line-clamp-2 leading-snug",
-                              sp.isOptimistic && "pointer-events-none",
-                            )}
-                          >
-                            {w.display_name || w.title}
-                          </Link>
-                          <p className="mt-1 text-[12px] text-muted-foreground line-clamp-1">
-                            {sp.isOptimistic ? (
-                              <span className="italic text-muted-foreground/60">
-                                Saving…
-                              </span>
-                            ) : (
-                              <>
-                                {authors.join(", ")}
-                                {moreAuthors > 0 && (
-                                  <span className="text-muted-foreground/60">
-                                    {" "}
-                                    +{moreAuthors}
-                                  </span>
-                                )}
-                                {year ? ` · ${year}` : ""}
-                                {journal ? ` · ${journal}` : ""}
-                              </>
-                            )}
-                          </p>
-                          <p className="mt-0.5 text-[12px] text-muted-foreground/70">
-                            {(w.cited_by_count ?? 0).toLocaleString()} citations
-                          </p>
-                          {sp.notes && (
-                            <p className="mt-1.5 text-[11px] text-muted-foreground/80 italic line-clamp-1 border-l-2 border-primary/30 pl-2">
-                              {sp.notes}
-                            </p>
+                      >
+                        <div className="flex items-start gap-3 min-w-0">
+                          {sp.isOptimistic ? (
+                            <SpinnerGap className="size-2 animate-spin text-primary shrink-0 mt-2" />
+                          ) : (
+                            <span
+                              className="mt-1.5 size-2 rounded-full shrink-0"
+                              style={{ background: dotColor }}
+                              title={year ? String(year) : "Unknown year"}
+                            />
                           )}
-                          {sp.tags && sp.tags.length > 0 && (
-                            <div className="flex flex-wrap gap-1 mt-1.5">
-                              {sp.tags.map((tag) => (
-                                <span
-                                  key={tag}
-                                  className="inline-flex items-center gap-0.5 rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary"
-                                >
-                                  <Tag className="size-2.5" />
-                                  {tag}
+                          <div className="min-w-0">
+                            <Link
+                              href={`/list?v=${shortId}`}
+                              scroll={false}
+                              className={cn(
+                                "text-sm font-medium text-primary hover:underline line-clamp-2 leading-snug",
+                                sp.isOptimistic && "pointer-events-none",
+                              )}
+                            >
+                              {w.display_name || w.title}
+                            </Link>
+                            <p className="mt-1 text-[12px] text-muted-foreground line-clamp-1">
+                              {sp.isOptimistic ? (
+                                <span className="italic text-muted-foreground/60">
+                                  Saving…
                                 </span>
-                              ))}
-                            </div>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* Actions */}
-                      {!sp.isOptimistic && (
-                        <div className="flex shrink-0 items-center gap-1">
-                          <button
-                            type="button"
-                            onClick={() => openNote(sp)}
-                            title={sp.notes ? "Edit note" : "Add note"}
-                            className={cn(
-                              "inline-flex size-7 items-center justify-center rounded-md transition",
-                              sp.notes || (sp.tags && sp.tags.length > 0)
-                                ? "text-primary hover:bg-primary/10"
-                                : "text-muted-foreground hover:text-foreground hover:bg-muted",
+                              ) : (
+                                <>
+                                  {authors.join(", ")}
+                                  {moreAuthors > 0 && (
+                                    <span className="text-muted-foreground/60">
+                                      {" "}
+                                      +{moreAuthors}
+                                    </span>
+                                  )}
+                                  {year ? ` · ${year}` : ""}
+                                  {journal ? ` · ${journal}` : ""}
+                                </>
+                              )}
+                            </p>
+                            <p className="mt-0.5 text-[12px] text-muted-foreground/70">
+                              {(w.cited_by_count ?? 0).toLocaleString()} citations
+                            </p>
+                            {sp.notes && (
+                              <p className="mt-1.5 text-[11px] text-muted-foreground/80 italic line-clamp-1 border-l-2 border-primary/30 pl-2">
+                                {sp.notes}
+                              </p>
                             )}
-                          >
-                            <NotePencil className="size-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteSeed(sp.id)}
-                            className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition"
-                          >
-                            <X className="size-3.5" />
-                          </button>
+                            {sp.tags && sp.tags.length > 0 && (
+                              <div className="flex flex-wrap gap-1 mt-1.5">
+                                {sp.tags.map((tag) => (
+                                  <span
+                                    key={tag}
+                                    className="inline-flex items-center gap-0.5 rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary"
+                                  >
+                                    <Tag className="size-2.5" />
+                                    {tag}
+                                  </span>
+                                ))}
+                              </div>
+                            )}
+                          </div>
                         </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
 
-              <div className="flex justify-start items-center gap-2 border-t border-border pt-3 mt-1">
+                        {/* Actions */}
+                        {!sp.isOptimistic && (
+                          <div className="flex shrink-0 items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => openNote(sp)}
+                              title={sp.notes ? "Edit note" : "Add note"}
+                              className={cn(
+                                "inline-flex size-7 items-center justify-center rounded-md transition",
+                                sp.notes || (sp.tags && sp.tags.length > 0)
+                                  ? "text-primary hover:bg-primary/10"
+                                  : "text-muted-foreground hover:text-foreground hover:bg-muted",
+                              )}
+                            >
+                              <NotePencil className="size-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteSeed(sp.id)}
+                              className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition"
+                            >
+                              <X className="size-3.5" />
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                  
+                  {!showAllPapers && activePapers.length > 3 && (
+                    <div className="absolute bottom-0 left-0 right-0 h-24 bg-gradient-to-t from-card to-transparent pointer-events-none" />
+                  )}
+                </div>
+              </div>
+              
+              {activePapers.length > 3 && (
+                <div className="flex justify-center -mt-3 mb-2 relative z-10">
+                  <button 
+                    onClick={() => setShowAllPapers(!showAllPapers)}
+                    className="text-[12px] font-medium text-foreground hover:bg-muted bg-card px-4 py-1.5 rounded-full border border-border shadow-sm transition-colors flex items-center gap-1.5"
+                  >
+                    {showAllPapers ? "Show less" : `View all ${activePapers.length} papers`}
+                  </button>
+                </div>
+              )}
+
+              <div className="flex justify-end items-center gap-2 border-t border-border pt-3 mt-1">
                 {!isUrlShared && (
                   <button
                     type="button"
@@ -858,6 +915,19 @@ function ListInner() {
                   works={activePapers.map((p) => p.work)}
                   filename="saved-papers"
                 />
+              </div>
+            </Section>
+
+            <Section 
+              title="Collection Insights" 
+              icon={ChartBar} 
+              subtitle="Topic saturation and publication timeline for your saved papers."
+            >
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 divide-y md:divide-y-0 md:divide-x divide-border/40">
+                <ConceptMap papers={activePapers} />
+                <div className="md:pl-4 pt-4 md:pt-0">
+                  <PublicationTimeline papers={activePapers} />
+                </div>
               </div>
             </Section>
 

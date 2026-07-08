@@ -49,11 +49,15 @@ export function FolderSelector() {
                 }}
               >
                 <div className="flex items-center gap-2 min-w-0">
-                  <Folder className={cn("size-4 shrink-0", col.id === activeCollectionId ? "text-primary" : "text-muted-foreground")} weight={col.id === activeCollectionId ? "fill" : "regular"} />
+                  <Folder
+                    className={cn("size-4 shrink-0", col.id === activeCollectionId ? "text-primary" : "text-muted-foreground")}
+                    weight={col.id === activeCollectionId ? "fill" : "regular"}
+                  />
                   <span className="truncate">{col.name}</span>
                 </div>
                 <div className="flex items-center gap-1 shrink-0">
                   <span className="text-[10px] text-muted-foreground/60 bg-background px-1.5 rounded-full">{col.papers.length}</span>
+
                   {col.id !== "__my_list__" && (
                     <button
                       onClick={(e) => {

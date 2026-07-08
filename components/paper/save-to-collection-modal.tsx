@@ -10,6 +10,8 @@ import {
   getCollections,
   isPaperSaved,
 } from "@/lib/storage";
+import { cloud } from "@/lib/cloud-library";
+import { useSession } from "@/lib/auth-client";
 import type { Collection, Work } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -23,6 +25,8 @@ export function SaveToCollectionModal({
   onClose,
 }: SaveToCollectionModalProps) {
   const toast = useToast();
+  const { data: session } = useSession();
+  const loggedIn = !!session;
   const [collections, setCollections] = useState<Collection[]>([]);
   const [savedIds, setSavedIds] = useState<string[]>([]);
   const [newName, setNewName] = useState("");
@@ -36,6 +40,7 @@ export function SaveToCollectionModal({
   function toggleSave(colId: string, colName: string) {
     if (savedIds.includes(colId)) return;
     addPaperToCollection(colId, work);
+    if (loggedIn) cloud.addPaper(colId, work);
     setSavedIds(isPaperSaved(work.id).collectionIds);
     toast(`Saved to ${colName}`, "success");
   }
@@ -44,6 +49,10 @@ export function SaveToCollectionModal({
     if (!newName.trim()) return;
     const col = createCollection(newName.trim());
     addPaperToCollection(col.id, work);
+    if (loggedIn) {
+      cloud.createCollection(col);
+      cloud.addPaper(col.id, work);
+    }
     setCollections(getCollections());
     setSavedIds(isPaperSaved(work.id).collectionIds);
     setNewName("");

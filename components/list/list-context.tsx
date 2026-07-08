@@ -17,6 +17,8 @@ import {
   updatePaperNotes,
   updatePaperTags,
 } from "@/lib/storage";
+import { cloud } from "@/lib/cloud-library";
+import { useSession } from "@/lib/auth-client";
 import type { Collection, Work } from "@/lib/types";
 
 interface ListCtx {
@@ -61,18 +63,18 @@ const Ctx = createContext<ListCtx>({
 export function ListProvider({ children }: { children: React.ReactNode }) {
   const [collections, setCollections] = useState<Collection[]>([]);
   const [activeCollectionId, setActiveCollectionIdState] = useState<string>("");
+  const { data: session } = useSession();
+  const loggedIn = !!session;
 
   const refresh = useCallback(() => {
     const cols = getCollections();
     if (cols.length === 0) {
-      // Initialize with a default collection if empty
       const defaultCol = createCollection("My List");
       setCollections([defaultCol]);
       if (!activeCollectionId) setActiveCollectionIdState(defaultCol.id);
     } else {
       setCollections(cols);
       if (!activeCollectionId || !cols.find(c => c.id === activeCollectionId)) {
-        // Find if the old __my_list__ exists
         const defaultList = cols.find(c => c.id === "__my_list__") || cols[0];
         setActiveCollectionIdState(defaultList.id);
       }
@@ -88,37 +90,43 @@ export function ListProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const createFolder = useCallback((name: string) => {
-    createCollection(name);
+    const col = createCollection(name);
+    if (loggedIn) cloud.createCollection(col);
     refresh();
-  }, [refresh]);
+  }, [loggedIn, refresh]);
 
   const updateFolder = useCallback((id: string, name: string) => {
     updateCollection(id, { name });
+    if (loggedIn) cloud.updateCollection(id, { name });
     refresh();
-  }, [refresh]);
+  }, [loggedIn, refresh]);
 
   const deleteFolder = useCallback((id: string) => {
     deleteCollection(id);
+    if (loggedIn) cloud.deleteCollection(id);
     refresh();
-  }, [refresh]);
+  }, [loggedIn, refresh]);
 
   const updateNotes = useCallback((paperId: string, notes: string) => {
     if (!activeCollectionId) return;
     updatePaperNotes(activeCollectionId, paperId, notes);
+    if (loggedIn) cloud.updateNotes(activeCollectionId, paperId, notes);
     refresh();
-  }, [activeCollectionId, refresh]);
+  }, [activeCollectionId, loggedIn, refresh]);
 
   const updateTags = useCallback((paperId: string, tags: string[]) => {
     if (!activeCollectionId) return;
     updatePaperTags(activeCollectionId, paperId, tags);
+    if (loggedIn) cloud.updateTags(activeCollectionId, paperId, tags);
     refresh();
-  }, [activeCollectionId, refresh]);
+  }, [activeCollectionId, loggedIn, refresh]);
 
   const removePaper = useCallback((paperId: string) => {
     if (!activeCollectionId) return;
     removePaperFromCollection(activeCollectionId, paperId);
+    if (loggedIn) cloud.removePaper(activeCollectionId, paperId);
     refresh();
-  }, [activeCollectionId, refresh]);
+  }, [activeCollectionId, loggedIn, refresh]);
 
   const toggle = useCallback((work: Work) => {
     if (!activeCollectionId) return false;
@@ -126,34 +134,38 @@ export function ListProvider({ children }: { children: React.ReactNode }) {
     if (!col) return false;
     const shortId = work.id.replace("https://openalex.org/", "");
     const exists = col.papers.some(p => p.id === shortId);
-    
+
     if (exists) {
       removePaperFromCollection(activeCollectionId, shortId);
+      if (loggedIn) cloud.removePaper(activeCollectionId, shortId);
       refresh();
       return false;
     } else {
       addPaperToCollection(activeCollectionId, work);
+      if (loggedIn) cloud.addPaper(activeCollectionId, work);
       refresh();
       return true;
     }
-  }, [activeCollectionId, collections, refresh]);
+  }, [activeCollectionId, collections, loggedIn, refresh]);
 
   const add = useCallback((work: Work) => {
     if (!activeCollectionId) return false;
     const res = addPaperToCollection(activeCollectionId, work);
+    if (res && loggedIn) cloud.addPaper(activeCollectionId, work);
     refresh();
     return !!res;
-  }, [activeCollectionId, refresh]);
+  }, [activeCollectionId, loggedIn, refresh]);
 
   const movePaper = useCallback((paperId: string, fromId: string, toId: string) => {
     const col = collections.find(c => c.id === fromId);
     const paper = col?.papers.find(p => p.id === paperId);
     if (!paper) return;
-    
+
     addPaperToCollection(toId, paper.work);
     removePaperFromCollection(fromId, paperId);
+    if (loggedIn) cloud.movePaper(paperId, fromId, toId, paper.work);
     refresh();
-  }, [collections, refresh]);
+  }, [collections, loggedIn, refresh]);
 
   const activeCollection = collections.find(c => c.id === activeCollectionId);
   const ids = new Set((activeCollection?.papers || []).map(p => p.id));

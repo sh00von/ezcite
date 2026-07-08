@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { WelcomeModal } from "@/components/welcome-modal";
+import { MigrationBanner } from "@/components/auth/migration-banner";
 
 export function MainWrapper({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -11,7 +12,8 @@ export function MainWrapper({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <main className="min-h-screen pt-14">
+    <main className="min-h-screen pt-16">
+      <MigrationBanner />
       {children}
       <WelcomeModal />
     </main>
