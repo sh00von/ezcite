@@ -42,6 +42,10 @@ const FAQS = [
     a: "You can export references in APA, MLA, Chicago, BibTeX, and RIS formats — copy to clipboard or download as a file. Perfect for pasting into Word, LaTeX, Zotero, or Mendeley.",
   },
   {
+    q: "What does the AI Summary feature do?",
+    a: "When you open any paper in EzCite, you'll see a floating 'AI Summary' button. Click it to get a structured breakdown of the paper: what's new (Contribution), how they did it (Method), what they found (Result), and what's missing (Limitation). It's generated once and cached — so the same paper is instant for everyone after the first time. Requires a free account, limited to 10 summaries per day.",
+  },
+  {
     q: "Is EzCite free to use?",
     a: "Yes, completely free. EzCite is powered by OpenAlex, the world's largest open scholarly database with 250M+ works. No paywalls, no sign-up required to search.",
   },
@@ -168,9 +172,8 @@ export default function HomePage() {
         </h1>
 
         <p className="mt-6 max-w-xl text-[15px] text-muted-foreground leading-relaxed">
-          Save a few papers. EzCite maps how they cite each other, ranks the
-          most influential ones, and surfaces what you're missing — all without
-          leaving your browser.
+          Search 250M+ papers, get instant AI summaries, map citation networks,
+          and export references — all in one place, all free.
         </p>
 
         {/* Search */}
@@ -465,35 +468,40 @@ export default function HomePage() {
             Everything you need for a literature review
           </h2>
 
-          <div className="mt-12 sm:mt-16 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6">
+          <div className="mt-12 sm:mt-16 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
             {[
               {
-                icon: <Graph className="size-9 text-foreground/50" />,
+                icon: <Graph className="size-8 text-primary/70" />,
                 title: "Citation Network Graph",
                 desc: "Your saved papers are drawn as an interactive graph. Lines = citation links. Node size = influence score (PageRank). Instantly see which paper is the backbone of your research area.",
               },
               {
-                icon: <Sparkle className="size-9 text-foreground/50" />,
-                title: "AI Search",
-                desc: "Don't know the exact title? Describe the concept. Our AI Search mode understands meaning, not just words — finding relevant papers even when keywords don't match.",
+                icon: <Sparkle className="size-8 text-primary/70" />,
+                title: "AI Search & Summaries",
+                desc: "Search by meaning, not just keywords. Open any paper and get an instant AI breakdown — contribution, method, result, and limitations — so you decide in seconds if it's worth reading.",
               },
               {
-                icon: <BookmarkSimple className="size-9 text-foreground/50" />,
+                icon: <BookmarkSimple className="size-8 text-primary/70" />,
                 title: "Save & Organize",
-                desc: "Bookmark papers with one click. Add notes, tags, and organize into collections. Sign in with Google to sync your library across devices and share collections with a link.",
+                desc: "Bookmark papers with one click. Add notes, tags, and organize into collections. Sign in to sync your library across devices and share collections with a link.",
               },
               {
-                icon: <Upload className="size-9 text-foreground/50" />,
+                icon: <Upload className="size-8 text-primary/70" />,
                 title: "Export References",
                 desc: "Export your saved papers in APA, MLA, Chicago, BibTeX, or RIS format. Copy to clipboard or download as a file — ready to paste into Word, LaTeX, Zotero, or Mendeley.",
               },
               {
-                icon: <Cloud className="size-9 text-foreground/50" />,
+                icon: <Cloud className="size-8 text-primary/70" />,
                 title: "Cloud Sync & Sharing",
                 desc: "Sign in with Google to back up your library to the cloud. Access your collections from any device. Share a collection with anyone via a private link — they can view and clone it.",
               },
+              {
+                icon: <UsersThree className="size-8 text-primary/70" />,
+                title: "250M+ Open Papers",
+                desc: "Powered by OpenAlex — the world's largest open scholarly database. No paywalls, no sign-up required to search. Filter by open access, date range, and paper type.",
+              },
             ].map(({ icon, title, desc }) => (
-              <div key={title} className="flex flex-col gap-3 px-1">
+              <div key={title} className="flex flex-col gap-3 rounded-xl border border-border bg-card/40 p-5">
                 <div className="leading-none">{icon}</div>
                 <h3 className="text-[14px] font-bold text-foreground">
                   {title}
