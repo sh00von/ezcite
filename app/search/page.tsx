@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import {
   ArrowClockwise,
@@ -691,7 +691,7 @@ function SearchInner() {
                 <EmptyState
                   icon={MagnifyingGlass}
                   title="DOI not found"
-                  description="No paper matched that DOI in EzCite. Try searching by title instead."
+                  description="No paper matched that DOI in EzyCite. Try searching by title instead."
                 />
               )}
 
@@ -810,7 +810,7 @@ function SearchInner() {
                     No results for &quot;{filters.query}&quot;
                   </p>
                   <p className="text-sm text-muted-foreground max-w-xs mb-6">
-                    EzCite didn&apos;t find any matches. A few things to try:
+                    EzyCite didn&apos;t find any matches. A few things to try:
                   </p>
 
                   <ul className="text-left text-sm text-muted-foreground space-y-2 mb-6 max-w-xs w-full">

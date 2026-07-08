@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import Image from "next/image";
 import Link from "next/link";
@@ -49,7 +49,7 @@ export function Footer() {
             <Link href="/" className="inline-flex items-center">
               <Image
                 src="/logo.png"
-                alt="EzCite"
+                alt="EzyCite"
                 width={110}
                 height={30}
                 className="h-7 w-auto"
@@ -88,7 +88,7 @@ export function Footer() {
         {/* Bottom bar */}
         <div className="mt-10 pt-6 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-3">
           <p className="text-xs text-muted-foreground">
-            © {new Date().getFullYear()} EzCite. All rights reserved. Developed
+            © {new Date().getFullYear()} EzyCite. All rights reserved. Developed
             by{" "}
             <a
               href="https://shovon.bd"

@@ -1,15 +1,15 @@
-import { ArrowSquareOut, BookmarkSimple } from "@phosphor-icons/react/dist/ssr";
+﻿import { ArrowSquareOut, BookmarkSimple } from "@phosphor-icons/react/dist/ssr";
 import type { Metadata } from "next";
 import Link from "next/link";
 
 export const metadata: Metadata = {
   title: "Papers That Changed the World",
   description:
-    "Eight landmark research papers that redefined science — from the DNA double helix to AlphaFold and the Transformer. Explore each through EzCite's citation network.",
+    "Eight landmark research papers that redefined science — from the DNA double helix to AlphaFold and the Transformer. Explore each through EzyCite's citation network.",
   openGraph: {
-    title: "Papers That Changed the World — EzCite",
+    title: "Papers That Changed the World — EzyCite",
     description:
-      "Attention Is All You Need, AlphaFold, CRISPR, DNA double helix — explore history's most influential research papers through EzCite.",
+      "Attention Is All You Need, AlphaFold, CRISPR, DNA double helix — explore history's most influential research papers through EzyCite.",
   },
 };
 
@@ -178,7 +178,7 @@ export default function PapersThatChangedTheWorldPage() {
           <p className="mt-5 text-[16px] text-muted-foreground leading-relaxed">
             Eight research papers that redefined what humanity knows — from the
             structure of DNA to the architecture of modern AI. Each one is
-            explorable through EzCite's citation network.
+            explorable through EzyCite's citation network.
           </p>
         </div>
 
@@ -250,7 +250,7 @@ export default function PapersThatChangedTheWorldPage() {
                     className="flex items-center gap-1.5 rounded-lg bg-primary px-3.5 py-1.5 text-[13px] font-semibold text-primary-foreground hover:bg-primary/90 transition"
                   >
                     <BookmarkSimple className="size-3.5" />
-                    Open in EzCite
+                    Open in EzyCite
                   </Link>
                   {paper.doi && (
                     <a
@@ -280,7 +280,7 @@ export default function PapersThatChangedTheWorldPage() {
             >
               OpenAlex
             </a>{" "}
-            and reflect data at time of publication. Click "Open in EzCite" on
+            and reflect data at time of publication. Click "Open in EzyCite" on
             any paper to explore its full citation network, find similar papers,
             and save references to your list.
           </p>

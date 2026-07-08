@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
@@ -10,7 +10,7 @@ export function WelcomeModal() {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const hasSeen = localStorage.getItem("ezcite:hasSeenWelcome");
+    const hasSeen = localStorage.getItem("EzyCite:hasSeenWelcome");
     if (!hasSeen) {
       const timer = setTimeout(() => {
         setOpen(true);
@@ -22,7 +22,7 @@ export function WelcomeModal() {
   function handleClose() {
     setOpen(false);
     if (typeof window !== "undefined") {
-      localStorage.setItem("ezcite:hasSeenWelcome", "true");
+      localStorage.setItem("EzyCite:hasSeenWelcome", "true");
     }
   }
 
@@ -42,7 +42,7 @@ export function WelcomeModal() {
 
           <div className="relative z-10 flex items-center gap-2 font-black text-2xl tracking-tighter text-primary-foreground drop-shadow-sm">
             <Sparkle weight="fill" className="text-primary-foreground/80" />
-            EzCite
+            EzyCite
           </div>
 
           <div className="relative z-10 mt-auto">
@@ -63,7 +63,7 @@ export function WelcomeModal() {
           <div className="flex justify-between items-center mb-8">
             <Image
               src="/logo.png"
-              alt="EzCite Logo"
+              alt="EzyCite Logo"
               width={120}
               height={32}
               className="h-8 w-auto md:hidden"
@@ -136,7 +136,7 @@ export function WelcomeModal() {
             onClick={handleClose}
             className="w-full rounded-xl bg-primary px-4 py-3.5 text-[15px] font-bold text-primary-foreground shadow-lg hover:shadow-xl hover:bg-primary/90 transition-all duration-200 hover:-translate-y-0.5 mt-auto"
           >
-            Explore EzCite
+            Explore EzyCite
           </button>
         </div>
       </div>

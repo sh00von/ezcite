@@ -1,4 +1,4 @@
-import {
+﻿import {
   getCitingWorks,
   getWork,
   getWorksBatchWithRefs,
@@ -71,7 +71,7 @@ export function getCachedNetwork(
 
   if (typeof window !== "undefined") {
     try {
-      const raw = localStorage.getItem(`ezcite:netcache:${sig}`);
+      const raw = localStorage.getItem(`ezycite:netcache:${sig}`);
       if (raw) {
         const parsed = JSON.parse(raw) as { at: number; net: Network };
         if (Date.now() - parsed.at < NETWORK_CACHE_TTL) {
@@ -102,7 +102,7 @@ export async function buildNetwork(
   // 3. localStorage hit (survives a reload within the tab)
   if (typeof window !== "undefined") {
     try {
-      const raw = localStorage.getItem(`ezcite:netcache:${sig}`);
+      const raw = localStorage.getItem(`ezycite:netcache:${sig}`);
       if (raw) {
         const parsed = JSON.parse(raw) as { at: number; net: Network };
         if (Date.now() - parsed.at < NETWORK_CACHE_TTL) {
@@ -122,7 +122,7 @@ export async function buildNetwork(
       netMemCache.set(sig, entry);
       if (typeof window !== "undefined") {
         try {
-          localStorage.setItem(`ezcite:netcache:${sig}`, JSON.stringify(entry));
+          localStorage.setItem(`ezycite:netcache:${sig}`, JSON.stringify(entry));
         } catch {
           /* quota exceeded — memory cache still applies */
         }

@@ -1,8 +1,8 @@
-"use client";
+﻿"use client";
 
 import type { Collection, LibraryStore, SavedPaper, Work } from "./types";
 
-const KEY = "ezcite_library";
+const KEY = "ezycite_library";
 
 function load(): LibraryStore {
   if (typeof window === "undefined") return { collections: [] };

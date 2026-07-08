@@ -1,4 +1,4 @@
-import {
+﻿import {
   BookmarkSimple,
   Graph,
   MagnifyingGlass,
@@ -12,9 +12,9 @@ import Link from "next/link";
 export const metadata: Metadata = {
   title: "About",
   description:
-    "Learn what EzCite is, how it works, and why it's the fastest way to conduct a literature review using citation network analysis.",
+    "Learn what EzyCite is, how it works, and why it's the fastest way to conduct a literature review using citation network analysis.",
   openGraph: {
-    title: "About EzCite",
+    title: "About EzyCite",
     description:
       "Free academic research tool — search 250M+ papers, build citation networks, and export references instantly.",
   },
@@ -26,7 +26,7 @@ const SECTIONS = [
     title: "Search 250M+ papers",
     body: (
       <>
-        EzCite is powered by{" "}
+        EzyCite is powered by{" "}
         <a
           href="https://openalex.org"
           target="_blank"
@@ -44,22 +44,22 @@ const SECTIONS = [
   {
     icon: Graph,
     title: "Citation network graph",
-    body: "Save papers to your list and EzCite automatically builds an interactive citation graph — a visual map showing how your papers reference each other. Node size reflects influence score calculated using PageRank. The bigger the node, the more central that paper is to your research area.",
+    body: "Save papers to your list and EzyCite automatically builds an interactive citation graph — a visual map showing how your papers reference each other. Node size reflects influence score calculated using PageRank. The bigger the node, the more central that paper is to your research area.",
   },
   {
     icon: Sparkle,
     title: "Semantic search",
-    body: "Don't know the exact title? Switch to semantic mode and describe the concept in plain English. EzCite expands your query using AI to find papers by meaning — not just keyword matching. Great for exploring unfamiliar fields.",
+    body: "Don't know the exact title? Switch to semantic mode and describe the concept in plain English. EzyCite expands your query using AI to find papers by meaning — not just keyword matching. Great for exploring unfamiliar fields.",
   },
   {
     icon: UploadSimple,
     title: "Export & import references",
-    body: "Export your saved papers in APA, MLA, Chicago, BibTeX, or RIS format — ready to paste into Word, LaTeX, Zotero, or Mendeley. Already have a .bib file? Import it directly and EzCite will look up each paper and add it to your list.",
+    body: "Export your saved papers in APA, MLA, Chicago, BibTeX, or RIS format — ready to paste into Word, LaTeX, Zotero, or Mendeley. Already have a .bib file? Import it directly and EzyCite will look up each paper and add it to your list.",
   },
   {
     icon: UserCircle,
     title: "No account needed",
-    body: "Your saved paper list lives in your browser's local storage. Nothing is sent to a server. No login, no tracking, no paywall. Just open EzCite and start researching.",
+    body: "Your saved paper list lives in your browser's local storage. Nothing is sent to a server. No login, no tracking, no paywall. Just open EzyCite and start researching.",
   },
 ];
 
@@ -73,10 +73,10 @@ export default function AboutPage() {
             About
           </p>
           <h1 className="text-[2.25rem] sm:text-[2.75rem] font-extrabold tracking-tight text-foreground leading-[1.1]">
-            What is EzCite?
+            What is EzyCite?
           </h1>
           <p className="mt-5 text-[16px] text-muted-foreground leading-relaxed max-w-2xl">
-            EzCite is a free, personal research tool that helps you find, map,
+            EzyCite is a free, personal research tool that helps you find, map,
             and cite academic papers — faster than any traditional literature
             search.
           </p>
@@ -132,7 +132,7 @@ export default function AboutPage() {
             >
               CC0 license
             </a>
-            . EzCite does not own or host any paper content — we provide search
+            . EzyCite does not own or host any paper content — we provide search
             and discovery tools over this open dataset.
           </p>
         </section>
@@ -149,7 +149,7 @@ export default function AboutPage() {
             href="/help"
             className="rounded-full border border-border bg-background px-6 py-3 text-[14px] font-medium text-foreground transition-colors hover:bg-muted text-center"
           >
-            How to use EzCite →
+            How to use EzyCite →
           </Link>
         </div>
       </div>

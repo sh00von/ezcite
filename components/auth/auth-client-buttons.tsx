@@ -24,20 +24,25 @@ export function UserMenu({ name }: { name: string }) {
   const initial = name.trim()[0]?.toUpperCase() ?? "?";
 
   useEffect(() => {
-    function handleClick(e: MouseEvent) {
+    function handleClick(e: MouseEvent | TouchEvent) {
       if (ref.current && !ref.current.contains(e.target as Node)) {
         setOpen(false);
       }
     }
     document.addEventListener("mousedown", handleClick);
-    return () => document.removeEventListener("mousedown", handleClick);
+    document.addEventListener("touchstart", handleClick);
+    return () => {
+      document.removeEventListener("mousedown", handleClick);
+      document.removeEventListener("touchstart", handleClick);
+    };
   }, []);
 
   return (
     <div ref={ref} className="relative">
       <button
+        type="button"
         onClick={() => setOpen((v) => !v)}
-        className="size-8 rounded-full bg-primary flex items-center justify-center text-primary-foreground text-[13px] font-semibold ring-2 ring-transparent hover:ring-primary/40 transition-all"
+        className="size-9 rounded-full bg-primary flex items-center justify-center text-primary-foreground text-[13px] font-semibold ring-2 ring-transparent hover:ring-primary/40 transition-all touch-manipulation"
         aria-label="Account menu"
       >
         {initial}

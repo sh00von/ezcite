@@ -67,7 +67,7 @@ export function ExportDialog({
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `ezcite-${format}-${new Date().toISOString().slice(0, 10)}.${EXT[format]}`;
+    a.download = `ezycite-${format}-${new Date().toISOString().slice(0, 10)}.${EXT[format]}`;
     a.click();
     URL.revokeObjectURL(url);
     toast(`Downloaded ${format.toUpperCase()}`, "success");

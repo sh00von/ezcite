@@ -16,6 +16,8 @@ import {
   Upload,
   X,
 } from "@phosphor-icons/react";
+
+type MobileTab = "papers" | "insights" | "network" | "similar";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useState } from "react";
@@ -304,6 +306,7 @@ function ListInner() {
   const [loadingUrlPapers, setLoadingUrlPapers] = useState(false);
   const [showImport, setShowImport] = useState(false);
   const [showAllPapers, setShowAllPapers] = useState(false);
+  const [mobileTab, setMobileTab] = useState<MobileTab>("papers");
 
   // Filter input states
   const [keywordInput, _setKeywordInput] = useState("");
@@ -764,7 +767,35 @@ function ListInner() {
           </div>
         ) : (
           <div className="flex flex-col gap-6">
+            {/* ── Mobile tab switcher ── */}
+            <div className="flex sm:hidden w-full border-b border-border sticky top-16 z-10 bg-background -mx-6 px-6">
+              {(
+                [
+                  { id: "papers", label: "Papers", icon: BookmarkSimple },
+                  { id: "insights", label: "Insights", icon: ChartBar },
+                  { id: "network", label: "Network", icon: TreeStructure },
+                  { id: "similar", label: "Similar", icon: Lightning },
+                ] as { id: MobileTab; label: string; icon: React.ComponentType<{ className?: string; weight?: string }> }[]
+              ).map(({ id, label, icon: Icon }) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setMobileTab(id)}
+                  className={cn(
+                    "flex flex-1 flex-col items-center gap-0.5 py-2.5 text-[10px] font-bold uppercase tracking-wider border-b-2 -mb-px transition-colors",
+                    mobileTab === id
+                      ? "border-primary text-primary"
+                      : "border-transparent text-muted-foreground"
+                  )}
+                >
+                  <Icon className="size-4" />
+                  {label}
+                </button>
+              ))}
+            </div>
+
             {/* ── Saved Papers Table ── */}
+            <div className={cn(mobileTab !== "papers" && "hidden sm:block")}>
             <Section
               title="Saved Papers"
               icon={BookmarkSimple}
@@ -941,20 +972,27 @@ function ListInner() {
               </div>
             </Section>
 
-            <Section 
-              title="Collection Insights" 
-              icon={ChartBar} 
+            </div>
+
+            <div className={cn(mobileTab !== "insights" && "hidden sm:block")}>
+            <Section
+              title="Collection Insights"
+              icon={ChartBar}
               subtitle="Topic saturation and publication timeline for your saved papers."
             >
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 divide-y md:divide-y-0 md:divide-x divide-border/40">
-                <ConceptMap papers={activePapers} />
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 divide-y md:divide-y-0 md:divide-x divide-border/40">
+                <div className="min-h-[200px]">
+                  <ConceptMap papers={activePapers} />
+                </div>
                 <div className="md:pl-4 pt-4 md:pt-0">
                   <PublicationTimeline papers={activePapers} />
                 </div>
               </div>
             </Section>
+            </div>
 
             {/* ── Citation Network ── */}
+            <div className={cn(mobileTab !== "network" && "hidden sm:block")}>
             <Section
               title="Citation Network"
               icon={TreeStructure}
@@ -991,7 +1029,7 @@ function ListInner() {
                 </div>
               }
             >
-              <div className="h-[520px] relative bg-muted/10">
+              <div className="h-[400px] sm:h-[520px] relative bg-muted/10">
                 {loadingNet ? (
                   <div className="flex flex-col items-center justify-center h-full gap-2 text-sm text-muted-foreground">
                     <SpinnerGap className="size-5 animate-spin text-primary" />
@@ -1008,9 +1046,26 @@ function ListInner() {
                   </div>
                 )}
               </div>
+              {/* Legend — bottom on mobile, hidden on desktop (shown in Similar Papers section) */}
+              <div className="flex sm:hidden items-center gap-3 flex-wrap mt-3 px-1">
+                {[
+                  { label: "2020+", color: "#f43f5e" },
+                  { label: "2015–19", color: "#f97316" },
+                  { label: "2010–14", color: "#eab308" },
+                  { label: "2000–09", color: "#22c55e" },
+                  { label: "Pre-2000", color: "#8b5cf6" },
+                ].map(({ label, color }) => (
+                  <span key={label} className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                    <span className="size-2 rounded-full" style={{ background: color }} />
+                    {label}
+                  </span>
+                ))}
+              </div>
             </Section>
+            </div>
 
             {/* ── Similar Papers ── */}
+            <div className={cn(mobileTab !== "similar" && "hidden sm:block")}>
             <Section
               title="Similar Papers"
               icon={Lightning}
@@ -1095,6 +1150,7 @@ function ListInner() {
                 </div>
               )}
             </Section>
+            </div>
           </div>
         )}
       </div>

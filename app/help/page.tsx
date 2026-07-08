@@ -1,12 +1,12 @@
-import type { Metadata } from "next";
+﻿import type { Metadata } from "next";
 import Link from "next/link";
 
 export const metadata: Metadata = {
   title: "Help",
   description:
-    "Step-by-step guide to using EzCite — from searching papers to building citation networks and exporting references.",
+    "Step-by-step guide to using EzyCite — from searching papers to building citation networks and exporting references.",
   openGraph: {
-    title: "How to use EzCite",
+    title: "How to use EzyCite",
     description:
       "Step-by-step guide: search papers, save them, explore citation networks, and export references in any format.",
   },
@@ -34,13 +34,13 @@ const STEPS = [
   {
     number: "04",
     title: "Explore the citation network graph",
-    body: "Go to My List. EzCite automatically builds a force-directed graph from your saved papers. Each node is a paper — lines between nodes are citation links. Node size = influence (PageRank score).",
+    body: "Go to My List. EzyCite automatically builds a force-directed graph from your saved papers. Each node is a paper — lines between nodes are citation links. Node size = influence (PageRank score).",
     tip: "Tip: Scroll to zoom, drag to pan, click any node to open that paper. Use Fit to reset the view.",
   },
   {
     number: "05",
     title: "Discover similar papers",
-    body: "Below the graph, EzCite lists suggested papers discovered through bibliographic coupling — papers that share many of the same references as your saved ones. Add them to your list with one click.",
+    body: "Below the graph, EzyCite lists suggested papers discovered through bibliographic coupling — papers that share many of the same references as your saved ones. Add them to your list with one click.",
     tip: "Tip: Adding suggested papers and rebuilding the graph iteratively is the best way to find every important paper in a field.",
   },
   {
@@ -54,7 +54,7 @@ const STEPS = [
 const FAQS = [
   {
     q: "Can I import papers I already have in Zotero or Mendeley?",
-    a: 'Export your library from Zotero or Mendeley as a .bib file, then click "or import BibTeX" on the home page or the Import BibTeX button on My List. EzCite will look up each paper by DOI and add it automatically.',
+    a: 'Export your library from Zotero or Mendeley as a .bib file, then click "or import BibTeX" on the home page or the Import BibTeX button on My List. EzyCite will look up each paper by DOI and add it automatically.',
   },
   {
     q: "Why is a paper missing from the graph?",
@@ -66,7 +66,7 @@ const FAQS = [
   },
   {
     q: "How do I search by DOI?",
-    a: "Paste the DOI directly into the search bar in any of these formats: bare DOI (10.xxxx/xxxxx), full URL (https://doi.org/10.xxxx/xxxxx), or with a prefix (doi:10.xxxx/xxxxx). EzCite detects it automatically and skips to the exact paper.",
+    a: "Paste the DOI directly into the search bar in any of these formats: bare DOI (10.xxxx/xxxxx), full URL (https://doi.org/10.xxxx/xxxxx), or with a prefix (doi:10.xxxx/xxxxx). EzyCite detects it automatically and skips to the exact paper.",
   },
   {
     q: "What does semantic search do differently?",
@@ -84,7 +84,7 @@ export default function HelpPage() {
             Help
           </p>
           <h1 className="text-[2.25rem] sm:text-[2.75rem] font-extrabold tracking-tight text-foreground leading-[1.1]">
-            How to use EzCite
+            How to use EzyCite
           </h1>
           <p className="mt-5 text-[16px] text-muted-foreground leading-relaxed">
             From your first search to a fully mapped literature review — here's
@@ -159,7 +159,7 @@ export default function HelpPage() {
             href="/about"
             className="rounded-full border border-border bg-background px-6 py-3 text-[14px] font-medium text-foreground transition-colors hover:bg-muted text-center"
           >
-            About EzCite →
+            About EzyCite →
           </Link>
         </div>
       </div>

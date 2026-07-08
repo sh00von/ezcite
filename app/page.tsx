@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import {
   ArrowUp,
@@ -27,15 +27,15 @@ const CURRENT_YEAR = new Date().getFullYear();
 const FAQS = [
   {
     q: "What exactly is a citation network and why does it matter?",
-    a: "A citation network is a visual map of how papers reference each other. When researchers cite a paper, they're vouching for its importance. EzCite traces those connections — so instead of guessing which papers matter, you see it clearly: the bigger the node, the more influential the paper in your personal research space.",
+    a: "A citation network is a visual map of how papers reference each other. When researchers cite a paper, they're vouching for its importance. EzyCite traces those connections — so instead of guessing which papers matter, you see it clearly: the bigger the node, the more influential the paper in your personal research space.",
   },
   {
-    q: "How is EzCite different from Google Scholar?",
-    a: "Google Scholar ranks by keywords and overall citation count globally. EzCite builds a network from your saved papers specifically, then uses PageRank to surface papers that are most influential within that network — not the most cited in the world, but the most relevant to your exact research direction.",
+    q: "How is EzyCite different from Google Scholar?",
+    a: "Google Scholar ranks by keywords and overall citation count globally. EzyCite builds a network from your saved papers specifically, then uses PageRank to surface papers that are most influential within that network — not the most cited in the world, but the most relevant to your exact research direction.",
   },
   {
     q: "Do I need to know which paper to start with?",
-    a: "No. You can start with a keyword or topic in natural language — EzCite's semantic search finds papers by meaning, not just matching words. Save a few you find interesting, then let the citation graph show you what else is connected.",
+    a: "No. You can start with a keyword or topic in natural language — EzyCite's semantic search finds papers by meaning, not just matching words. Save a few you find interesting, then let the citation graph show you what else is connected.",
   },
   {
     q: "What export formats are supported?",
@@ -43,11 +43,11 @@ const FAQS = [
   },
   {
     q: "What does the AI Summary feature do?",
-    a: "When you open any paper in EzCite, you'll see a floating 'AI Summary' button. Click it to get a structured breakdown of the paper: what's new (Contribution), how they did it (Method), what they found (Result), and what's missing (Limitation). It's generated once and cached — so the same paper is instant for everyone after the first time. Requires a free account, limited to 10 summaries per day.",
+    a: "When you open any paper in EzyCite, you'll see a floating 'AI Summary' button. Click it to get a structured breakdown of the paper: what's new (Contribution), how they did it (Method), what they found (Result), and what's missing (Limitation). It's generated once and cached — so the same paper is instant for everyone after the first time. Requires a free account, limited to 10 summaries per day.",
   },
   {
-    q: "Is EzCite free to use?",
-    a: "Yes, completely free. EzCite is powered by OpenAlex, the world's largest open scholarly database with 250M+ works. No paywalls, no sign-up required to search.",
+    q: "Is EzyCite free to use?",
+    a: "Yes, completely free. EzyCite is powered by OpenAlex, the world's largest open scholarly database with 250M+ works. No paywalls, no sign-up required to search.",
   },
   {
     q: "Where is my saved paper list stored?",
@@ -99,7 +99,7 @@ export default function HomePage() {
     setMounted(true);
     inputRef.current?.focus();
     try {
-      const stored = localStorage.getItem("ezcite_search_history");
+      const stored = localStorage.getItem("ezycite_search_history");
       if (stored) setSearchHistory(JSON.parse(stored));
     } catch {}
   }, []);
@@ -108,7 +108,7 @@ export default function HomePage() {
     const updated = [q, ...searchHistory.filter((h) => h !== q)].slice(0, 5);
     setSearchHistory(updated);
     try {
-      localStorage.setItem("ezcite_search_history", JSON.stringify(updated));
+      localStorage.setItem("ezycite_search_history", JSON.stringify(updated));
     } catch {}
   }
 
@@ -116,7 +116,7 @@ export default function HomePage() {
     const updated = searchHistory.filter((h) => h !== q);
     setSearchHistory(updated);
     try {
-      localStorage.setItem("ezcite_search_history", JSON.stringify(updated));
+      localStorage.setItem("ezycite_search_history", JSON.stringify(updated));
     } catch {}
   }
 
@@ -414,7 +414,7 @@ export default function HomePage() {
       <section className="border-t border-border">
         <div className="mx-auto max-w-6xl px-6 py-16 sm:py-24">
           <h2 className="text-center text-2xl sm:text-[1.75rem] font-extrabold tracking-tight text-foreground">
-            How EzCite works
+            How EzyCite works
           </h2>
           <p className="mt-3 text-center text-sm text-muted-foreground max-w-lg mx-auto">
             Three steps from a topic idea to a fully mapped literature review.
@@ -428,7 +428,7 @@ export default function HomePage() {
               {
                 step: "1",
                 title: "Search by topic or keyword",
-                desc: "Type a topic in plain English — or paste an exact title. EzCite searches 250M+ papers using either keyword matching or AI search. Filter by date, paper type, or open access.",
+                desc: "Type a topic in plain English — or paste an exact title. EzyCite searches 250M+ papers using either keyword matching or AI search. Filter by date, paper type, or open access.",
               },
               {
                 step: "2",
@@ -438,7 +438,7 @@ export default function HomePage() {
               {
                 step: "3",
                 title: "Explore the citation network",
-                desc: "Go to your List page. EzCite builds an interactive graph of how your saved papers reference each other. Larger nodes = more influential papers. Click any node to read it. Export your citations when ready.",
+                desc: "Go to your List page. EzyCite builds an interactive graph of how your saved papers reference each other. Larger nodes = more influential papers. Click any node to read it. Export your citations when ready.",
               },
             ].map(({ step, title, desc }) => (
               <div key={step} className="relative flex flex-col gap-3">

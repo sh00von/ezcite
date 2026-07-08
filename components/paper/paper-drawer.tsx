@@ -25,6 +25,7 @@ import { Suspense, useEffect, useState } from "react";
 import { useList } from "@/components/list/list-context";
 import { ExportModal } from "@/components/paper/export-modal";
 import { useToast } from "@/components/ui/toast";
+import { signIn, useSession } from "@/lib/auth-client";
 import {
   getCitingWorks,
   getWork,
@@ -39,6 +40,7 @@ function PaperDrawerContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
+  const { data: session } = useSession();
   const id = searchParams.get("v");
 
   const toast = useToast();
@@ -773,6 +775,25 @@ function PaperDrawerContent() {
                     </div>
                   ))}
                 </div>
+              ) : !session ? (
+                <div className="flex flex-col items-center justify-center py-10 gap-4 text-center">
+                  <div className="flex size-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+                    <Sparkle className="size-6" weight="fill" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold text-foreground mb-1">Sign in to use AI Summary</p>
+                    <p className="text-[13px] text-muted-foreground max-w-[240px]">
+                      Get a structured breakdown of contribution, method, result, and limitations. Free — 10 summaries/day.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => signIn.social({ provider: "google", callbackURL: pathname })}
+                    className="flex items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground hover:bg-primary/90 transition-colors"
+                  >
+                    Sign in with Google
+                  </button>
+                </div>
               ) : (
                 <div className="flex flex-col items-center justify-center py-8 gap-4 text-center">
                   <p className="text-[13px] text-muted-foreground max-w-[260px]">
@@ -786,7 +807,7 @@ function PaperDrawerContent() {
                     <Sparkle className="size-4" />
                     Generate Summary
                   </button>
-                  <p className="text-[11px] text-muted-foreground">Sign in required · 10 summaries/day</p>
+                  <p className="text-[11px] text-muted-foreground">10 summaries/day</p>
                 </div>
               )}
             </div>

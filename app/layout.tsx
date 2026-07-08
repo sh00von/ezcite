@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+﻿import type { Metadata } from "next";
 import { Inter, Nunito } from "next/font/google";
 import { Suspense } from "react";
 import "./globals.css";
@@ -20,13 +20,13 @@ import { cn } from "@/lib/utils";
 const nunito = Nunito({ subsets: ["latin"], variable: "--font-sans" });
 const inter = Inter({ subsets: ["latin"], variable: "--font-heading" });
 
-const SITE_URL = "https://ezcite.app";
+const SITE_URL = "https://EzyCite.app";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "EzCite — Academic Literature Search & Citation Network",
-    template: "%s | EzCite",
+    default: "EzyCite — Academic Literature Search & Citation Network",
+    template: "%s | EzyCite",
   },
   description:
     "Search 250M+ scholarly papers, build citation networks, and export references in APA, BibTeX, RIS and more. Free academic research tool powered by OpenAlex.",
@@ -43,14 +43,14 @@ export const metadata: Metadata = {
     "citation graph",
     "paper discovery",
   ],
-  authors: [{ name: "EzCite" }],
-  creator: "EzCite",
+  authors: [{ name: "EzyCite" }],
+  creator: "EzyCite",
   openGraph: {
     type: "website",
     locale: "en_US",
     url: SITE_URL,
-    siteName: "EzCite",
-    title: "EzCite — Academic Literature Search & Citation Network",
+    siteName: "EzyCite",
+    title: "EzyCite — Academic Literature Search & Citation Network",
     description:
       "Search 250M+ scholarly papers, build citation networks, and export references in APA, BibTeX, RIS and more.",
     images: [
@@ -58,13 +58,13 @@ export const metadata: Metadata = {
         url: "/banner.png",
         width: 1200,
         height: 630,
-        alt: "EzCite — Academic Literature Search",
+        alt: "EzyCite — Academic Literature Search",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "EzCite — Academic Literature Search & Citation Network",
+    title: "EzyCite — Academic Literature Search & Citation Network",
     description:
       "Search 250M+ scholarly papers, build citation networks, and export references in APA, BibTeX, RIS and more.",
     images: ["/banner.png"],

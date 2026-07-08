@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { House, ListBullets, MagnifyingGlass } from "@phosphor-icons/react";
 import Image from "next/image";
@@ -37,7 +37,7 @@ export function Nav({ authButton }: { authButton?: React.ReactNode }) {
           <Link href="/" className="flex items-center shrink-0 group">
             <Image
               src="/logo.png"
-              alt="EzCite"
+              alt="EzyCite"
               width={120}
               height={34}
               priority

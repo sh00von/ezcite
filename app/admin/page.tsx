@@ -1,4 +1,4 @@
-import { desc, sql } from "drizzle-orm";
+﻿import { desc, sql } from "drizzle-orm";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -8,7 +8,7 @@ import { aiSummaries, aiSummaryUsage, collections, events, savedPapers, sharedLi
 import { verifyToken } from "@/lib/auth";
 
 export const metadata: Metadata = {
-  title: "Admin Analytics Dashboard - EzCite",
+  title: "Admin Analytics Dashboard - EzyCite",
 };
 
 export const revalidate = 0; // Fresh analytics only

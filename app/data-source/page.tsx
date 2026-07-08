@@ -1,4 +1,4 @@
-import {
+﻿import {
   ArrowSquareOut,
   Database,
   FileText,
@@ -12,9 +12,9 @@ import Link from "next/link";
 export const metadata: Metadata = {
   title: "Data Source",
   description:
-    "EzCite is powered by OpenAlex — the world's largest open scholarly database with 250M+ works under a CC0 license.",
+    "EzyCite is powered by OpenAlex — the world's largest open scholarly database with 250M+ works under a CC0 license.",
   openGraph: {
-    title: "EzCite Data Source — OpenAlex",
+    title: "EzyCite Data Source — OpenAlex",
     description:
       "All paper metadata comes from OpenAlex, a free and open index of global research under the CC0 public domain license.",
   },
@@ -71,10 +71,10 @@ export default function DataSourcePage() {
             Data Source
           </p>
           <h1 className="text-[2.25rem] sm:text-[2.75rem] font-extrabold tracking-tight text-foreground leading-[1.1]">
-            Where does EzCite's data come from?
+            Where does EzyCite's data come from?
           </h1>
           <p className="mt-5 text-[16px] text-muted-foreground leading-relaxed">
-            EzCite does not collect or host scholarly content. All paper
+            EzyCite does not collect or host scholarly content. All paper
             metadata — titles, authors, abstracts, citations, and DOIs — is
             sourced from OpenAlex, a free and open index of global research.
           </p>
@@ -178,10 +178,10 @@ export default function DataSourcePage() {
           </div>
         </section>
 
-        {/* What EzCite does NOT store */}
+        {/* What EzyCite does NOT store */}
         <section className="mb-14">
           <h2 className="text-[17px] font-bold text-foreground mb-4">
-            What EzCite does not store
+            What EzyCite does not store
           </h2>
           <ul className="space-y-2 text-[15px] text-muted-foreground">
             {[
@@ -222,7 +222,7 @@ export default function DataSourcePage() {
             >
               CC0 1.0
             </a>
-            . EzCite is not affiliated with OpenAlex or OurResearch.
+            . EzyCite is not affiliated with OpenAlex or OurResearch.
           </p>
         </section>
 
@@ -238,7 +238,7 @@ export default function DataSourcePage() {
             href="/about"
             className="rounded-full border border-border bg-background px-6 py-3 text-[14px] font-medium text-foreground transition-colors hover:bg-muted text-center"
           >
-            About EzCite →
+            About EzyCite →
           </Link>
         </div>
       </div>

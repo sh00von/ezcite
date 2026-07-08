@@ -1,10 +1,10 @@
-"use client";
+﻿"use client";
 
 import { useSession } from "@/lib/auth-client";
 import { exportLibrary } from "@/lib/storage";
 import { useEffect, useState } from "react";
 
-const MIGRATION_KEY = "ezcite_migrated";
+const MIGRATION_KEY = "ezycite_migrated";
 
 export function MigrationBanner() {
   const { data: session } = useSession();
@@ -17,7 +17,7 @@ export function MigrationBanner() {
     if (localStorage.getItem(MIGRATION_KEY)) return;
 
     // Check if there's any local data worth migrating
-    const raw = localStorage.getItem("ezcite_library");
+    const raw = localStorage.getItem("ezycite_library");
     if (!raw) return;
     try {
       const store = JSON.parse(raw);
