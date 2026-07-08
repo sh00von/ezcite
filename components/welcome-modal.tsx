@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import { Dialog } from "@/components/ui/dialog";
-import { MagnifyingGlass, Graph, Upload, Sparkle } from "@phosphor-icons/react";
+import { MagnifyingGlass, Graph, Upload, Sparkle, Cloud } from "@phosphor-icons/react";
 
 export function WelcomeModal() {
   const [open, setOpen] = useState(false);
@@ -112,6 +112,20 @@ export function WelcomeModal() {
                 </p>
                 <p className="text-[13.5px] text-muted-foreground leading-snug">
                   BibTeX, APA, MLA, and more.
+                </p>
+              </div>
+            </div>
+
+            <div className="group flex items-start gap-4 transition-all">
+              <div className="mt-1 flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary group-hover:scale-110 group-hover:bg-primary group-hover:text-primary-foreground transition-all duration-300">
+                <Cloud className="size-4" weight="bold" />
+              </div>
+              <div>
+                <p className="text-[15px] font-bold text-foreground mb-0.5">
+                  Cloud Library
+                </p>
+                <p className="text-[13.5px] text-muted-foreground leading-snug">
+                  Sign in to sync your library across devices.
                 </p>
               </div>
             </div>

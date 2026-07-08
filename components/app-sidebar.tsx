@@ -2,10 +2,12 @@
 
 import {
   Browser,
+  BookmarkSimple,
   ChartLineUp,
   ChartPieSlice,
   CursorClick,
   MagnifyingGlass,
+  Users,
 } from "@phosphor-icons/react";
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
@@ -59,6 +61,18 @@ const data = {
           tab: "search",
         },
       ],
+    },
+    {
+      title: "Users",
+      icon: Users,
+      url: "/admin?tab=users",
+      tab: "users",
+    },
+    {
+      title: "Library",
+      icon: BookmarkSimple,
+      url: "/admin?tab=library",
+      tab: "library",
     },
   ],
 };

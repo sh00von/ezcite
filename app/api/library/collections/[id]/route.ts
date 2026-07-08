@@ -62,7 +62,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   const papers = await db
     .select()
     .from(savedPapers)
-    .where(eq(savedPapers.collectionId, id));
+    .where(and(eq(savedPapers.collectionId, id), eq(savedPapers.userId, user.id)));
 
   return NextResponse.json({ ...col, papers });
 }

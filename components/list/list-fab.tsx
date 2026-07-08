@@ -10,7 +10,7 @@ export function ListFab() {
   const pathname = usePathname();
 
   // Hide when empty or already on the list page
-  if (count === 0 || pathname === "/list") return null;
+  if (count === 0 || pathname === "/list" || pathname.startsWith("/admin")) return null;
 
   return (
     <Link

@@ -291,6 +291,7 @@ function ListInner() {
   const toast = useToast();
   const { refresh, toggle, activeCollection, collections, setActiveCollectionId, createFolder, updateNotes, updateTags, removePaper } = useList();
   const [papers, setPapers] = useState<SavedPaper[]>([]);
+  const [listSearch, setListSearch] = useState("");
   const [mounted, setMounted] = useState(false);
   const [selectedPaper, setSelectedPaper] = useState<SavedPaper | null>(null);
   const [noteText, setNoteText] = useState("");
@@ -383,6 +384,14 @@ function ListInner() {
   }, [params, toast]);
 
   const activePapers = urlPapers.length > 0 ? urlPapers : papers;
+  const filteredPapers = listSearch.trim()
+    ? activePapers.filter(p => {
+        const q = listSearch.toLowerCase();
+        const title = (p.work.title || p.work.display_name || "").toLowerCase();
+        const authors = p.work.authorships?.map(a => a.author.display_name).join(" ").toLowerCase() ?? "";
+        return title.includes(q) || authors.includes(q);
+      })
+    : activePapers;
   const isUrlShared = urlPapers.length > 0;
 
   // Build citation graph automatically (debounced by 1.5s to avoid duplicate API calls when adding multiple papers)
@@ -759,18 +768,32 @@ function ListInner() {
             <Section
               title="Saved Papers"
               icon={BookmarkSimple}
-              badge={activePapers.length}
+              badge={filteredPapers.length}
               subtitle="The papers you saved — the graph is built from these."
               action={<div className="flex items-center gap-2"><ShareCollectionButton /><FolderSelector /></div>}
             >
+              {activePapers.length > 3 && (
+                <div className="relative mb-3">
+                  <MagnifyingGlass className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
+                  <input
+                    value={listSearch}
+                    onChange={e => setListSearch(e.target.value)}
+                    placeholder="Search saved papers…"
+                    className="w-full rounded-lg border border-border bg-card py-1.5 pl-8 pr-3 text-sm outline-none focus:border-ring focus:ring-1 focus:ring-ring transition"
+                  />
+                </div>
+              )}
               <div className="relative">
-                <div 
+                <div
                   className={cn(
                     "divide-y divide-border/0 relative overflow-hidden transition-all duration-500",
-                    !showAllPapers && activePapers.length > 3 ? "max-h-[260px]" : "max-h-[10000px]"
+                    !showAllPapers && filteredPapers.length > 3 ? "max-h-[260px]" : "max-h-[10000px]"
                   )}
                 >
-                  {activePapers.map((sp) => {
+                  {filteredPapers.length === 0 && listSearch ? (
+                    <p className="py-6 text-center text-sm text-muted-foreground">No papers match "{listSearch}"</p>
+                  ) : null}
+                  {filteredPapers.map((sp) => {
                     const w = sp.work;
                     const shortId = openAlexIdToShort(w.id);
                     const authors =

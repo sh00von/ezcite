@@ -7,6 +7,7 @@ import {
   CaretUp,
   Check,
   ClockCounterClockwise,
+  Cloud,
   Graph,
   LockOpen,
   MagnifyingGlass,
@@ -46,7 +47,7 @@ const FAQS = [
   },
   {
     q: "Where is my saved paper list stored?",
-    a: "Your list is saved in your browser's local storage — no account needed. It stays between sessions automatically. Use the Export button to back it up as a file anytime.",
+    a: "Your list is saved in your browser automatically — no account needed to get started. Sign in with Google to sync your library to the cloud, access it from any device, and share collections with others via a link.",
   },
 ];
 
@@ -464,7 +465,7 @@ export default function HomePage() {
             Everything you need for a literature review
           </h2>
 
-          <div className="mt-12 sm:mt-16 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="mt-12 sm:mt-16 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6">
             {[
               {
                 icon: <Graph className="size-9 text-foreground/50" />,
@@ -479,12 +480,17 @@ export default function HomePage() {
               {
                 icon: <BookmarkSimple className="size-9 text-foreground/50" />,
                 title: "Save & Organize",
-                desc: "Bookmark papers with one click. Add personal notes and tags. Your list is always there when you return — stored locally in your browser, no login required.",
+                desc: "Bookmark papers with one click. Add notes, tags, and organize into collections. Sign in with Google to sync your library across devices and share collections with a link.",
               },
               {
                 icon: <Upload className="size-9 text-foreground/50" />,
                 title: "Export References",
                 desc: "Export your saved papers in APA, MLA, Chicago, BibTeX, or RIS format. Copy to clipboard or download as a file — ready to paste into Word, LaTeX, Zotero, or Mendeley.",
+              },
+              {
+                icon: <Cloud className="size-9 text-foreground/50" />,
+                title: "Cloud Sync & Sharing",
+                desc: "Sign in with Google to back up your library to the cloud. Access your collections from any device. Share a collection with anyone via a private link — they can view and clone it.",
               },
             ].map(({ icon, title, desc }) => (
               <div key={title} className="flex flex-col gap-3 px-1">

@@ -16,10 +16,11 @@ import {
   removePaperFromCollection,
   updatePaperNotes,
   updatePaperTags,
+  importLibrary,
 } from "@/lib/storage";
 import { cloud } from "@/lib/cloud-library";
 import { useSession } from "@/lib/auth-client";
-import type { Collection, Work } from "@/lib/types";
+import type { Collection, SavedPaper, Work } from "@/lib/types";
 
 interface ListCtx {
   collections: Collection[];
@@ -28,8 +29,8 @@ interface ListCtx {
   count: number;
   ids: Set<string>;
   setActiveCollectionId: (id: string) => void;
-  createFolder: (name: string) => void;
-  updateFolder: (id: string, name: string) => void;
+  createFolder: (name: string, color?: string) => void;
+  updateFolder: (id: string, name: string, color?: string) => void;
   deleteFolder: (id: string) => void;
   updateNotes: (paperId: string, notes: string) => void;
   updateTags: (paperId: string, tags: string[]) => void;
@@ -50,6 +51,7 @@ const Ctx = createContext<ListCtx>({
   setActiveCollectionId: () => {},
   createFolder: () => {},
   updateFolder: () => {},
+
   deleteFolder: () => {},
   updateNotes: () => {},
   updateTags: () => {},
@@ -85,19 +87,57 @@ export function ListProvider({ children }: { children: React.ReactNode }) {
     refresh();
   }, [refresh]);
 
+  // Hydrate from cloud when logged in and localStorage is empty (new device)
+  useEffect(() => {
+    if (!session) return;
+    const local = getCollections();
+    const hasLocalData = local.some(c => c.papers.length > 0);
+    if (hasLocalData) return;
+
+    fetch("/api/library/collections")
+      .then(r => r.ok ? r.json() : [])
+      .then(async (cols: Collection[]) => {
+        if (!cols.length) return;
+        const full: Collection[] = await Promise.all(
+          cols.map(async (col) => {
+            const r = await fetch(`/api/library/collections/${col.id}`);
+            if (!r.ok) return { ...col, papers: [] };
+            const data = await r.json();
+            return {
+              ...col,
+              papers: (data.papers as Array<{ id: string; work: SavedPaper["work"]; notes: string; tags: string[]; savedAt: string }>).map(p => ({
+                id: p.id.split(":")[1] ?? p.id,
+                work: p.work,
+                notes: p.notes,
+                tags: p.tags,
+                savedAt: p.savedAt,
+              })),
+            };
+          })
+        );
+        importLibrary(JSON.stringify({ collections: full }));
+        refresh();
+      })
+      .catch(() => {});
+  // Only run once after session is available
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session]);
+
   const setActiveCollectionId = useCallback((id: string) => {
     setActiveCollectionIdState(id);
   }, []);
 
-  const createFolder = useCallback((name: string) => {
-    const col = createCollection(name);
+  const createFolder = useCallback((name: string, color?: string) => {
+    const col = createCollection(name, "", color);
     if (loggedIn) cloud.createCollection(col);
     refresh();
   }, [loggedIn, refresh]);
 
-  const updateFolder = useCallback((id: string, name: string) => {
-    updateCollection(id, { name });
-    if (loggedIn) cloud.updateCollection(id, { name });
+  const updateFolder = useCallback((id: string, name: string, color?: string) => {
+    const patch: { name: string; color?: string } = { name };
+    if (color) patch.color = color;
+    updateCollection(id, patch);
+    if (loggedIn) cloud.updateCollection(id, patch);
     refresh();
   }, [loggedIn, refresh]);
 

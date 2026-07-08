@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { AdminDashboard } from "@/components/admin-dashboard";
 import { db } from "@/lib/db";
-import { events } from "@/lib/db/schema";
+import { collections, events, savedPapers, sharedLinks, user } from "@/lib/db/schema";
 import { verifyToken } from "@/lib/auth";
 
 export const metadata: Metadata = {
@@ -62,6 +62,9 @@ export default async function AdminPage({
   const activeCount = Number(activeUsersQuery.rows[0]?.active_count || 0);
 
   // Tab specific data loaders
+  let usersData: { id: string; name: string; email: string; image: string | null; createdAt: string; collectionsCount: number; papersCount: number }[] | undefined;
+  let libraryData: { totalUsers: number; totalCollections: number; totalPapers: number; totalSharedLinks: number; topCollectors: { name: string; email: string; papers: number }[] } | undefined;
+
   let overviewData:
     | {
         totalViews: number;
@@ -213,6 +216,49 @@ export default async function AdminPage({
       ORDER BY clicks DESC
     `);
     clicksData = clicksQuery.rows as unknown as ClickRow[];
+  } else if (tab === "users") {
+    const usersQuery = await db.execute(sql`
+      SELECT
+        u.id, u.name, u.email, u.image, u.created_at,
+        COUNT(DISTINCT c.id) as collections_count,
+        COUNT(DISTINCT sp.id) as papers_count
+      FROM "user" u
+      LEFT JOIN collections c ON c.user_id = u.id
+      LEFT JOIN saved_papers sp ON sp.user_id = u.id
+      GROUP BY u.id, u.name, u.email, u.image, u.created_at
+      ORDER BY u.created_at DESC
+    `);
+    usersData = (usersQuery.rows as Array<{ id: string; name: string; email: string; image: string | null; created_at: Date; collections_count: number; papers_count: number }>).map(r => ({
+      id: r.id,
+      name: r.name,
+      email: r.email,
+      image: r.image,
+      createdAt: new Date(r.created_at).toISOString(),
+      collectionsCount: Number(r.collections_count),
+      papersCount: Number(r.papers_count),
+    }));
+  } else if (tab === "library") {
+    const [totalUsersRes, totalColRes, totalPapersRes, totalSharesRes] = await Promise.all([
+      db.select({ count: sql<number>`cast(count(*) as integer)` }).from(user),
+      db.select({ count: sql<number>`cast(count(*) as integer)` }).from(collections),
+      db.select({ count: sql<number>`cast(count(*) as integer)` }).from(savedPapers),
+      db.select({ count: sql<number>`cast(count(*) as integer)` }).from(sharedLinks),
+    ]);
+    const topCollectorsQuery = await db.execute(sql`
+      SELECT u.name, u.email, COUNT(sp.id) as papers
+      FROM "user" u
+      JOIN saved_papers sp ON sp.user_id = u.id
+      GROUP BY u.id, u.name, u.email
+      ORDER BY papers DESC
+      LIMIT 10
+    `);
+    libraryData = {
+      totalUsers: totalUsersRes[0]?.count ?? 0,
+      totalCollections: totalColRes[0]?.count ?? 0,
+      totalPapers: totalPapersRes[0]?.count ?? 0,
+      totalSharedLinks: totalSharesRes[0]?.count ?? 0,
+      topCollectors: (topCollectorsQuery.rows as Array<{ name: string; email: string; papers: number }>).map(r => ({ name: r.name, email: r.email, papers: Number(r.papers) })),
+    };
   } else if (tab === "search") {
     const searchesQuery = await db.execute(sql`
       SELECT 
@@ -234,6 +280,8 @@ export default async function AdminPage({
       pagesData={pagesData}
       clicksData={clicksData}
       searchesData={searchesData}
+      usersData={usersData}
+      libraryData={libraryData}
     />
   );
 }

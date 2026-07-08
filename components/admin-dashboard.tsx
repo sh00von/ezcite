@@ -2,8 +2,11 @@
 
 import {
   ArrowSquareOut,
+  BookmarkSimple,
   Browser,
   ChartPieSlice,
+  FolderSimple,
+  LinkSimple,
   Timer,
   Users,
 } from "@phosphor-icons/react";
@@ -53,9 +56,29 @@ interface SearchRow {
   searches: number;
 }
 
+interface UserRow {
+  id: string;
+  name: string;
+  email: string;
+  image: string | null;
+  createdAt: string;
+  collectionsCount: number;
+  papersCount: number;
+}
+
+interface LibraryData {
+  totalUsers: number;
+  totalCollections: number;
+  totalPapers: number;
+  totalSharedLinks: number;
+  topCollectors: { name: string; email: string; papers: number }[];
+}
+
 interface AdminDashboardProps {
   tab: string;
   activeCount: number;
+  usersData?: UserRow[];
+  libraryData?: LibraryData;
   overview?: {
     totalViews: number;
     totalVisitors: number;
@@ -82,6 +105,8 @@ export function AdminDashboard({
   pagesData,
   clicksData,
   searchesData,
+  usersData,
+  libraryData,
 }: AdminDashboardProps) {
   let content = null;
 
@@ -411,6 +436,107 @@ export function AdminDashboard({
                   >
                     No clicks recorded yet
                   </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </div>
+      </div>
+    );
+  } else if (tab === "users" && usersData) {
+    content = (
+      <div className="space-y-4 p-4 sm:p-6 border border-border rounded-lg bg-card/10">
+        <div>
+          <h3 className="text-foreground text-lg font-semibold tracking-tight">Registered Users</h3>
+          <p className="text-muted-foreground text-sm">{usersData.length} total accounts</p>
+        </div>
+        <div className="overflow-x-auto">
+          <Table>
+            <TableHeader>
+              <TableRow className="hover:bg-muted/30">
+                <TableHead className="text-muted-foreground">User</TableHead>
+                <TableHead className="text-muted-foreground">Email</TableHead>
+                <TableHead className="text-muted-foreground text-right">Collections</TableHead>
+                <TableHead className="text-muted-foreground text-right">Papers</TableHead>
+                <TableHead className="text-muted-foreground text-right">Joined</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {usersData.length > 0 ? usersData.map((u) => (
+                <TableRow key={u.id} className="hover:bg-muted/50 border-border">
+                  <TableCell>
+                    <div className="flex items-center gap-2">
+                      <div className="size-7 rounded-full bg-primary flex items-center justify-center text-primary-foreground text-xs font-semibold shrink-0">
+                        {u.name.trim()[0]?.toUpperCase()}
+                      </div>
+                      <span className="font-medium text-foreground">{u.name}</span>
+                    </div>
+                  </TableCell>
+                  <TableCell className="text-muted-foreground">{u.email}</TableCell>
+                  <TableCell className="text-right text-foreground">{u.collectionsCount}</TableCell>
+                  <TableCell className="text-right text-foreground font-medium">{u.papersCount}</TableCell>
+                  <TableCell className="text-right text-muted-foreground whitespace-nowrap">
+                    {new Date(u.createdAt).toLocaleDateString()}
+                  </TableCell>
+                </TableRow>
+              )) : (
+                <TableRow>
+                  <TableCell colSpan={5} className="text-center text-muted-foreground py-10">No users yet</TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </div>
+      </div>
+    );
+  } else if (tab === "library" && libraryData) {
+    content = (
+      <div className="space-y-6">
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+          {[
+            { label: "Registered Users", value: libraryData.totalUsers, icon: Users, color: "text-primary" },
+            { label: "Collections", value: libraryData.totalCollections, icon: FolderSimple, color: "text-chart-2" },
+            { label: "Saved Papers", value: libraryData.totalPapers, icon: BookmarkSimple, color: "text-yellow-600 dark:text-yellow-400" },
+            { label: "Share Links", value: libraryData.totalSharedLinks, icon: LinkSimple, color: "text-destructive" },
+          ].map(({ label, value, icon: Icon, color }) => (
+            <div key={label} className="space-y-1 p-4 border border-border rounded-lg bg-card/10">
+              <div className="flex flex-row items-center justify-between pb-2">
+                <span className="text-muted-foreground text-sm font-medium">{label}</span>
+                <Icon className={`size-4 ${color}`} />
+              </div>
+              <div className="text-2xl font-bold text-foreground">{value.toLocaleString()}</div>
+            </div>
+          ))}
+        </div>
+
+        <div className="space-y-4 p-4 sm:p-6 border border-border rounded-lg bg-card/10">
+          <div>
+            <h3 className="text-foreground text-base font-semibold">Top Collectors</h3>
+            <p className="text-muted-foreground text-xs">Users with the most saved papers</p>
+          </div>
+          <Table>
+            <TableHeader>
+              <TableRow className="hover:bg-muted/30">
+                <TableHead className="text-muted-foreground">User</TableHead>
+                <TableHead className="text-muted-foreground">Email</TableHead>
+                <TableHead className="text-muted-foreground text-right">Papers Saved</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {libraryData.topCollectors.length > 0 ? libraryData.topCollectors.map((u, i) => (
+                <TableRow key={u.email} className="hover:bg-muted/50 border-border">
+                  <TableCell>
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs text-muted-foreground w-4">#{i + 1}</span>
+                      <span className="font-medium text-foreground">{u.name}</span>
+                    </div>
+                  </TableCell>
+                  <TableCell className="text-muted-foreground">{u.email}</TableCell>
+                  <TableCell className="text-right font-bold text-foreground">{u.papers}</TableCell>
+                </TableRow>
+              )) : (
+                <TableRow>
+                  <TableCell colSpan={3} className="text-center text-muted-foreground py-10">No library data yet</TableCell>
                 </TableRow>
               )}
             </TableBody>

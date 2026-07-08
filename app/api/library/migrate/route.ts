@@ -23,32 +23,34 @@ export async function POST(req: NextRequest) {
   let papersImported = 0;
 
   for (const col of store.collections) {
-    await db
-      .insert(collections)
-      .values({
-        id: col.id,
-        userId: user.id,
-        name: col.name,
-        description: col.description ?? "",
-        color: col.color ?? "#6366f1",
-        createdAt: col.createdAt ? new Date(col.createdAt) : new Date(),
-        updatedAt: col.updatedAt ? new Date(col.updatedAt) : new Date(),
-      })
-      .onConflictDoNothing();
+    // Always generate a fresh server-side ID — never trust client-supplied IDs
+    // on a bulk import path to prevent injecting papers into other users' collections.
+    const newColId = crypto.randomUUID();
+
+    await db.insert(collections).values({
+      id: newColId,
+      userId: user.id,
+      name: typeof col.name === "string" ? col.name : "Imported",
+      description: typeof col.description === "string" ? col.description : "",
+      color: typeof col.color === "string" ? col.color : "#6366f1",
+      createdAt: col.createdAt ? new Date(col.createdAt) : new Date(),
+      updatedAt: col.updatedAt ? new Date(col.updatedAt) : new Date(),
+    });
 
     collectionsImported++;
 
     for (const paper of col.papers ?? []) {
-      const rowId = `${col.id}:${paper.id}`;
+      const shortId = typeof paper.id === "string" ? paper.id : crypto.randomUUID();
+      const rowId = `${newColId}:${shortId}`;
       await db
         .insert(savedPapers)
         .values({
           id: rowId,
-          collectionId: col.id,
+          collectionId: newColId,
           userId: user.id,
           work: paper.work,
-          notes: paper.notes ?? "",
-          tags: paper.tags ?? [],
+          notes: typeof paper.notes === "string" ? paper.notes : "",
+          tags: Array.isArray(paper.tags) ? paper.tags : [],
           savedAt: paper.savedAt ? new Date(paper.savedAt) : new Date(),
         })
         .onConflictDoNothing();
