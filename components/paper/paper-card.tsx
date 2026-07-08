@@ -9,9 +9,10 @@ import {
   Quotes,
 } from "@phosphor-icons/react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useList } from "@/components/list/list-context";
 import { useToast } from "@/components/ui/toast";
+import { signIn, useSession } from "@/lib/auth-client";
 import { openAlexIdToShort } from "@/lib/openalex";
 import type { Work } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -59,6 +60,8 @@ export function PaperCard({ work, className, highlight }: PaperCardProps) {
   const { ids, toggle } = useList();
   const toast = useToast();
   const searchParams = useSearchParams();
+  const pathname = usePathname();
+  const { data: session } = useSession();
   const shortId = openAlexIdToShort(work.id);
   const added = ids.has(shortId);
 
@@ -76,6 +79,17 @@ export function PaperCard({ work, className, highlight }: PaperCardProps) {
 
   function handleToggle() {
     const now = toggle(work);
+    if (now && !session) {
+      const nudgeShown = localStorage.getItem("ezycite:saveNudgeShown");
+      if (!nudgeShown) {
+        localStorage.setItem("ezycite:saveNudgeShown", "1");
+        toast("Saved! Sign in to sync across devices & never lose it.", "info", {
+          action: { label: "Sign in", onClick: () => signIn.social({ provider: "google", callbackURL: pathname }) },
+          duration: 8000,
+        });
+        return;
+      }
+    }
     toast(
       now ? "Added to your list" : "Removed from list",
       now ? "success" : "info",

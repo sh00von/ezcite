@@ -138,6 +138,9 @@ export function WelcomeModal() {
           >
             Explore EzyCite
           </button>
+          <p className="text-center text-[12px] text-muted-foreground mt-2">
+            Free forever · No credit card · No paywall
+          </p>
         </div>
       </div>
     </Dialog>

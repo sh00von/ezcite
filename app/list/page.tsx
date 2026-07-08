@@ -23,6 +23,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { ImportBibtexDialog } from "@/components/import-bibtex-dialog";
 import { FolderSelector } from "@/components/list/folder-selector";
+import { signIn, useSession } from "@/lib/auth-client";
 import { ShareCollectionButton } from "@/components/list/share-collection-button";
 import { ConceptMap } from "@/components/library/concept-map";
 import { PublicationTimeline } from "@/components/library/publication-timeline";
@@ -321,6 +322,7 @@ function ListInner() {
   const [maxYear, setMaxYear] = useState("");
   const [scope, setScope] = useState<"focused" | "broad">("focused");
 
+  const { data: session } = useSession();
   const reload = useCallback(() => {
     refresh();
   }, [refresh]);
@@ -767,6 +769,23 @@ function ListInner() {
           </div>
         ) : (
           <div className="flex flex-col gap-6">
+            {/* ── Guest sync banner ── */}
+            {!session && activePapers.length > 0 && (
+              <div className="flex items-center justify-between gap-3 rounded-xl border border-primary/20 bg-primary/5 px-4 py-3">
+                <p className="text-sm text-foreground">
+                  <span className="font-semibold">Your papers are saved locally.</span>{" "}
+                  <span className="text-muted-foreground">Sign in to sync to cloud and never lose them.</span>
+                </p>
+                <button
+                  type="button"
+                  onClick={() => signIn.social({ provider: "google", callbackURL: "/list" })}
+                  className="shrink-0 rounded-lg bg-primary px-3 py-1.5 text-[13px] font-bold text-primary-foreground hover:bg-primary/90 transition-colors"
+                >
+                  Sign in
+                </button>
+              </div>
+            )}
+
             {/* ── Mobile tab switcher ── */}
             <div className="flex sm:hidden w-full border-b border-border sticky top-16 z-10 bg-background -mx-6 px-6">
               {(
