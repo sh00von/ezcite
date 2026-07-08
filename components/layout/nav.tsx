@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import { House, ListBullets, MagnifyingGlass } from "@phosphor-icons/react";
+import { House, ListBullets, MagnifyingGlass, type IconWeight } from "@phosphor-icons/react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -82,6 +82,7 @@ export function Nav({ authButton }: { authButton?: React.ReactNode }) {
               {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
                 const active =
                   href === "/" ? pathname === "/" : pathname.startsWith(href);
+                const iconWeight: IconWeight = active ? "fill" : "regular";
                 return (
                   <Link
                     key={href}
@@ -94,7 +95,7 @@ export function Nav({ authButton }: { authButton?: React.ReactNode }) {
                     )}
                   >
                     <Icon
-                      weight={active ? "fill" : "regular"}
+                      weight={iconWeight}
                       className="size-4"
                     />
                     <span className="hidden sm:inline">{label}</span>

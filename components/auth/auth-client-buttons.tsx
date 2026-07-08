@@ -2,19 +2,34 @@
 
 import { signIn, signOut } from "@/lib/auth-client";
 import { SignIn, SignOut } from "@phosphor-icons/react";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 export function SignInButton() {
   const pathname = usePathname();
+  const [loading, setLoading] = useState(false);
+
+  function handleSignIn() {
+    setLoading(true);
+    signIn.social({ provider: "google", callbackURL: pathname });
+  }
+
   return (
     <button
       type="button"
-      onClick={() => signIn.social({ provider: "google", callbackURL: pathname })}
-      className="flex items-center gap-1.5 rounded-lg px-3 py-2 sm:py-1.5 text-[13px] font-medium bg-primary text-primary-foreground hover:bg-primary/90 transition-colors touch-manipulation"
+      onClick={handleSignIn}
+      disabled={loading}
+      className="flex items-center gap-1.5 rounded-lg px-3 py-2 sm:py-1.5 text-[13px] font-medium bg-primary text-primary-foreground hover:bg-primary/90 transition-colors touch-manipulation disabled:opacity-80"
     >
-      <SignIn className="size-4" />
-      <span className="hidden sm:inline">Sign in</span>
+      {loading ? (
+        <svg className="size-4 animate-spin" viewBox="0 0 24 24" fill="none">
+          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
+        </svg>
+      ) : (
+        <SignIn className="size-4" />
+      )}
+      <span className="hidden sm:inline">{loading ? "Signing in…" : "Sign in"}</span>
     </button>
   );
 }
@@ -22,6 +37,7 @@ export function SignInButton() {
 export function UserMenu({ name }: { name: string }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const router = useRouter();
   const initial = name.trim()[0]?.toUpperCase() ?? "?";
 
   useEffect(() => {
@@ -56,7 +72,7 @@ export function UserMenu({ name }: { name: string }) {
           </div>
           <button
             type="button"
-            onClick={() => signOut()}
+            onClick={() => signOut({ fetchOptions: { onSuccess: () => router.refresh() } })}
             className="flex w-full items-center gap-2 px-3 py-2 text-[13px] text-muted-foreground hover:text-foreground hover:bg-muted transition-colors touch-manipulation"
           >
             <SignOut className="size-4" />
