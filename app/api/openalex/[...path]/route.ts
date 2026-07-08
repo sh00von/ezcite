@@ -1,4 +1,5 @@
-import type { NextRequest } from "next/server";
+import { type NextRequest, NextResponse } from "next/server";
+import { rateLimit, getClientIp } from "@/lib/rate-limit";
 
 const BASE = "https://api.openalex.org";
 const EMAIL = "hello@ezcite.app";
@@ -16,6 +17,17 @@ export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ path: string[] }> },
 ) {
+  const ip = getClientIp(req);
+
+  // Rate limit: 120 queries per minute per IP
+  const limitResult = rateLimit(`openalex_${ip}`, 120, 60 * 1000);
+  if (!limitResult.success) {
+    return NextResponse.json(
+      { error: "Too many academic requests. Please slow down." },
+      { status: 429 },
+    );
+  }
+
   const { path } = await params;
   const search = new URLSearchParams(req.nextUrl.search);
 

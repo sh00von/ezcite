@@ -4,7 +4,12 @@ import { Check, CopySimple, DownloadSimple } from "@phosphor-icons/react";
 import { useState } from "react";
 import { Dialog } from "@/components/ui/dialog";
 import { useToast } from "@/components/ui/toast";
-import { formatCitation, generateBibTeX, generateRIS } from "@/lib/storage";
+import {
+  formatCitation,
+  generateBibTeX,
+  generateRIS,
+  generateMarkdown,
+} from "@/lib/storage";
 import type { Work } from "@/lib/types";
 
 interface ExportModalProps {
@@ -13,7 +18,16 @@ interface ExportModalProps {
   onClose: () => void;
 }
 
-type Format = "apa" | "mla" | "chicago" | "bibtex" | "ris";
+type Format = "apa" | "mla" | "chicago" | "bibtex" | "ris" | "markdown";
+
+const FORMAT_OPTIONS: { value: Format; label: string }[] = [
+  { value: "apa", label: "APA" },
+  { value: "mla", label: "MLA" },
+  { value: "chicago", label: "Chicago" },
+  { value: "bibtex", label: "BibTeX (Zotero)" },
+  { value: "ris", label: "RIS (Mendeley/Zotero)" },
+  { value: "markdown", label: "Markdown" },
+];
 
 export function ExportModal({ work, open, onClose }: ExportModalProps) {
   const toast = useToast();
@@ -23,6 +37,7 @@ export function ExportModal({ work, open, onClose }: ExportModalProps) {
   function getFormatted() {
     if (format === "bibtex") return generateBibTeX(work);
     if (format === "ris") return generateRIS(work);
+    if (format === "markdown") return generateMarkdown(work);
     return formatCitation(work, format);
   }
 
@@ -43,6 +58,9 @@ export function ExportModal({ work, open, onClose }: ExportModalProps) {
     } else if (format === "ris") {
       mimeType = "application/x-research-info-systems";
       extension = "ris";
+    } else if (format === "markdown") {
+      mimeType = "text/markdown";
+      extension = "md";
     }
 
     const blob = new Blob([content], { type: mimeType });
@@ -68,22 +86,20 @@ export function ExportModal({ work, open, onClose }: ExportModalProps) {
             Format
           </label>
           <div className="flex flex-wrap gap-1 rounded-lg border border-border p-0.5 bg-muted/30">
-            {(["apa", "mla", "chicago", "bibtex", "ris"] as Format[]).map(
-              (f) => (
-                <button
-                  key={f}
-                  type="button"
-                  onClick={() => setFormat(f)}
-                  className={`rounded-md px-2.5 py-1 text-xs font-semibold uppercase transition-all ${
-                    format === f
-                      ? "bg-primary text-primary-foreground"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  {f}
-                </button>
-              ),
-            )}
+            {FORMAT_OPTIONS.map((opt) => (
+              <button
+                key={opt.value}
+                type="button"
+                onClick={() => setFormat(opt.value)}
+                className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-all ${
+                  format === opt.value
+                    ? "bg-primary text-primary-foreground font-bold shadow-sm"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
           </div>
         </div>
 

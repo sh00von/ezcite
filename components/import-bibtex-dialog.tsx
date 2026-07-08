@@ -243,9 +243,7 @@ export function ImportBibtexDialog({
                 disabled={importing || pendingCount === 0}
                 className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-[13px] font-semibold text-primary-foreground hover:bg-primary/90 transition disabled:opacity-50"
               >
-                {importing && (
-                  <SpinnerGap className="size-3.5 animate-spin" />
-                )}
+                {importing && <SpinnerGap className="size-3.5 animate-spin" />}
                 Import {rows.length} paper{rows.length !== 1 ? "s" : ""}
               </button>
             </>

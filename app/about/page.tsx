@@ -1,4 +1,11 @@
-import { BookmarkSimple, Graph, MagnifyingGlass, Sparkle, UploadSimple, UserCircle } from "@phosphor-icons/react/dist/ssr";
+import {
+  BookmarkSimple,
+  Graph,
+  MagnifyingGlass,
+  Sparkle,
+  UploadSimple,
+  UserCircle,
+} from "@phosphor-icons/react/dist/ssr";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -20,10 +27,17 @@ const SECTIONS = [
     body: (
       <>
         EzCite is powered by{" "}
-        <a href="https://openalex.org" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
+        <a
+          href="https://openalex.org"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-primary hover:underline"
+        >
           OpenAlex
         </a>{" "}
-        — the world's largest open scholarly database with over 250 million works across every discipline. Search by topic, title, author, or paste a DOI directly.
+        — the world's largest open scholarly database with over 250 million
+        works across every discipline. Search by topic, title, author, or paste
+        a DOI directly.
       </>
     ),
   },
@@ -53,15 +67,18 @@ export default function AboutPage() {
   return (
     <div className="bg-background">
       <div className="mx-auto max-w-3xl px-6 py-16 sm:py-24">
-
         {/* Header */}
         <div className="mb-14">
-          <p className="text-[13px] font-medium text-primary uppercase tracking-widest mb-4">About</p>
+          <p className="text-[13px] font-medium text-primary uppercase tracking-widest mb-4">
+            About
+          </p>
           <h1 className="text-[2.25rem] sm:text-[2.75rem] font-extrabold tracking-tight text-foreground leading-[1.1]">
             What is EzCite?
           </h1>
           <p className="mt-5 text-[16px] text-muted-foreground leading-relaxed max-w-2xl">
-            EzCite is a free, personal research tool that helps you find, map, and cite academic papers — faster than any traditional literature search.
+            EzCite is a free, personal research tool that helps you find, map,
+            and cite academic papers — faster than any traditional literature
+            search.
           </p>
         </div>
 
@@ -77,8 +94,12 @@ export default function AboutPage() {
                 </div>
               </div>
               <div>
-                <h2 className="text-[17px] font-bold text-foreground mb-2">{title}</h2>
-                <p className="text-[15px] text-muted-foreground leading-relaxed">{body}</p>
+                <h2 className="text-[17px] font-bold text-foreground mb-2">
+                  {title}
+                </h2>
+                <p className="text-[15px] text-muted-foreground leading-relaxed">
+                  {body}
+                </p>
               </div>
             </section>
           ))}
@@ -88,17 +109,31 @@ export default function AboutPage() {
 
         {/* Data source */}
         <section>
-          <h2 className="text-[17px] font-bold text-foreground mb-3">Data source</h2>
+          <h2 className="text-[17px] font-bold text-foreground mb-3">
+            Data source
+          </h2>
           <p className="text-[15px] text-muted-foreground leading-relaxed">
             All scholarly metadata is provided by{" "}
-            <a href="https://openalex.org" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
+            <a
+              href="https://openalex.org"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-primary hover:underline"
+            >
               OpenAlex
             </a>
-            , an open and free index of the global research system. OpenAlex data is made available under the{" "}
-            <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
+            , an open and free index of the global research system. OpenAlex
+            data is made available under the{" "}
+            <a
+              href="https://creativecommons.org/publicdomain/zero/1.0/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-primary hover:underline"
+            >
               CC0 license
             </a>
-            . EzCite does not own or host any paper content — we provide search and discovery tools over this open dataset.
+            . EzCite does not own or host any paper content — we provide search
+            and discovery tools over this open dataset.
           </p>
         </section>
 
@@ -117,7 +152,6 @@ export default function AboutPage() {
             How to use EzCite →
           </Link>
         </div>
-
       </div>
     </div>
   );

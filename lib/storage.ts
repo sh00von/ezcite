@@ -376,6 +376,26 @@ export function generateRIS(work: Work): string {
   return ris;
 }
 
+export function generateMarkdown(work: Work): string {
+  const title = work.title || work.display_name || "Untitled";
+  const authors =
+    work.authorships?.map((a) => a.author.display_name).join(", ") ||
+    "Unknown Authors";
+  const year = work.publication_year ? String(work.publication_year) : "N/A";
+  const journal =
+    work.primary_location?.source?.display_name ?? "Unknown Journal";
+  const doi = work.doi ?? "";
+  const url = doi
+    ? `https://doi.org/${doi}`
+    : `https://openalex.org/${work.id.replace("https://openalex.org/", "")}`;
+
+  let md = `### [${title}](${url})\n`;
+  md += `- **Authors**: ${authors}\n`;
+  md += `- **Year**: ${year} | **Journal**: ${journal}\n`;
+  if (doi) md += `- **DOI**: ${doi}\n`;
+  return md;
+}
+
 export function generateCSV(works: Work[]): string {
   const headers = [
     "Title",

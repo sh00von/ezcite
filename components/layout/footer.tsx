@@ -32,7 +32,9 @@ export function Footer() {
     if (pathname.startsWith("/admin")) return;
     fetch("/api/analytics/views")
       .then((res) => res.json())
-      .then((data) => { if (typeof data.views === "number") setViews(data.views); })
+      .then((data) => {
+        if (typeof data.views === "number") setViews(data.views);
+      })
       .catch(() => {});
   }, [pathname]);
 
@@ -42,7 +44,6 @@ export function Footer() {
     <footer className="border-t border-border bg-card/40">
       <div className="mx-auto max-w-6xl px-6 py-12">
         <div className="flex flex-col sm:flex-row gap-10 justify-between">
-
           {/* Brand */}
           <div className="max-w-[200px]">
             <Link href="/" className="inline-flex items-center">
@@ -55,9 +56,9 @@ export function Footer() {
               />
             </Link>
             <p className="mt-3 text-sm text-muted-foreground leading-relaxed">
-              Semantic search and citation network explorer for scholarly literature.
+              Semantic search and citation network explorer for scholarly
+              literature.
             </p>
-
           </div>
 
           {/* Links */}
@@ -87,7 +88,8 @@ export function Footer() {
         {/* Bottom bar */}
         <div className="mt-10 pt-6 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-3">
           <p className="text-xs text-muted-foreground">
-            © {new Date().getFullYear()} EzCite. All rights reserved. Developed by{" "}
+            © {new Date().getFullYear()} EzCite. All rights reserved. Developed
+            by{" "}
             <a
               href="https://shovon.bd"
               target="_blank"

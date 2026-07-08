@@ -213,7 +213,7 @@ export async function getCitingWorks(
   const shortId = openAlexIdToShort(id);
   const cacheKey = `${shortId}-${page}-${perPage}`;
   if (citingWorksCache.has(cacheKey)) return citingWorksCache.get(cacheKey)!;
-  
+
   const params = new URLSearchParams();
   params.set("filter", `cites:${shortId}`);
   params.set("page", String(page));
@@ -227,7 +227,7 @@ export async function getCitingWorks(
   if (!res.ok) return [];
   const data = await res.json();
   const results = data.results ?? [];
-  
+
   citingWorksCache.set(cacheKey, results);
   for (const w of results) {
     workCache.set(openAlexIdToShort(w.id), w);
@@ -263,7 +263,7 @@ export async function getWorksBatchWithRefs(ids: string[]): Promise<Work[]> {
     if (!res.ok) continue;
     const data = await res.json();
     const results = data.results ?? [];
-    
+
     out.push(...results);
     for (const w of results) {
       workCache.set(openAlexIdToShort(w.id), w);

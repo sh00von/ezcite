@@ -27,15 +27,19 @@ export function WelcomeModal() {
   }
 
   return (
-    <Dialog open={open} onClose={handleClose} className="max-w-3xl overflow-hidden p-0 border-0 shadow-2xl" contentClassName="p-0">
+    <Dialog
+      open={open}
+      onClose={handleClose}
+      className="max-w-3xl overflow-hidden p-0 border-0 shadow-2xl"
+      contentClassName="p-0"
+    >
       <div className="flex flex-col md:flex-row w-full bg-background rounded-2xl overflow-hidden min-h-[400px]">
-        
         {/* Left Side: Vibrant Abstract Splash */}
         <div className="relative hidden md:flex flex-col justify-between w-2/5 p-8 bg-primary overflow-hidden text-primary-foreground">
           {/* Abstract background shapes */}
           <div className="absolute top-0 right-0 w-64 h-64 bg-background/15 rounded-full blur-3xl -translate-y-1/2 translate-x-1/3" />
           <div className="absolute bottom-0 left-0 w-48 h-48 bg-background/10 rounded-full blur-2xl translate-y-1/3 -translate-x-1/4" />
-          
+
           <div className="relative z-10 flex items-center gap-2 font-black text-2xl tracking-tighter text-primary-foreground drop-shadow-sm">
             <Sparkle weight="fill" className="text-primary-foreground/80" />
             EzCite
@@ -48,7 +52,8 @@ export function WelcomeModal() {
               Export.
             </h2>
             <p className="text-primary-foreground/80 text-sm font-medium leading-relaxed max-w-[90%]">
-              The fastest way to conduct a literature review and visualize citation networks.
+              The fastest way to conduct a literature review and visualize
+              citation networks.
             </p>
           </div>
         </div>
@@ -74,18 +79,26 @@ export function WelcomeModal() {
                 <MagnifyingGlass className="size-4" weight="bold" />
               </div>
               <div>
-                <p className="text-[15px] font-bold text-foreground mb-0.5">Search 250M+ Papers</p>
-                <p className="text-[13.5px] text-muted-foreground leading-snug">AI-powered semantic search.</p>
+                <p className="text-[15px] font-bold text-foreground mb-0.5">
+                  Search 250M+ Papers
+                </p>
+                <p className="text-[13.5px] text-muted-foreground leading-snug">
+                  AI-powered semantic search.
+                </p>
               </div>
             </div>
-            
+
             <div className="group flex items-start gap-4 transition-all">
               <div className="mt-1 flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary group-hover:scale-110 group-hover:bg-primary group-hover:text-primary-foreground transition-all duration-300">
                 <Graph className="size-4" weight="bold" />
               </div>
               <div>
-                <p className="text-[15px] font-bold text-foreground mb-0.5">Citation Networks</p>
-                <p className="text-[13.5px] text-muted-foreground leading-snug">Visualize how papers connect.</p>
+                <p className="text-[15px] font-bold text-foreground mb-0.5">
+                  Citation Networks
+                </p>
+                <p className="text-[13.5px] text-muted-foreground leading-snug">
+                  Visualize how papers connect.
+                </p>
               </div>
             </div>
 
@@ -94,8 +107,12 @@ export function WelcomeModal() {
                 <Upload className="size-4" weight="bold" />
               </div>
               <div>
-                <p className="text-[15px] font-bold text-foreground mb-0.5">One-Click Exports</p>
-                <p className="text-[13.5px] text-muted-foreground leading-snug">BibTeX, APA, MLA, and more.</p>
+                <p className="text-[15px] font-bold text-foreground mb-0.5">
+                  One-Click Exports
+                </p>
+                <p className="text-[13.5px] text-muted-foreground leading-snug">
+                  BibTeX, APA, MLA, and more.
+                </p>
               </div>
             </div>
           </div>

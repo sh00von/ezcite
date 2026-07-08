@@ -168,15 +168,19 @@
   }
 
   .animate-sweep-text {
-    background-image: linear-gradient(to right, var(--foreground) 50%, var(--primary) 50%);
+    background-image: linear-gradient(
+      to right,
+      var(--foreground) 50%,
+      var(--primary) 50%
+    );
     background-size: 200% auto;
     background-position: 0% 0%;
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
     -webkit-text-fill-color: transparent;
-    animation: sweepRightToLeft 2s cubic-bezier(0.16, 1, 0.3, 1) infinite alternate;
+    animation: sweepRightToLeft 2s cubic-bezier(0.16, 1, 0.3, 1) infinite
+      alternate;
     animation-delay: 0.4s;
   }
-
 }

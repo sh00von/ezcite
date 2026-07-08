@@ -1,9 +1,20 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { events } from "@/lib/db/schema";
+import { rateLimit, getClientIp } from "@/lib/rate-limit";
 
 export async function POST(req: NextRequest) {
   try {
+    const ip = getClientIp(req);
+    // Rate limit: 100 requests per 15 minutes per IP
+    const limitResult = rateLimit(`analytics_${ip}`, 100, 15 * 60 * 1000);
+    if (!limitResult.success) {
+      return NextResponse.json(
+        { error: "Too many requests. Please try again later." },
+        { status: 429 },
+      );
+    }
+
     const body = await req.json();
     const { eventType, path, sessionId, durationMs, metadata } = body;
 

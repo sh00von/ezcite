@@ -16,6 +16,8 @@ export interface NetNode {
   similarity: number;
   inDegree: number;
   outDegree: number;
+  sharedRefsCount?: number;
+  isSecondary?: boolean;
 }
 
 export interface NetEdge {
@@ -50,12 +52,18 @@ const NETWORK_CACHE_TTL = 1000 * 60 * 30; // 30 minutes
 const netMemCache = new Map<string, { at: number; net: Network }>();
 const netInflight = new Map<string, Promise<Network>>();
 
-function seedSignature(seedIdsRaw: string[]): string {
-  return [...new Set(seedIdsRaw.map(openAlexIdToShort))].sort().join(",");
+function seedSignature(seedIdsRaw: string[], scope: string): string {
+  return (
+    [...new Set(seedIdsRaw.map(openAlexIdToShort))].sort().join(",") +
+    `:${scope}`
+  );
 }
 
-export async function buildNetwork(seedIdsRaw: string[]): Promise<Network> {
-  const sig = seedSignature(seedIdsRaw);
+export async function buildNetwork(
+  seedIdsRaw: string[],
+  scope: "focused" | "broad" = "focused",
+): Promise<Network> {
+  const sig = seedSignature(seedIdsRaw, scope);
 
   // 1. Fresh in-memory hit
   const mem = netMemCache.get(sig);
@@ -82,7 +90,7 @@ export async function buildNetwork(seedIdsRaw: string[]): Promise<Network> {
   }
 
   // 4. Build, cache, persist
-  const p = buildNetworkUncached(seedIdsRaw)
+  const p = buildNetworkUncached(seedIdsRaw, scope)
     .then((net) => {
       const entry = { at: Date.now(), net };
       netMemCache.set(sig, entry);
@@ -104,7 +112,10 @@ export async function buildNetwork(seedIdsRaw: string[]): Promise<Network> {
   return p;
 }
 
-async function buildNetworkUncached(seedIdsRaw: string[]): Promise<Network> {
+async function buildNetworkUncached(
+  seedIdsRaw: string[],
+  scope: "focused" | "broad" = "focused",
+): Promise<Network> {
   const seedIds = seedIdsRaw.map(openAlexIdToShort);
 
   // 1. Fetch each seed (full, with referenced_works)
@@ -141,6 +152,34 @@ async function buildNetworkUncached(seedIdsRaw: string[]): Promise<Network> {
   const fetched = await getWorksBatchWithRefs(missing);
   for (const w of fetched) haveRefs.set(openAlexIdToShort(w.id), w);
 
+  // 4b. BROAD SCOPE EXPANSION (2-Degree Bibliographic Coupling)
+  if (scope === "broad") {
+    const refCounts = new Map<string, number>();
+    for (const [_, w] of haveRefs) {
+      for (const refRaw of w.referenced_works ?? []) {
+        const ref = openAlexIdToShort(refRaw);
+        refCounts.set(ref, (refCounts.get(ref) ?? 0) + 1);
+      }
+    }
+
+    const seedSet = new Set(seedIds);
+    const secondaryCandidates = [...refCounts.entries()]
+      .filter(
+        ([id, count]) => count >= 2 && !haveRefs.has(id) && !seedSet.has(id),
+      )
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 15)
+      .map(([id]) => id);
+
+    if (secondaryCandidates.length > 0) {
+      const secondaryFetched = await getWorksBatchWithRefs(secondaryCandidates);
+      for (const w of secondaryFetched) {
+        const sid = openAlexIdToShort(w.id);
+        haveRefs.set(sid, w);
+      }
+    }
+  }
+
   // Final node set = everything we actually have work data for
   const nodeIds = new Set([...haveRefs.keys()]);
 
@@ -170,6 +209,7 @@ async function buildNetworkUncached(seedIdsRaw: string[]): Promise<Network> {
   const seedSet = new Set(seedIds);
 
   const similarity = new Map<string, number>();
+  const sharedCountMap = new Map<string, number>();
   for (const [id, w] of haveRefs) {
     if (seedSet.has(id)) continue;
     const refs = new Set((w.referenced_works ?? []).map(openAlexIdToShort));
@@ -183,20 +223,29 @@ async function buildNetworkUncached(seedIdsRaw: string[]): Promise<Network> {
       if (refs.has(sid)) direct += 2; // it cites the seed
     }
     similarity.set(id, shared + direct);
+    sharedCountMap.set(id, shared);
   }
   const maxSim = Math.max(...similarity.values(), 1);
+
+  const directRefs = new Set(
+    seeds.flatMap((s) => (s.referenced_works ?? []).map(openAlexIdToShort)),
+  );
 
   // 8. Assemble nodes
   const nodes: NetNode[] = [];
   for (const [id, w] of haveRefs) {
+    const isSeed = seedSet.has(id);
+    const isSecondary = !isSeed && !citingById.has(id) && !directRefs.has(id);
     nodes.push({
       id,
       work: w,
-      isSeed: seedSet.has(id),
+      isSeed,
       importance: (importance.get(id) ?? 0) / maxImp,
       similarity: (similarity.get(id) ?? 0) / maxSim,
       inDegree: inDeg.get(id) ?? 0,
       outDegree: outDeg.get(id) ?? 0,
+      sharedRefsCount: sharedCountMap.get(id) ?? 0,
+      isSecondary,
     });
   }
 

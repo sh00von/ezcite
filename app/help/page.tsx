@@ -66,7 +66,7 @@ const FAQS = [
   },
   {
     q: "How do I search by DOI?",
-    a: 'Paste the DOI directly into the search bar in any of these formats: bare DOI (10.xxxx/xxxxx), full URL (https://doi.org/10.xxxx/xxxxx), or with a prefix (doi:10.xxxx/xxxxx). EzCite detects it automatically and skips to the exact paper.',
+    a: "Paste the DOI directly into the search bar in any of these formats: bare DOI (10.xxxx/xxxxx), full URL (https://doi.org/10.xxxx/xxxxx), or with a prefix (doi:10.xxxx/xxxxx). EzCite detects it automatically and skips to the exact paper.",
   },
   {
     q: "What does semantic search do differently?",
@@ -78,15 +78,17 @@ export default function HelpPage() {
   return (
     <div className="bg-background">
       <div className="mx-auto max-w-3xl px-6 py-16 sm:py-24">
-
         {/* Header */}
         <div className="mb-14">
-          <p className="text-[13px] font-medium text-primary uppercase tracking-widest mb-4">Help</p>
+          <p className="text-[13px] font-medium text-primary uppercase tracking-widest mb-4">
+            Help
+          </p>
           <h1 className="text-[2.25rem] sm:text-[2.75rem] font-extrabold tracking-tight text-foreground leading-[1.1]">
             How to use EzCite
           </h1>
           <p className="mt-5 text-[16px] text-muted-foreground leading-relaxed">
-            From your first search to a fully mapped literature review — here's the step-by-step workflow.
+            From your first search to a fully mapped literature review — here's
+            the step-by-step workflow.
           </p>
         </div>
 
@@ -160,7 +162,6 @@ export default function HelpPage() {
             About EzCite →
           </Link>
         </div>
-
       </div>
     </div>
   );

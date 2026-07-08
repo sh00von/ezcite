@@ -17,7 +17,12 @@ import { PaperCard } from "@/components/paper/paper-card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Select } from "@/components/ui/select";
 import { expandQuery } from "@/lib/ai";
-import { getSearchFacets, getWork, lookupByDoi, searchWorks } from "@/lib/openalex";
+import {
+  getSearchFacets,
+  getWork,
+  lookupByDoi,
+  searchWorks,
+} from "@/lib/openalex";
 import type {
   SearchFacets,
   SearchFilters,
@@ -92,16 +97,20 @@ function SearchInner() {
 
   // Filter controls (initialised from URL so home-page filters carry over)
   const [yearFrom, setYearFrom] = useState(searchParams.get("from") ?? "");
-  const [yearTo, setYearTo] = useState("");
-  const [minCit, setMinCit] = useState("");
+  const [yearTo, setYearTo] = useState(searchParams.get("to") ?? "");
+  const [minCit, setMinCit] = useState(searchParams.get("citations") ?? "");
   const [oaOnly, setOaOnly] = useState(searchParams.get("oa") === "true");
-  const [scope, setScope] = useState<SearchScope>("all");
+  const [scope, setScope] = useState<SearchScope>(
+    (searchParams.get("scope") as SearchScope) ?? "all",
+  );
   const [workType, setWorkType] = useState(
     searchParams.get("type") ?? "article",
   );
-  const [hasDoi, setHasDoi] = useState(false);
-  const [language, setLanguage] = useState("");
-  const [sort, setSort] = useState<SearchSort>("relevance");
+  const [hasDoi, setHasDoi] = useState(searchParams.get("has_doi") === "true");
+  const [language, setLanguage] = useState(searchParams.get("lang") ?? "");
+  const [sort, setSort] = useState<SearchSort>(
+    (searchParams.get("sort") as SearchSort) ?? "relevance",
+  );
 
   // Abort the in-flight request when a newer one starts.
   const abortRef = useRef<AbortController | null>(null);
@@ -199,17 +208,53 @@ function SearchInner() {
     setQuery(q);
     setDoiResult(null);
 
+    // Sync state from URL params
+    const urlFrom = searchParams.get("from") ?? "";
+    const urlTo = searchParams.get("to") ?? "";
+    const urlMinCit = searchParams.get("citations") ?? "";
+    const urlOa = searchParams.get("oa") === "true";
+    const urlScope = (searchParams.get("scope") as SearchScope) ?? "all";
+    const urlType = searchParams.get("type") ?? "article";
+    const urlHasDoi = searchParams.get("has_doi") === "true";
+    const urlLang = searchParams.get("lang") ?? "";
+    const urlSort = (searchParams.get("sort") as SearchSort) ?? "relevance";
+
+    setYearFrom(urlFrom);
+    setYearTo(urlTo);
+    setMinCit(urlMinCit);
+    setOaOnly(urlOa);
+    setScope(urlScope);
+    setWorkType(urlType);
+    setHasDoi(urlHasDoi);
+    setLanguage(urlLang);
+    setSort(urlSort);
+
+    const currentFilters: SearchFilters = {
+      query: q.trim(),
+      openAccessOnly: urlOa,
+      yearFrom: urlFrom ? +urlFrom : undefined,
+      yearTo: urlTo ? +urlTo : undefined,
+      minCitations: urlMinCit ? +urlMinCit : undefined,
+      scope: urlScope,
+      workType: urlType,
+      hasDoi: urlHasDoi,
+      language: urlLang || undefined,
+      sort: urlSort,
+    };
+
     // OpenAlex ID fast-path: bare W-number like W2163605009
     const oaIdMatch = q.trim().match(/^(W\d+)$/i);
     if (oaIdMatch) {
       setDoiResult("loading");
-      getWork(oaIdMatch[1].toUpperCase()).then((work) => {
-        setDoiResult(work ?? null);
-        setLoading(false);
-      }).catch(() => {
-        setDoiResult(null);
-        setLoading(false);
-      });
+      getWork(oaIdMatch[1].toUpperCase())
+        .then((work) => {
+          setDoiResult(work ?? null);
+          setLoading(false);
+        })
+        .catch(() => {
+          setDoiResult(null);
+          setLoading(false);
+        });
       return;
     }
 
@@ -235,6 +280,7 @@ function SearchInner() {
           if (!active) return;
           setAiExplanation(res.explanation);
           const f: SearchFilters = {
+            ...currentFilters,
             ...buildFilters(res.optimizedQuery),
           };
           setFilters(f);
@@ -245,23 +291,21 @@ function SearchInner() {
           setError(
             "AI failed to process query. Falling back to standard search.",
           );
-          const f = buildFilters(q);
-          setFilters(f);
-          doSearch(f, 1);
+          setFilters(currentFilters);
+          doSearch(currentFilters, 1);
         });
     } else {
       setAiOriginalQuery("");
       setAiExplanation("");
-      const f = buildFilters(q);
-      setFilters(f);
-      doSearch(f, 1);
+      setFilters(currentFilters);
+      doSearch(currentFilters, 1);
     }
 
     return () => {
       active = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [router, buildFilters, doSearch, searchParams.toString()]);
+  }, [router, doSearch, searchParams.toString()]);
 
   function runSearch(q: string) {
     const f = buildFilters(q);
@@ -274,12 +318,24 @@ function SearchInner() {
     if (!isAi) doSearch(f, 1);
   }
 
-  // Re-run with a patch to the current filters (page resets to 1).
+  // Re-run with a patch to the current filters by pushing to the router.
   function applyFilter(patch: Partial<SearchFilters>) {
     const f = { ...filters, ...patch };
-    setFilters(f);
-    setPage(1);
-    doSearch(f, 1);
+
+    const params = new URLSearchParams();
+    params.set("q", f.query);
+    if (searchParams.get("ai") === "true") params.set("ai", "true");
+    if (f.openAccessOnly) params.set("oa", "true");
+    if (f.yearFrom) params.set("from", String(f.yearFrom));
+    if (f.yearTo) params.set("to", String(f.yearTo));
+    if (f.minCitations) params.set("citations", String(f.minCitations));
+    if (f.scope && f.scope !== "all") params.set("scope", f.scope);
+    if (f.workType) params.set("type", f.workType);
+    if (f.hasDoi) params.set("has_doi", "true");
+    if (f.language) params.set("lang", f.language);
+    if (f.sort && f.sort !== "relevance") params.set("sort", f.sort);
+
+    router.push(`/search?${params.toString()}`);
   }
 
   function handlePageChange(next: number) {
@@ -289,25 +345,10 @@ function SearchInner() {
   }
 
   function clearFilters() {
-    setYearFrom("");
-    setYearTo("");
-    setMinCit("");
-    setOaOnly(false);
-    setScope("all");
-    setWorkType("article");
-    setHasDoi(false);
-    setLanguage("");
-    setSort("relevance");
-    const f: SearchFilters = {
-      query: filters.query,
-      openAccessOnly: false,
-      scope: "all",
-      workType: "article",
-      sort: "relevance",
-    };
-    setFilters(f);
-    setPage(1);
-    doSearch(f, 1);
+    const params = new URLSearchParams();
+    params.set("q", filters.query);
+    if (searchParams.get("ai") === "true") params.set("ai", "true");
+    router.push(`/search?${params.toString()}`);
   }
 
   const totalPages = Math.ceil(Math.min(total, 10000) / 20);
@@ -329,7 +370,6 @@ function SearchInner() {
 
   const renderFilters = () => (
     <div className="flex flex-col gap-5">
-
       {/* Search scope */}
       <div>
         <p className={labelCls}>Search in</p>
@@ -338,7 +378,10 @@ function SearchInner() {
             <button
               key={s.value}
               type="button"
-              onClick={() => { setScope(s.value); applyFilter({ scope: s.value }); }}
+              onClick={() => {
+                setScope(s.value);
+                applyFilter({ scope: s.value });
+              }}
               className={`rounded-lg border py-1.5 text-[12px] font-medium transition-colors ${
                 scope === s.value
                   ? "border-primary/40 bg-primary/10 text-primary"
@@ -356,13 +399,25 @@ function SearchInner() {
         <p className={labelCls}>Type</p>
         <Select
           value={workType}
-          onChange={(v) => { setWorkType(v); applyFilter({ workType: v }); }}
+          onChange={(v) => {
+            setWorkType(v);
+            applyFilter({ workType: v });
+          }}
           className="w-full justify-between border border-input bg-background"
           options={WORK_TYPES.map((t) => {
-            const c = facets && t.value
-              ? facets.types.find((x) => x.key.toLowerCase() === t.label.slice(0, -1).toLowerCase())?.count
-              : undefined;
-            return { value: t.value, label: t.label, hint: c ? `(${c.toLocaleString()})` : undefined };
+            const c =
+              facets && t.value
+                ? facets.types.find(
+                    (x) =>
+                      x.key.toLowerCase() ===
+                      t.label.slice(0, -1).toLowerCase(),
+                  )?.count
+                : undefined;
+            return {
+              value: t.value,
+              label: t.label,
+              hint: c ? `(${c.toLocaleString()})` : undefined,
+            };
           })}
         />
       </div>
@@ -372,7 +427,10 @@ function SearchInner() {
         <p className={labelCls}>Sort by</p>
         <Select
           value={sort}
-          onChange={(v) => { setSort(v as SearchSort); applyFilter({ sort: v as SearchSort }); }}
+          onChange={(v) => {
+            setSort(v as SearchSort);
+            applyFilter({ sort: v as SearchSort });
+          }}
           className="w-full justify-between border border-input bg-background"
           options={SORTS}
         />
@@ -449,7 +507,8 @@ function SearchInner() {
           onChange={(e) => setMinCit(e.target.value)}
           onBlur={() => {
             const val = minCit ? +minCit : undefined;
-            if (val !== filters.minCitations) applyFilter({ minCitations: val });
+            if (val !== filters.minCitations)
+              applyFilter({ minCitations: val });
           }}
           placeholder="e.g. 10"
           className={controlCls}
@@ -480,7 +539,10 @@ function SearchInner() {
         <p className={labelCls}>Language</p>
         <Select
           value={language}
-          onChange={(v) => { setLanguage(v); applyFilter({ language: v || undefined }); }}
+          onChange={(v) => {
+            setLanguage(v);
+            applyFilter({ language: v || undefined });
+          }}
           className="w-full justify-between border border-input bg-background"
           options={LANGUAGES}
         />
@@ -492,7 +554,11 @@ function SearchInner() {
       <div className="flex flex-col gap-1.5">
         <button
           type="button"
-          onClick={() => { const v = !oaOnly; setOaOnly(v); applyFilter({ openAccessOnly: v }); }}
+          onClick={() => {
+            const v = !oaOnly;
+            setOaOnly(v);
+            applyFilter({ openAccessOnly: v });
+          }}
           className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-[12px] font-medium transition-colors ${
             oaOnly
               ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
@@ -509,7 +575,11 @@ function SearchInner() {
         </button>
         <button
           type="button"
-          onClick={() => { const v = !hasDoi; setHasDoi(v); applyFilter({ hasDoi: v }); }}
+          onClick={() => {
+            const v = !hasDoi;
+            setHasDoi(v);
+            applyFilter({ hasDoi: v });
+          }}
           className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-[12px] font-medium transition-colors ${
             hasDoi
               ? "bg-primary/10 text-primary border border-primary/30"
@@ -517,7 +587,9 @@ function SearchInner() {
           }`}
         >
           <span className="size-3.5 shrink-0 flex items-center justify-center">
-            <span className={`size-2 rounded-full ${hasDoi ? "bg-primary" : "bg-muted-foreground/30"}`} />
+            <span
+              className={`size-2 rounded-full ${hasDoi ? "bg-primary" : "bg-muted-foreground/30"}`}
+            />
           </span>
           <span className="flex-1 text-left">Has DOI</span>
         </button>
@@ -535,7 +607,9 @@ function SearchInner() {
             e.preventDefault();
             if (!query.trim()) return;
             const isAi = searchParams.get("ai") === "true";
-            router.push(`/search?q=${encodeURIComponent(query.trim())}${isAi ? "&ai=true" : ""}`);
+            router.push(
+              `/search?q=${encodeURIComponent(query.trim())}${isAi ? "&ai=true" : ""}`,
+            );
           }}
         >
           <div className="relative flex items-center">
@@ -585,7 +659,7 @@ function SearchInner() {
                 <Sparkle className="mt-0.5 size-4 shrink-0 text-primary" />
                 <p className="text-muted-foreground">
                   <span className="font-semibold text-foreground">
-                    Semantic search:
+                    AI Search:
                   </span>{" "}
                   {aiExplanation}
                 </p>
@@ -596,7 +670,9 @@ function SearchInner() {
             {doiResult === "loading" && (
               <div className="flex flex-col items-center justify-center py-24 gap-3">
                 <SpinnerGap className="size-6 animate-spin text-primary" />
-                <p className="text-sm text-muted-foreground">Looking up DOI...</p>
+                <p className="text-sm text-muted-foreground">
+                  Looking up DOI...
+                </p>
               </div>
             )}
             {doiResult && doiResult !== "loading" && (
@@ -607,14 +683,17 @@ function SearchInner() {
                 <PaperCard work={doiResult} />
               </div>
             )}
-            {doiResult === null && !loading && !error && results.length === 0 &&
+            {doiResult === null &&
+              !loading &&
+              !error &&
+              results.length === 0 &&
               extractDoi(query) !== null && (
-              <EmptyState
-                icon={MagnifyingGlass}
-                title="DOI not found"
-                description="No paper matched that DOI in OpenAlex. Try searching by title instead."
-              />
-            )}
+                <EmptyState
+                  icon={MagnifyingGlass}
+                  title="DOI not found"
+                  description="No paper matched that DOI in EzCite. Try searching by title instead."
+                />
+              )}
 
             {!doiResult && loading && (
               <div className="flex flex-col items-center justify-center py-24 gap-3">
@@ -715,57 +794,70 @@ function SearchInner() {
               </>
             )}
 
-            {!doiResult && !loading && !error && results.length === 0 && filters.query && (
-              <div className="flex flex-col items-center py-16 text-center px-4">
-                <div className="mb-4 flex size-12 items-center justify-center rounded-2xl bg-muted">
-                  <MagnifyingGlass className="size-6 text-muted-foreground" weight="duotone" />
-                </div>
-                <p className="text-sm font-semibold text-foreground mb-1">
-                  No results for &quot;{filters.query}&quot;
-                </p>
-                <p className="text-sm text-muted-foreground max-w-xs mb-6">
-                  OpenAlex didn&apos;t find any matches. A few things to try:
-                </p>
+            {!doiResult &&
+              !loading &&
+              !error &&
+              results.length === 0 &&
+              filters.query && (
+                <div className="flex flex-col items-center py-16 text-center px-4">
+                  <div className="mb-4 flex size-12 items-center justify-center rounded-2xl bg-muted">
+                    <MagnifyingGlass
+                      className="size-6 text-muted-foreground"
+                      weight="duotone"
+                    />
+                  </div>
+                  <p className="text-sm font-semibold text-foreground mb-1">
+                    No results for &quot;{filters.query}&quot;
+                  </p>
+                  <p className="text-sm text-muted-foreground max-w-xs mb-6">
+                    EzCite didn&apos;t find any matches. A few things to try:
+                  </p>
 
-                <ul className="text-left text-sm text-muted-foreground space-y-2 mb-6 max-w-xs w-full">
-                  <li className="flex items-start gap-2">
-                    <span className="size-1.5 rounded-full bg-muted-foreground/40 shrink-0 mt-1.5" />
-                    Use fewer or simpler keywords
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <span className="size-1.5 rounded-full bg-muted-foreground/40 shrink-0 mt-1.5" />
-                    Search by a specific title or author name
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <span className="size-1.5 rounded-full bg-muted-foreground/40 shrink-0 mt-1.5" />
-                    Paste a DOI directly (e.g. <code className="bg-muted px-1 rounded text-xs font-mono">10.1038/...</code>)
-                  </li>
-                </ul>
+                  <ul className="text-left text-sm text-muted-foreground space-y-2 mb-6 max-w-xs w-full">
+                    <li className="flex items-start gap-2">
+                      <span className="size-1.5 rounded-full bg-muted-foreground/40 shrink-0 mt-1.5" />
+                      Use fewer or simpler keywords
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <span className="size-1.5 rounded-full bg-muted-foreground/40 shrink-0 mt-1.5" />
+                      Search by a specific title or author name
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <span className="size-1.5 rounded-full bg-muted-foreground/40 shrink-0 mt-1.5" />
+                      Paste a DOI directly (e.g.{" "}
+                      <code className="bg-muted px-1 rounded text-xs font-mono">
+                        10.1038/...
+                      </code>
+                      )
+                    </li>
+                  </ul>
 
-                <div className="flex flex-wrap items-center justify-center gap-2">
-                  {hasFilters && (
-                    <button
-                      type="button"
-                      onClick={clearFilters}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-sm font-medium hover:bg-muted transition"
-                    >
-                      <X className="size-3.5" /> Clear filters
-                    </button>
-                  )}
-                  {searchParams.get("ai") !== "true" && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        router.push(`/search?q=${encodeURIComponent(filters.query)}&ai=true`);
-                      }}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition"
-                    >
-                      <Sparkle className="size-3.5" /> Try semantic search
-                    </button>
-                  )}
+                  <div className="flex flex-wrap items-center justify-center gap-2">
+                    {hasFilters && (
+                      <button
+                        type="button"
+                        onClick={clearFilters}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-sm font-medium hover:bg-muted transition"
+                      >
+                        <X className="size-3.5" /> Clear filters
+                      </button>
+                    )}
+                    {searchParams.get("ai") !== "true" && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          router.push(
+                            `/search?q=${encodeURIComponent(filters.query)}&ai=true`,
+                          );
+                        }}
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition"
+                      >
+                        <Sparkle className="size-3.5" /> Try AI Search
+                      </button>
+                    )}
+                  </div>
                 </div>
-              </div>
-            )}
+              )}
 
             {!filters.query && !loading && (
               <div className="py-16">

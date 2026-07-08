@@ -51,6 +51,7 @@ function PaperDrawerContent() {
   const [loadingMoreCiting, setLoadingMoreCiting] = useState(false);
   const [tab, setTab] = useState<"references" | "citations">("references");
   const [loading, setLoading] = useState(true);
+  const [loadingTab, setLoadingTab] = useState(false);
   const [error, setError] = useState("");
   const [exportOpen, setExportOpen] = useState(false);
   const [citeCopied, setCiteCopied] = useState(false);
@@ -73,7 +74,13 @@ function PaperDrawerContent() {
     const title = w.display_name || w.title || "Untitled";
     const journal = w.primary_location?.source?.display_name ?? "";
     const doi = w.doi ? `https://doi.org/${w.doi}` : "";
-    return [authors + et, year, title + ".", journal ? `*${journal}*.` : "", doi]
+    return [
+      authors + et,
+      year,
+      title + ".",
+      journal ? `*${journal}*.` : "",
+      doi,
+    ]
       .filter(Boolean)
       .join(" ");
   }
@@ -104,6 +111,8 @@ function PaperDrawerContent() {
     async function load() {
       setLoading(true);
       setError("");
+      setRefs([]);
+      setCiting([]);
       setTab("references");
       setRefsPage(1);
       setCitingPage(1);
@@ -111,7 +120,9 @@ function PaperDrawerContent() {
         const data = await getWork(id as string);
         if (!isMounted) return;
         setWork(data);
+        setLoading(false);
 
+        setLoadingTab(true);
         const refPromise = data.referenced_works?.length
           ? getWorksByIds(
               data.referenced_works.slice(0, 20).map(openAlexIdToShort),
@@ -131,7 +142,10 @@ function PaperDrawerContent() {
         if (!isMounted) return;
         setError("Could not load paper.");
       } finally {
-        if (isMounted) setLoading(false);
+        if (isMounted) {
+          setLoading(false);
+          setLoadingTab(false);
+        }
       }
     }
 
@@ -409,37 +423,42 @@ function PaperDrawerContent() {
 
               {/* Tab selectors for References and Citations */}
               <div>
-                <div className="flex gap-1 mb-4 border-b border-border">
+                <div className="flex w-full mb-4 border-b border-border">
                   <button
                     type="button"
                     data-analytics="drawer_tab_references"
                     onClick={() => setTab("references")}
-                    className={`flex items-center gap-1.5 px-3 py-2 text-sm font-semibold uppercase tracking-wider border-b-2 -mb-px transition-colors ${
+                    className={`flex flex-1 items-center justify-center gap-2 py-3 px-4 text-[15px] font-bold uppercase tracking-wider border-b-2 -mb-px transition-colors ${
                       tab === "references"
-                        ? "border-primary text-foreground font-bold"
+                        ? "border-primary text-foreground font-extrabold"
                         : "border-transparent text-muted-foreground hover:text-foreground"
                     }`}
                   >
-                    <BookOpen className="size-3.5" /> References ({refs.length})
+                    <BookOpen className="size-4.5" /> References ({refs.length})
                   </button>
                   <button
                     type="button"
                     data-analytics="drawer_tab_citations"
                     onClick={() => setTab("citations")}
-                    className={`flex items-center gap-1.5 px-3 py-2 text-sm font-semibold uppercase tracking-wider border-b-2 -mb-px transition-colors ${
+                    className={`flex flex-1 items-center justify-center gap-2 py-3 px-4 text-[15px] font-bold uppercase tracking-wider border-b-2 -mb-px transition-colors ${
                       tab === "citations"
-                        ? "border-primary text-foreground font-bold"
+                        ? "border-primary text-foreground font-extrabold"
                         : "border-transparent text-muted-foreground hover:text-foreground"
                     }`}
                   >
-                    <Quotes className="size-3.5" /> Citations ({citing.length})
+                    <Quotes className="size-4.5" /> Citations ({citing.length})
                   </button>
                 </div>
 
                 {/* References tab content */}
                 {tab === "references" && (
                   <section>
-                    {refs.length === 0 ? (
+                    {loadingTab ? (
+                      <div className="flex flex-col items-center justify-center py-12 gap-2 text-sm text-muted-foreground">
+                        <SpinnerGap className="size-5 animate-spin text-primary" />
+                        Loading references…
+                      </div>
+                    ) : refs.length === 0 ? (
                       <p className="text-sm text-muted-foreground italic">
                         No references found.
                       </p>
@@ -531,7 +550,12 @@ function PaperDrawerContent() {
                 {/* Citations tab content */}
                 {tab === "citations" && (
                   <section>
-                    {citing.length === 0 ? (
+                    {loadingTab ? (
+                      <div className="flex flex-col items-center justify-center py-12 gap-2 text-sm text-muted-foreground">
+                        <SpinnerGap className="size-5 animate-spin text-primary" />
+                        Loading citations…
+                      </div>
+                    ) : citing.length === 0 ? (
                       <p className="text-sm text-muted-foreground italic">
                         No citations found in the system.
                       </p>

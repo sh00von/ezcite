@@ -1,7 +1,29 @@
 import { jwtVerify, SignJWT } from "jose";
 
 const getSecretKey = () => {
-  const secret = process.env.ADMIN_PASSWORD || "admin";
+  const isProd = process.env.NODE_ENV === "production";
+  const adminPassword = process.env.ADMIN_PASSWORD;
+
+  if (isProd) {
+    if (!adminPassword || adminPassword === "admin") {
+      throw new Error(
+        "CRITICAL: ADMIN_PASSWORD environment variable must be configured in production and cannot be 'admin'.",
+      );
+    }
+  }
+
+  const secret = process.env.JWT_SECRET;
+  if (!secret) {
+    if (isProd) {
+      throw new Error(
+        "CRITICAL: JWT_SECRET environment variable must be configured in production.",
+      );
+    }
+    // Fallback for development mode
+    return new TextEncoder().encode(
+      "dev_fallback_jwt_secret_key_at_least_32_characters_long",
+    );
+  }
   return new TextEncoder().encode(secret);
 };
 

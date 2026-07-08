@@ -62,7 +62,8 @@ export function PaperCard({ work, className, highlight }: PaperCardProps) {
   const shortId = openAlexIdToShort(work.id);
   const added = ids.has(shortId);
 
-  const authors = work.authorships?.slice(0, 3).map((a) => a.author.display_name) ?? [];
+  const authors =
+    work.authorships?.slice(0, 3).map((a) => a.author.display_name) ?? [];
   const moreAuthors = (work.authorships?.length ?? 0) - 3;
   const isOA = work.open_access?.is_oa;
   const journal = work.primary_location?.source?.display_name;
@@ -75,7 +76,10 @@ export function PaperCard({ work, className, highlight }: PaperCardProps) {
 
   function handleToggle() {
     const now = toggle(work);
-    toast(now ? "Added to your list" : "Removed from list", now ? "success" : "info");
+    toast(
+      now ? "Added to your list" : "Removed from list",
+      now ? "success" : "info",
+    );
   }
 
   const drawerUrl = (() => {
@@ -122,7 +126,9 @@ export function PaperCard({ work, className, highlight }: PaperCardProps) {
         {/* Meta line */}
         <p className="mt-1 text-[12px] text-muted-foreground line-clamp-1">
           {authors.join(", ")}
-          {moreAuthors > 0 && <span className="text-muted-foreground/60"> +{moreAuthors}</span>}
+          {moreAuthors > 0 && (
+            <span className="text-muted-foreground/60"> +{moreAuthors}</span>
+          )}
           {year ? ` · ${year}` : ""}
           {journal ? ` · ${journal}` : ""}
         </p>
@@ -132,7 +138,9 @@ export function PaperCard({ work, className, highlight }: PaperCardProps) {
           <span className="flex items-center gap-1 text-[12px] text-muted-foreground/70">
             <Quotes className="size-3" />
             {(work.cited_by_count ?? 0).toLocaleString()} citations
-            {!isOA && <Lock className="size-2.5 ml-1.5 text-muted-foreground/40" />}
+            {!isOA && (
+              <Lock className="size-2.5 ml-1.5 text-muted-foreground/40" />
+            )}
           </span>
 
           <div className="flex shrink-0 items-center gap-1.5">

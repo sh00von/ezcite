@@ -1,4 +1,10 @@
-import { ArrowSquareOut, Database, FileText, Globe, ShieldCheck } from "@phosphor-icons/react/dist/ssr";
+import {
+  ArrowSquareOut,
+  Database,
+  FileText,
+  Globe,
+  ShieldCheck,
+} from "@phosphor-icons/react/dist/ssr";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -38,27 +44,39 @@ const FACTS = [
 ];
 
 const WORK_TYPES = [
-  { type: "Articles", desc: "Peer-reviewed journal papers across all disciplines" },
+  {
+    type: "Articles",
+    desc: "Peer-reviewed journal papers across all disciplines",
+  },
   { type: "Reviews", desc: "Systematic and narrative literature reviews" },
-  { type: "Book chapters", desc: "Chapters from scholarly books and edited volumes" },
+  {
+    type: "Book chapters",
+    desc: "Chapters from scholarly books and edited volumes",
+  },
   { type: "Conference papers", desc: "Proceedings from academic conferences" },
   { type: "Datasets", desc: "Published research datasets with DOIs" },
-  { type: "Preprints", desc: "Early-stage research from arXiv, bioRxiv, SSRN, and others" },
+  {
+    type: "Preprints",
+    desc: "Early-stage research from arXiv, bioRxiv, SSRN, and others",
+  },
 ];
 
 export default function DataSourcePage() {
   return (
     <div className="bg-background">
       <div className="mx-auto max-w-3xl px-6 py-16 sm:py-24">
-
         {/* Header */}
         <div className="mb-14">
-          <p className="text-[13px] font-medium text-primary uppercase tracking-widest mb-4">Data Source</p>
+          <p className="text-[13px] font-medium text-primary uppercase tracking-widest mb-4">
+            Data Source
+          </p>
           <h1 className="text-[2.25rem] sm:text-[2.75rem] font-extrabold tracking-tight text-foreground leading-[1.1]">
             Where does EzCite's data come from?
           </h1>
           <p className="mt-5 text-[16px] text-muted-foreground leading-relaxed">
-            EzCite does not collect or host scholarly content. All paper metadata — titles, authors, abstracts, citations, and DOIs — is sourced from OpenAlex, a free and open index of global research.
+            EzCite does not collect or host scholarly content. All paper
+            metadata — titles, authors, abstracts, citations, and DOIs — is
+            sourced from OpenAlex, a free and open index of global research.
           </p>
         </div>
 
@@ -69,7 +87,9 @@ export default function DataSourcePage() {
           {FACTS.map(({ icon: Icon, label, value }) => (
             <div key={label}>
               <Icon className="size-5 text-muted-foreground mb-2" />
-              <p className="text-[22px] font-extrabold text-foreground leading-none">{value}</p>
+              <p className="text-[22px] font-extrabold text-foreground leading-none">
+                {value}
+              </p>
               <p className="text-[12px] text-muted-foreground mt-1">{label}</p>
             </div>
           ))}
@@ -88,24 +108,42 @@ export default function DataSourcePage() {
               className="h-16 w-auto object-contain"
             />
           </div>
-          <h2 className="text-[17px] font-bold text-foreground mb-4">About OpenAlex</h2>
+          <h2 className="text-[17px] font-bold text-foreground mb-4">
+            About OpenAlex
+          </h2>
           <div className="space-y-4 text-[15px] text-muted-foreground leading-relaxed">
             <p>
-              OpenAlex is a free, open, and comprehensive catalog of the world's scholarly works, built and maintained by{" "}
-              <a href="https://ourresearch.org" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
+              OpenAlex is a free, open, and comprehensive catalog of the world's
+              scholarly works, built and maintained by{" "}
+              <a
+                href="https://ourresearch.org"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-primary hover:underline"
+              >
                 OurResearch
               </a>
-              . It launched in 2022 as a replacement for the discontinued Microsoft Academic Graph.
+              . It launched in 2022 as a replacement for the discontinued
+              Microsoft Academic Graph.
             </p>
             <p>
-              OpenAlex indexes works from publishers, repositories, preprint servers, and institutional databases — including Crossref, PubMed, arXiv, DOAJ, and thousands of institutional repositories worldwide.
+              OpenAlex indexes works from publishers, repositories, preprint
+              servers, and institutional databases — including Crossref, PubMed,
+              arXiv, DOAJ, and thousands of institutional repositories
+              worldwide.
             </p>
             <p>
               All data is available under the{" "}
-              <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
+              <a
+                href="https://creativecommons.org/publicdomain/zero/1.0/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-primary hover:underline"
+              >
                 CC0 1.0 Universal Public Domain Dedication
               </a>
-              , meaning it can be freely used, shared, and built upon with no restrictions.
+              , meaning it can be freely used, shared, and built upon with no
+              restrictions.
             </p>
           </div>
           <a
@@ -120,12 +158,21 @@ export default function DataSourcePage() {
 
         {/* What's indexed */}
         <section className="mb-14">
-          <h2 className="text-[17px] font-bold text-foreground mb-5">What types of works are indexed?</h2>
+          <h2 className="text-[17px] font-bold text-foreground mb-5">
+            What types of works are indexed?
+          </h2>
           <div className="divide-y divide-border border-t border-b border-border">
             {WORK_TYPES.map(({ type, desc }) => (
-              <div key={type} className="flex items-start justify-between gap-4 py-3.5">
-                <span className="text-[14px] font-medium text-foreground shrink-0">{type}</span>
-                <span className="text-[13px] text-muted-foreground text-right">{desc}</span>
+              <div
+                key={type}
+                className="flex items-start justify-between gap-4 py-3.5"
+              >
+                <span className="text-[14px] font-medium text-foreground shrink-0">
+                  {type}
+                </span>
+                <span className="text-[13px] text-muted-foreground text-right">
+                  {desc}
+                </span>
               </div>
             ))}
           </div>
@@ -133,7 +180,9 @@ export default function DataSourcePage() {
 
         {/* What EzCite does NOT store */}
         <section className="mb-14">
-          <h2 className="text-[17px] font-bold text-foreground mb-4">What EzCite does not store</h2>
+          <h2 className="text-[17px] font-bold text-foreground mb-4">
+            What EzCite does not store
+          </h2>
           <ul className="space-y-2 text-[15px] text-muted-foreground">
             {[
               "Full paper text or PDF files",
@@ -151,14 +200,26 @@ export default function DataSourcePage() {
 
         {/* Attribution */}
         <section className="rounded-xl border border-border bg-muted/30 px-6 py-5">
-          <h2 className="text-[14px] font-bold text-foreground mb-2">Attribution</h2>
+          <h2 className="text-[14px] font-bold text-foreground mb-2">
+            Attribution
+          </h2>
           <p className="text-[13px] text-muted-foreground leading-relaxed">
             Scholarly metadata provided by{" "}
-            <a href="https://openalex.org" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
+            <a
+              href="https://openalex.org"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-primary hover:underline"
+            >
               OpenAlex
             </a>{" "}
             under{" "}
-            <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
+            <a
+              href="https://creativecommons.org/publicdomain/zero/1.0/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-primary hover:underline"
+            >
               CC0 1.0
             </a>
             . EzCite is not affiliated with OpenAlex or OurResearch.
@@ -180,7 +241,6 @@ export default function DataSourcePage() {
             About EzCite →
           </Link>
         </div>
-
       </div>
     </div>
   );

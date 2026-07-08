@@ -28,6 +28,7 @@ import {
   formatCitation,
   generateBibTeX,
   generateRIS,
+  generateMarkdown,
   getListPapers,
   removeFromList,
   updateListPaperNotes,
@@ -51,7 +52,9 @@ function ExportMenu({
   const toast = useToast();
   const [open, setOpen] = useState(false);
 
-  function run(format: "bibtex" | "ris" | "apa" | "mla" | "chicago") {
+  function run(
+    format: "bibtex" | "ris" | "apa" | "mla" | "chicago" | "markdown",
+  ) {
     if (!works.length) return;
     let content: string;
     let ext = "txt";
@@ -64,6 +67,10 @@ function ExportMenu({
       content = works.map(generateRIS).join("\n\n");
       ext = "ris";
       mime = "application/x-research-info-systems";
+    } else if (format === "markdown") {
+      content = works.map(generateMarkdown).join("\n\n");
+      ext = "md";
+      mime = "text/markdown";
     } else {
       content = works.map((w) => formatCitation(w, format)).join("\n\n");
     }
@@ -104,6 +111,7 @@ function ExportMenu({
               [
                 { fmt: "bibtex", label: "BibTeX (.bib)" },
                 { fmt: "ris", label: "RIS (.ris)" },
+                { fmt: "markdown", label: "Markdown (.md)" },
                 { fmt: "apa", label: "APA" },
                 { fmt: "mla", label: "MLA" },
                 { fmt: "chicago", label: "Chicago" },
@@ -189,20 +197,23 @@ function yearDotColor(year: number): string {
 /* ═══════════════════════════════════════════════════
    Similar paper card (discovery-style, not table row)
    ═══════════════════════════════════════════════════ */
-function SimilarCard({
-  node,
-  onAdd,
-}: {
-  node: NetNode;
-  onAdd: () => void;
-}) {
+function SimilarCard({ node, onAdd }: { node: NetNode; onAdd: () => void }) {
   const w = node.work;
   const shortId = openAlexIdToShort(w.id);
-  const authors = w.authorships?.slice(0, 2).map((a) => a.author.display_name) ?? [];
+  const authors =
+    w.authorships?.slice(0, 2).map((a) => a.author.display_name) ?? [];
   const moreAuthors = (w.authorships?.length ?? 0) - 2;
   const journal = w.primary_location?.source?.display_name ?? "";
   const year = w.publication_year ?? 0;
   const dotColor = yearDotColor(year);
+
+  const currentYear = new Date().getFullYear();
+  const isFoundational =
+    !node.isSeed &&
+    (node.importance ?? 0) >= 0.65 &&
+    (w.cited_by_count ?? 0) >= 50;
+  const isRecent =
+    !node.isSeed && year >= currentYear - 2 && (node.sharedRefsCount ?? 0) >= 2;
 
   return (
     <div className="group flex items-start justify-between gap-4 py-4 border-b border-border/60 last:border-0">
@@ -223,13 +234,36 @@ function SimilarCard({
           </Link>
           <p className="mt-1 text-[12px] text-muted-foreground line-clamp-1">
             {authors.join(", ")}
-            {moreAuthors > 0 && <span className="text-muted-foreground/60"> +{moreAuthors}</span>}
+            {moreAuthors > 0 && (
+              <span className="text-muted-foreground/60"> +{moreAuthors}</span>
+            )}
             {year ? ` · ${year}` : ""}
             {journal ? ` · ${journal}` : ""}
           </p>
-          <p className="mt-0.5 text-[12px] text-muted-foreground/70">
-            {(w.cited_by_count ?? 0).toLocaleString()} citations
-          </p>
+          <div className="mt-1 flex flex-wrap items-center gap-1.5">
+            <span className="text-[12px] text-muted-foreground/75">
+              {(w.cited_by_count ?? 0).toLocaleString()} citations
+            </span>
+            {node.sharedRefsCount !== undefined && node.sharedRefsCount > 0 && (
+              <>
+                <span className="text-muted-foreground/30 text-[10px]">·</span>
+                <span className="text-[12px] text-primary/80 font-medium bg-primary/5 px-1.5 py-0.5 rounded">
+                  {node.sharedRefsCount} shared{" "}
+                  {node.sharedRefsCount === 1 ? "ref" : "refs"}
+                </span>
+              </>
+            )}
+            {isFoundational && (
+              <span className="inline-flex items-center gap-0.5 rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 border border-amber-200/50">
+                🏛️ Foundational
+              </span>
+            )}
+            {isRecent && (
+              <span className="inline-flex items-center gap-0.5 rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 border border-emerald-200/50">
+                ⚡ Recent
+              </span>
+            )}
+          </div>
         </div>
       </div>
 
@@ -276,6 +310,7 @@ function ListInner() {
   const [keywords, setKeywords] = useState("");
   const [minYear, setMinYear] = useState("");
   const [maxYear, setMaxYear] = useState("");
+  const [scope, setScope] = useState<"focused" | "broad">("focused");
 
   const reload = useCallback(() => {
     setPapers(getListPapers());
@@ -330,16 +365,20 @@ function ListInner() {
       return;
     }
 
+    setLoadingNet(true);
+
     const timer = setTimeout(() => {
-      setLoadingNet(true);
-      buildNetwork(activePapers.slice(0, 10).map((p) => p.id))
+      buildNetwork(
+        activePapers.slice(0, 10).map((p) => p.id),
+        scope,
+      )
         .then(setNetwork)
         .catch(() => toast("Could not build graph", "error"))
         .finally(() => setLoadingNet(false));
     }, 1500);
 
     return () => clearTimeout(timer);
-  }, [activePapers, toast]);
+  }, [activePapers, scope, toast]);
 
   // Reset similar limit when network changes
   useEffect(() => {
@@ -543,7 +582,11 @@ function ListInner() {
           onClose={() => setShowImport(false)}
           onImported={(count) => {
             reload();
-            if (count > 0) toast(`Imported ${count} paper${count !== 1 ? "s" : ""} to your list`, "success");
+            if (count > 0)
+              toast(
+                `Imported ${count} paper${count !== 1 ? "s" : ""} to your list`,
+                "success",
+              );
             setShowImport(false);
           }}
         />
@@ -578,9 +621,12 @@ function ListInner() {
             {/* Empty state header */}
             <div className="text-center mb-10">
               <BookmarkSimple className="size-8 text-muted-foreground/40 mx-auto mb-3" />
-              <h2 className="text-[17px] font-bold text-foreground mb-1">Your list is empty</h2>
+              <h2 className="text-[17px] font-bold text-foreground mb-1">
+                Your list is empty
+              </h2>
               <p className="text-sm text-muted-foreground mb-5">
-                Search for papers and save them, or start with one of these landmark works.
+                Search for papers and save them, or start with one of these
+                landmark works.
               </p>
               <div className="flex items-center justify-center gap-2">
                 <Link
@@ -606,11 +652,45 @@ function ListInner() {
               </p>
               <div className="space-y-0 divide-y divide-border">
                 {[
-                  { title: "Attention Is All You Need", authors: "Vaswani et al.", year: 2017, field: "AI", doi: "10.65215/2q58a426" },
-                  { title: "Highly Accurate Protein Structure Prediction with AlphaFold", authors: "Jumper et al.", year: 2021, field: "Biology", doi: "10.1038/s41586-021-03819-2" },
-                  { title: "A Programmable Dual-RNA–Guided DNA Endonuclease in Adaptive Bacterial Immunity", authors: "Jinek et al.", year: 2012, field: "Genetics", doi: "10.1126/science.1225829" },
-                  { title: "Observation of Gravitational Waves from a Binary Black Hole Merger", authors: "Abbott et al.", year: 2016, field: "Physics", doi: "10.1103/physrevlett.116.061102" },
-                  { title: "Molecular Structure of Nucleic Acids: A Structure for Deoxyribose Nucleic Acid", authors: "Watson & Crick", year: 1953, field: "Biology", doi: "10.1038/171737a0" },
+                  {
+                    title: "Attention Is All You Need",
+                    authors: "Vaswani et al.",
+                    year: 2017,
+                    field: "AI",
+                    doi: "10.65215/2q58a426",
+                  },
+                  {
+                    title:
+                      "Highly Accurate Protein Structure Prediction with AlphaFold",
+                    authors: "Jumper et al.",
+                    year: 2021,
+                    field: "Biology",
+                    doi: "10.1038/s41586-021-03819-2",
+                  },
+                  {
+                    title:
+                      "A Programmable Dual-RNA–Guided DNA Endonuclease in Adaptive Bacterial Immunity",
+                    authors: "Jinek et al.",
+                    year: 2012,
+                    field: "Genetics",
+                    doi: "10.1126/science.1225829",
+                  },
+                  {
+                    title:
+                      "Observation of Gravitational Waves from a Binary Black Hole Merger",
+                    authors: "Abbott et al.",
+                    year: 2016,
+                    field: "Physics",
+                    doi: "10.1103/physrevlett.116.061102",
+                  },
+                  {
+                    title:
+                      "Molecular Structure of Nucleic Acids: A Structure for Deoxyribose Nucleic Acid",
+                    authors: "Watson & Crick",
+                    year: 1953,
+                    field: "Biology",
+                    doi: "10.1038/171737a0",
+                  },
                 ].map((paper) => (
                   <Link
                     key={paper.doi}
@@ -652,9 +732,13 @@ function ListInner() {
                 {activePapers.map((sp) => {
                   const w = sp.work;
                   const shortId = openAlexIdToShort(w.id);
-                  const authors = w.authorships?.slice(0, 2).map((a) => a.author.display_name) ?? [];
+                  const authors =
+                    w.authorships
+                      ?.slice(0, 2)
+                      .map((a) => a.author.display_name) ?? [];
                   const moreAuthors = (w.authorships?.length ?? 0) - 2;
-                  const journal = w.primary_location?.source?.display_name ?? "";
+                  const journal =
+                    w.primary_location?.source?.display_name ?? "";
                   const year = w.publication_year ?? 0;
                   const dotColor = yearDotColor(year);
 
@@ -689,11 +773,18 @@ function ListInner() {
                           </Link>
                           <p className="mt-1 text-[12px] text-muted-foreground line-clamp-1">
                             {sp.isOptimistic ? (
-                              <span className="italic text-muted-foreground/60">Saving…</span>
+                              <span className="italic text-muted-foreground/60">
+                                Saving…
+                              </span>
                             ) : (
                               <>
                                 {authors.join(", ")}
-                                {moreAuthors > 0 && <span className="text-muted-foreground/60"> +{moreAuthors}</span>}
+                                {moreAuthors > 0 && (
+                                  <span className="text-muted-foreground/60">
+                                    {" "}
+                                    +{moreAuthors}
+                                  </span>
+                                )}
                                 {year ? ` · ${year}` : ""}
                                 {journal ? ` · ${journal}` : ""}
                               </>
@@ -753,8 +844,8 @@ function ListInner() {
                 })}
               </div>
 
-              <div className="flex justify-between items-center gap-2 border-t border-border pt-3 mt-1">
-                {!isUrlShared ? (
+              <div className="flex justify-start items-center gap-2 border-t border-border pt-3 mt-1">
+                {!isUrlShared && (
                   <button
                     type="button"
                     onClick={() => setShowImport(true)}
@@ -762,7 +853,7 @@ function ListInner() {
                   >
                     <Upload className="size-3.5" /> Import BibTeX
                   </button>
-                ) : <span />}
+                )}
                 <ExportMenu
                   works={activePapers.map((p) => p.work)}
                   filename="saved-papers"
@@ -776,6 +867,36 @@ function ListInner() {
               icon={TreeStructure}
               badge={network?.nodes.length ?? undefined}
               subtitle="Saved papers and their neighbours — drag to pan, scroll to zoom, click a node to open it."
+              action={
+                <div className="flex items-center gap-1 rounded-lg border border-border p-1 bg-muted/40 shrink-0">
+                  <button
+                    key="focused"
+                    type="button"
+                    onClick={() => setScope("focused")}
+                    className={cn(
+                      "rounded px-3 py-1.5 text-xs font-bold transition-all uppercase tracking-wider",
+                      scope === "focused"
+                        ? "bg-primary text-primary-foreground shadow-sm"
+                        : "text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    Focused
+                  </button>
+                  <button
+                    key="broad"
+                    type="button"
+                    onClick={() => setScope("broad")}
+                    className={cn(
+                      "rounded px-3 py-1.5 text-xs font-bold transition-all uppercase tracking-wider",
+                      scope === "broad"
+                        ? "bg-primary text-primary-foreground shadow-sm"
+                        : "text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    Broad
+                  </button>
+                </div>
+              }
             >
               <div className="h-[520px] relative bg-muted/10">
                 {loadingNet ? (
@@ -811,14 +932,25 @@ function ListInner() {
                   { label: "2000–09", color: "#22c55e" },
                   { label: "Pre-2000", color: "#8b5cf6" },
                 ].map(({ label, color }) => (
-                  <span key={label} className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-                    <span className="size-2 rounded-full" style={{ background: color }} />
+                  <span
+                    key={label}
+                    className="flex items-center gap-1.5 text-[11px] text-muted-foreground"
+                  >
+                    <span
+                      className="size-2 rounded-full"
+                      style={{ background: color }}
+                    />
                     {label}
                   </span>
                 ))}
               </div>
 
-              {similar.length === 0 ? (
+              {loadingNet ? (
+                <div className="flex flex-col items-center justify-center py-16 gap-2 text-sm text-muted-foreground">
+                  <SpinnerGap className="size-5 animate-spin text-primary" />
+                  Calculating recommendations…
+                </div>
+              ) : similar.length === 0 ? (
                 <p className="py-8 text-center text-sm text-muted-foreground">
                   No similar papers found yet.
                 </p>
@@ -842,8 +974,15 @@ function ListInner() {
               {similar.length > 0 && (
                 <div className="flex items-center justify-between border-t border-border pt-3 mt-1">
                   <p className="text-[12px] text-muted-foreground">
-                    Showing <span className="font-medium text-foreground">{similar.length}</span> of{" "}
-                    <span className="font-medium text-foreground">{totalSimilarCount}</span> similar papers
+                    Showing{" "}
+                    <span className="font-medium text-foreground">
+                      {similar.length}
+                    </span>{" "}
+                    of{" "}
+                    <span className="font-medium text-foreground">
+                      {totalSimilarCount}
+                    </span>{" "}
+                    similar papers
                   </p>
                   <div className="flex gap-2">
                     {similar.length < totalSimilarCount && (
@@ -888,7 +1027,9 @@ function ListInner() {
 
         {/* Tags */}
         <div className="mt-4">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground mb-2">Tags</p>
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground mb-2">
+            Tags
+          </p>
           {selectedPaper && selectedPaper.tags.length > 0 && (
             <div className="flex flex-wrap gap-1.5 mb-2">
               {selectedPaper.tags.map((tag) => (

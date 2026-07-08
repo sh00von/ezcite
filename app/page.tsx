@@ -1,6 +1,20 @@
 "use client";
 
-import { ArrowUp, BookmarkSimple, CaretDown, CaretUp, Check, ClockCounterClockwise, Graph, LockOpen, MagnifyingGlass, Sparkle, Upload, UsersThree, X } from "@phosphor-icons/react";
+import {
+  ArrowUp,
+  BookmarkSimple,
+  CaretDown,
+  CaretUp,
+  Check,
+  ClockCounterClockwise,
+  Graph,
+  LockOpen,
+  MagnifyingGlass,
+  Sparkle,
+  Upload,
+  UsersThree,
+  X,
+} from "@phosphor-icons/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { trackEvent } from "@/hooks/useAnalytics";
@@ -153,7 +167,9 @@ export default function HomePage() {
         </h1>
 
         <p className="mt-6 max-w-xl text-[15px] text-muted-foreground leading-relaxed">
-          Save a few papers. EzCite maps how they cite each other, ranks the most influential ones, and surfaces what you're missing — all without leaving your browser.
+          Save a few papers. EzCite maps how they cite each other, ranks the
+          most influential ones, and surfaces what you're missing — all without
+          leaving your browser.
         </p>
 
         {/* Search */}
@@ -222,7 +238,10 @@ export default function HomePage() {
                         value: String(CURRENT_YEAR - 1),
                         label: "Since last year",
                       },
-                      { value: String(CURRENT_YEAR - 5), label: "Last 5 years" },
+                      {
+                        value: String(CURRENT_YEAR - 5),
+                        label: "Last 5 years",
+                      },
                       {
                         value: String(CURRENT_YEAR - 10),
                         label: "Last 10 years",
@@ -240,7 +259,7 @@ export default function HomePage() {
                     onClick={() => setAiMenuOpen(!aiMenuOpen)}
                     className="flex items-center gap-1.5 rounded-md bg-muted/40 hover:bg-muted px-3 py-1.5 text-[15px] font-medium text-foreground transition"
                   >
-                    {aiMode ? "semantic" : "boolean"}
+                    {aiMode ? "AI Search" : "Keyword"}
                     <CaretDown className="size-3.5 text-muted-foreground" />
                   </button>
 
@@ -257,7 +276,7 @@ export default function HomePage() {
                       >
                         <div>
                           <p className="text-sm font-medium text-foreground">
-                            Boolean
+                            Keyword
                           </p>
                           <p className="mt-0.5 text-[13px] text-muted-foreground">
                             Keyword search with operators
@@ -279,7 +298,7 @@ export default function HomePage() {
                         <div>
                           <div className="flex items-center gap-2">
                             <p className="text-sm font-medium text-foreground">
-                              Semantic
+                              AI Search
                             </p>
                             <span className="rounded-full bg-muted-foreground/15 px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
                               beta
@@ -300,33 +319,50 @@ export default function HomePage() {
             </div>
 
             {/* Search history dropdown */}
-            {historyOpen && searchHistory.length > 0 && (
-              <div
-                ref={historyRef}
-                className="absolute left-0 right-0 top-full mt-1 z-50 rounded-xl border border-border bg-card shadow-lg overflow-hidden"
-              >
-                <div className="px-3 py-2 border-b border-border/50">
-                  <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Recent searches</span>
-                </div>
-                {searchHistory.map((h) => (
-                  <div
-                    key={h}
-                    className="flex items-center gap-3 px-4 py-2.5 hover:bg-muted transition-colors group cursor-pointer"
-                    onMouseDown={() => handleHistorySelect(h)}
-                  >
-                    <ClockCounterClockwise className="size-3.5 shrink-0 text-muted-foreground" />
-                    <span className="flex-1 text-sm text-foreground">{h}</span>
-                    <button
-                      type="button"
-                      onMouseDown={(e) => { e.stopPropagation(); removeFromHistory(h); }}
-                      className="opacity-0 group-hover:opacity-100 p-1 rounded hover:bg-muted-foreground/10 transition"
-                    >
-                      <X className="size-3 text-muted-foreground" />
-                    </button>
+            {(() => {
+              const filteredHistory = query.trim()
+                ? searchHistory.filter((h) =>
+                    h.toLowerCase().includes(query.toLowerCase().trim()),
+                  )
+                : searchHistory;
+
+              if (!historyOpen || filteredHistory.length === 0) return null;
+
+              return (
+                <div
+                  ref={historyRef}
+                  className="absolute left-0 right-0 top-full mt-1 z-50 rounded-xl border border-border bg-card shadow-lg overflow-hidden"
+                >
+                  <div className="px-3 py-2 border-b border-border/50">
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                      {query.trim() ? "Matching searches" : "Recent searches"}
+                    </span>
                   </div>
-                ))}
-              </div>
-            )}
+                  {filteredHistory.map((h) => (
+                    <div
+                      key={h}
+                      className="flex items-center gap-3 px-4 py-2.5 hover:bg-muted transition-colors group cursor-pointer"
+                      onMouseDown={() => handleHistorySelect(h)}
+                    >
+                      <ClockCounterClockwise className="size-3.5 shrink-0 text-muted-foreground" />
+                      <span className="flex-1 text-sm text-foreground">
+                        {h}
+                      </span>
+                      <button
+                        type="button"
+                        onMouseDown={(e) => {
+                          e.stopPropagation();
+                          removeFromHistory(h);
+                        }}
+                        className="opacity-0 group-hover:opacity-100 p-1 rounded hover:bg-muted-foreground/10 transition"
+                      >
+                        <X className="size-3 text-muted-foreground" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              );
+            })()}
           </div>
         </form>
 
@@ -388,7 +424,7 @@ export default function HomePage() {
               {
                 step: "1",
                 title: "Search by topic or keyword",
-                desc: "Type a topic in plain English — or paste an exact title. EzCite searches 250M+ papers using either keyword matching or semantic (meaning-based) AI search. Filter by date, paper type, or open access.",
+                desc: "Type a topic in plain English — or paste an exact title. EzCite searches 250M+ papers using either keyword matching or AI search. Filter by date, paper type, or open access.",
               },
               {
                 step: "2",
@@ -437,8 +473,8 @@ export default function HomePage() {
               },
               {
                 icon: <Sparkle className="size-9 text-foreground/50" />,
-                title: "Semantic Search",
-                desc: "Don't know the exact title? Describe the concept. Our AI-powered semantic mode understands meaning, not just words — finding relevant papers even when keywords don't match.",
+                title: "AI Search",
+                desc: "Don't know the exact title? Describe the concept. Our AI Search mode understands meaning, not just words — finding relevant papers even when keywords don't match.",
               },
               {
                 icon: <BookmarkSimple className="size-9 text-foreground/50" />,
@@ -451,13 +487,8 @@ export default function HomePage() {
                 desc: "Export your saved papers in APA, MLA, Chicago, BibTeX, or RIS format. Copy to clipboard or download as a file — ready to paste into Word, LaTeX, Zotero, or Mendeley.",
               },
             ].map(({ icon, title, desc }) => (
-              <div
-                key={title}
-                className="flex flex-col gap-3 px-1"
-              >
-                <div className="leading-none">
-                  {icon}
-                </div>
+              <div key={title} className="flex flex-col gap-3 px-1">
+                <div className="leading-none">{icon}</div>
                 <h3 className="text-[14px] font-bold text-foreground">
                   {title}
                 </h3>
