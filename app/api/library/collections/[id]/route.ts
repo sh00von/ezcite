@@ -38,10 +38,16 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
 
   const { id } = await params;
 
-  await db.delete(savedPapers).where(eq(savedPapers.collectionId, id));
-  await db
-    .delete(collections)
+  // Verify ownership before deleting anything
+  const [owned] = await db
+    .select({ id: collections.id })
+    .from(collections)
     .where(and(eq(collections.id, id), eq(collections.userId, user.id)));
+
+  if (!owned) return NextResponse.json({ error: "Not found" }, { status: 404 });
+
+  await db.delete(savedPapers).where(eq(savedPapers.collectionId, id));
+  await db.delete(collections).where(eq(collections.id, id));
 
   return new NextResponse(null, { status: 204 });
 }

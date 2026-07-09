@@ -29,6 +29,16 @@ export async function POST(req: NextRequest) {
   const body = await req.json();
   const { id, name, description = "", color = "#6366f1", createdAt, updatedAt } = body;
 
+  if (!name || typeof name !== "string" || name.trim().length === 0) {
+    return NextResponse.json({ error: "Collection name is required." }, { status: 400 });
+  }
+  if (name.length > 100) {
+    return NextResponse.json({ error: "Collection name must be 100 characters or fewer." }, { status: 400 });
+  }
+  if (typeof description === "string" && description.length > 500) {
+    return NextResponse.json({ error: "Description must be 500 characters or fewer." }, { status: 400 });
+  }
+
   const [row] = await db
     .insert(collections)
     .values({

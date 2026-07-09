@@ -506,7 +506,7 @@ function PaperDrawerContent() {
                     </h2>
                     <textarea
                       value={notesValue}
-                      onChange={e => setNotesValue(e.target.value)}
+                      onChange={e => { if (e.target.value.length <= 2000) setNotesValue(e.target.value); }}
                       onBlur={() => {
                         if (notesValue !== (savedPaper?.notes ?? "")) {
                           updateNotes(workShortId, notesValue);
@@ -514,8 +514,12 @@ function PaperDrawerContent() {
                       }}
                       placeholder="Add your notes about this paper…"
                       rows={3}
+                      maxLength={2000}
                       className="w-full resize-none rounded-lg border border-border bg-muted/30 px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground outline-none focus:border-ring focus:ring-1 focus:ring-ring transition"
                     />
+                    {notesValue.length > 1800 && (
+                      <p className="mt-1 text-right text-xs text-muted-foreground">{notesValue.length}/2000</p>
+                    )}
                   </div>
                   <div>
                     <h2 className="mb-2 flex items-center gap-1.5 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
@@ -541,8 +545,8 @@ function PaperDrawerContent() {
                       onKeyDown={e => {
                         if ((e.key === "Enter" || e.key === ",") && tagInput.trim()) {
                           e.preventDefault();
-                          const newTag = tagInput.trim().replace(/,$/, "");
-                          if (newTag && !(savedPaper?.tags ?? []).includes(newTag)) {
+                          const newTag = tagInput.trim().replace(/,$/, "").slice(0, 50);
+                          if (newTag && !(savedPaper?.tags ?? []).includes(newTag) && (savedPaper?.tags ?? []).length < 20) {
                             updateTags(workShortId, [...(savedPaper?.tags ?? []), newTag]);
                           }
                           setTagInput("");

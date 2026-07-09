@@ -18,6 +18,13 @@ export async function POST(req: NextRequest) {
   if (!Array.isArray(store.collections)) {
     return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
   }
+  if (store.collections.length > 50) {
+    return NextResponse.json({ error: "Too many collections. Maximum 50 per import." }, { status: 400 });
+  }
+  const totalPapers = store.collections.reduce((n, c) => n + (c.papers?.length ?? 0), 0);
+  if (totalPapers > 2000) {
+    return NextResponse.json({ error: "Too many papers. Maximum 2000 per import." }, { status: 400 });
+  }
 
   let collectionsImported = 0;
   let papersImported = 0;
