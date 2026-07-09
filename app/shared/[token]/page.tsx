@@ -222,29 +222,7 @@ export default function SharedCollectionPage({ params }: { params: Promise<{ tok
 
   return (
     <div className="min-h-screen bg-background">
-      {/* ── Minimal nav ── */}
-      <header className="sticky top-0 z-50 h-14 border-b border-border bg-background/95 backdrop-blur-sm flex items-center justify-between px-4 sm:px-6">
-        <Link href="/" className="text-sm font-semibold text-foreground hover:text-primary transition-colors">
-          EzyCite
-        </Link>
-        <div className="flex items-center gap-2">
-          <Link
-            href="/search"
-            className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-sm font-medium text-foreground hover:bg-muted transition-colors"
-          >
-            <MagnifyingGlass className="size-3.5" />
-            Search papers
-          </Link>
-          {!session && (
-            <a
-              href="/api/auth/signin"
-              className="flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
-            >
-              Sign in
-            </a>
-          )}
-        </div>
-      </header>
+
 
       <main className="max-w-3xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-6">
 
