@@ -59,7 +59,7 @@ export function UserMenu({ name }: { name: string }) {
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="size-9 rounded-full bg-primary flex items-center justify-center text-primary-foreground text-[13px] font-semibold ring-2 ring-transparent hover:ring-primary/40 transition-all touch-manipulation"
+        className="size-7 rounded-full bg-primary flex items-center justify-center text-primary-foreground text-[11px] font-semibold ring-2 ring-primary/60 ring-offset-2 ring-offset-background hover:ring-primary transition-all touch-manipulation"
         aria-label="Account menu"
       >
         {initial}
