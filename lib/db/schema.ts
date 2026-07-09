@@ -8,6 +8,12 @@ import {
   timestamp,
 } from "drizzle-orm/pg-core";
 
+export const rateLimits = pgTable("rate_limits", {
+  key: text("key").primaryKey(),
+  count: integer("count").notNull().default(1),
+  resetAt: timestamp("reset_at").notNull(),
+});
+
 export const events = pgTable("events", {
   id: serial("id").primaryKey(),
   sessionId: text("session_id"),

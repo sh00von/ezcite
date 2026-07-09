@@ -31,7 +31,7 @@ export async function POST(req: NextRequest) {
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const ip = getClientIp(req);
-  const ipLimit = rateLimit(`summarize_ip_${ip}`, 30, 60 * 60 * 1000);
+  const ipLimit = await rateLimit(`summarize_ip_${ip}`, 30, 60 * 60 * 1000);
   if (!ipLimit.success) {
     return NextResponse.json(
       { error: "Too many requests from your network. Try again later." },
@@ -39,7 +39,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const burstLimit = rateLimit(`summarize_burst_${user.id}`, 5, 60 * 1000);
+  const burstLimit = await rateLimit(`summarize_burst_${user.id}`, 5, 60 * 1000);
   if (!burstLimit.success) {
     return NextResponse.json(
       { error: "Slow down — maximum 5 summaries per minute." },

@@ -1,25 +1,6 @@
-interface RateLimitEntry {
-  count: number;
-  resetTime: number;
-}
-
-const cache = new Map<string, RateLimitEntry>();
-
-// Prevent memory leaks in long-running processes by clearing expired entries periodically.
-if (typeof globalThis !== "undefined") {
-  const globalObj = globalThis as any;
-  if (!globalObj.__rateLimitCleanupActive) {
-    globalObj.__rateLimitCleanupActive = true;
-    setInterval(() => {
-      const now = Date.now();
-      for (const [key, entry] of cache.entries()) {
-        if (now > entry.resetTime) {
-          cache.delete(key);
-        }
-      }
-    }, 60 * 1000).unref?.();
-  }
-}
+import { db } from "@/lib/db";
+import { rateLimits } from "@/lib/db/schema";
+import { sql } from "drizzle-orm";
 
 export interface RateLimitResult {
   success: boolean;
@@ -28,68 +9,43 @@ export interface RateLimitResult {
   reset: number;
 }
 
-/**
- * Resolves the client IP address from the request headers.
- */
 export function getClientIp(req: Request): string {
-  // Check for NextRequest-specific ip property
-  if ("ip" in req && typeof (req as any).ip === "string") {
-    return (req as any).ip;
-  }
-  const xForwardedFor = req.headers.get("x-forwarded-for");
-  if (xForwardedFor) {
-    const ip = xForwardedFor.split(",")[0]?.trim();
+  if ("ip" in req && typeof (req as any).ip === "string") return (req as any).ip;
+  const xff = req.headers.get("x-forwarded-for");
+  if (xff) {
+    const ip = xff.split(",")[0]?.trim();
     if (ip) return ip;
   }
-  const xRealIp = req.headers.get("x-real-ip");
-  if (xRealIp) return xRealIp;
-
-  return "127.0.0.1";
+  return req.headers.get("x-real-ip") ?? "127.0.0.1";
 }
 
-/**
- * Evaluates rate limit for a given key.
- *
- * @param key The identifier to limit (e.g. client IP + endpoint path)
- * @param limit Maximum number of requests allowed in the duration window
- * @param durationMs Time window duration in milliseconds
- */
-export function rateLimit(
+export async function rateLimit(
   key: string,
   limit: number,
   durationMs: number,
-): RateLimitResult {
-  const now = Date.now();
-  const entry = cache.get(key);
+): Promise<RateLimitResult> {
+  const now = new Date();
+  const resetAt = new Date(now.getTime() + durationMs);
 
-  if (!entry || now > entry.resetTime) {
-    const newEntry = {
-      count: 1,
-      resetTime: now + durationMs,
-    };
-    cache.set(key, newEntry);
-    return {
-      success: true,
-      limit,
-      remaining: limit - 1,
-      reset: newEntry.resetTime,
-    };
-  }
+  // Upsert: if key doesn't exist or window expired → reset to count 1.
+  // If within window → increment. Returns the current row.
+  const rows = await db.execute(sql`
+    INSERT INTO rate_limits (key, count, reset_at)
+    VALUES (${key}, 1, ${resetAt.toISOString()})
+    ON CONFLICT (key) DO UPDATE SET
+      count   = CASE WHEN rate_limits.reset_at <= NOW() THEN 1 ELSE rate_limits.count + 1 END,
+      reset_at = CASE WHEN rate_limits.reset_at <= NOW() THEN ${resetAt.toISOString()} ELSE rate_limits.reset_at END
+    RETURNING count, reset_at
+  `);
 
-  if (entry.count >= limit) {
-    return {
-      success: false,
-      limit,
-      remaining: 0,
-      reset: entry.resetTime,
-    };
-  }
+  const row = rows.rows[0] as { count: number; reset_at: Date };
+  const count = Number(row.count);
+  const reset = new Date(row.reset_at).getTime();
 
-  entry.count += 1;
   return {
-    success: true,
+    success: count <= limit,
     limit,
-    remaining: limit - entry.count,
-    reset: entry.resetTime,
+    remaining: Math.max(0, limit - count),
+    reset,
   };
 }

@@ -20,7 +20,7 @@ export async function GET(
   const ip = getClientIp(req);
 
   // Rate limit: 120 queries per minute per IP
-  const limitResult = rateLimit(`openalex_${ip}`, 120, 60 * 1000);
+  const limitResult = await rateLimit(`openalex_${ip}`, 120, 60 * 1000);
   if (!limitResult.success) {
     return NextResponse.json(
       { error: "Too many academic requests. Please slow down." },

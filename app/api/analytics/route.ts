@@ -7,7 +7,7 @@ export async function POST(req: NextRequest) {
   try {
     const ip = getClientIp(req);
     // Rate limit: 100 requests per 15 minutes per IP
-    const limitResult = rateLimit(`analytics_${ip}`, 100, 15 * 60 * 1000);
+    const limitResult = await rateLimit(`analytics_${ip}`, 100, 15 * 60 * 1000);
     if (!limitResult.success) {
       return NextResponse.json(
         { error: "Too many requests. Please try again later." },

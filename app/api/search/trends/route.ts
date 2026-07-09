@@ -36,7 +36,7 @@ export async function GET(req: NextRequest) {
   }
 
   // Per-user rate limit: 10 trend lookups per hour
-  const userLimit = rateLimit(`trends_user_${session.user.id}`, 10, 60 * 60 * 1000);
+  const userLimit = await rateLimit(`trends_user_${session.user.id}`, 10, 60 * 60 * 1000);
   if (!userLimit.success) {
     return NextResponse.json(
       { error: "Too many trend requests. Try again in an hour." },
@@ -46,7 +46,7 @@ export async function GET(req: NextRequest) {
 
   // IP rate limit: 20 requests per hour (covers shared/VPN IPs)
   const ip = getClientIp(req);
-  const ipLimit = rateLimit(`trends_ip_${ip}`, 20, 60 * 60 * 1000);
+  const ipLimit = await rateLimit(`trends_ip_${ip}`, 20, 60 * 60 * 1000);
   if (!ipLimit.success) {
     return NextResponse.json(
       { error: "Too many requests from your network. Try again later." },

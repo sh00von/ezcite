@@ -29,7 +29,7 @@ export async function expandQuery(query: string): Promise<AIQueryResponse> {
     throw new Error(`Query too long. Maximum ${MAX_QUERY_LENGTH} characters.`);
   }
 
-  const limitResult = rateLimit(`ai_expand_${session.user.id}`, 20, 60 * 60 * 1000);
+  const limitResult = await rateLimit(`ai_expand_${session.user.id}`, 20, 60 * 60 * 1000);
   if (!limitResult.success) {
     throw new Error("AI search limit reached. Try again in an hour.");
   }

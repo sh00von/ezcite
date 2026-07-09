@@ -49,7 +49,7 @@ export async function POST(req: NextRequest) {
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const ip = getClientIp(req);
-  const ipLimit = rateLimit(`cross_analysis_ip_${ip}`, 15, 60 * 60 * 1000);
+  const ipLimit = await rateLimit(`cross_analysis_ip_${ip}`, 15, 60 * 60 * 1000);
   if (!ipLimit.success) {
     return NextResponse.json(
       { error: "Too many requests from your network. Try again later." },
@@ -57,7 +57,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const burstLimit = rateLimit(`cross_analysis_burst_${user.id}`, 2, 60 * 1000);
+  const burstLimit = await rateLimit(`cross_analysis_burst_${user.id}`, 2, 60 * 1000);
   if (!burstLimit.success) {
     return NextResponse.json(
       { error: "Please wait a minute before generating another synthesis." },
