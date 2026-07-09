@@ -51,7 +51,7 @@ export function ConceptMap({ papers }: { papers: SavedPaper[] }) {
           return (
             <div
               key={item.name}
-              className="group relative flex flex-col items-center justify-end h-full w-12 sm:w-14 shrink-0"
+              className="group relative flex flex-col items-center justify-end h-full w-16 sm:w-20 shrink-0"
             >
               {/* Count always visible on mobile; hover on desktop */}
               <div className="absolute -top-6 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity bg-foreground text-background text-[10px] font-bold py-0.5 px-2 rounded shadow-sm pointer-events-none z-10 whitespace-nowrap">
@@ -72,7 +72,7 @@ export function ConceptMap({ papers }: { papers: SavedPaper[] }) {
               
               {/* Minimal Label */}
               <div
-                className="mt-1.5 text-[11px] text-muted-foreground group-hover:text-foreground transition-colors text-center w-full leading-tight h-6 line-clamp-2"
+                className="mt-1.5 text-[11px] text-muted-foreground group-hover:text-foreground transition-colors text-center w-full leading-tight h-8 line-clamp-2 break-words"
                 title={item.name}
               >
                 {item.name}

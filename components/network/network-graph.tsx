@@ -388,7 +388,7 @@ export function NetworkGraph({
 
       {/* ── Legend ── */}
       {showLegend && (
-        <div className="absolute left-3 right-3 sm:left-auto sm:right-3 top-3 z-10 sm:w-[290px] rounded-xl border border-border bg-card/90 backdrop-blur px-3 py-2.5 select-none shadow-md">
+        <div className="hidden sm:block absolute left-3 right-3 sm:left-auto sm:right-3 top-3 z-10 sm:w-[290px] rounded-xl border border-border bg-card/90 backdrop-blur px-3 py-2.5 select-none shadow-md">
           <div className="flex items-center justify-between mb-2">
             <span className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground">
               Year published
@@ -439,7 +439,7 @@ export function NetworkGraph({
         <button
           type="button"
           onClick={() => setShowLegend(true)}
-          className="absolute right-3 top-3 z-10 text-[10px] text-muted-foreground bg-card/90 border border-border rounded-lg px-2.5 py-1.5 hover:bg-muted transition"
+          className="hidden sm:block absolute right-3 top-3 z-10 text-[10px] text-muted-foreground bg-card/90 border border-border rounded-lg px-2.5 py-1.5 hover:bg-muted transition"
         >
           Legend
         </button>

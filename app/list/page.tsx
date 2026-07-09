@@ -161,7 +161,7 @@ function Section({
 }) {
   return (
     <section className={className}>
-      <div className="flex items-start justify-between gap-3 mb-3">
+      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-3">
         <div className="flex items-start gap-2.5 min-w-0">
           {Icon && <Icon className="mt-0.5 size-5 shrink-0 text-primary" />}
           <div className="min-w-0">
@@ -180,7 +180,7 @@ function Section({
             )}
           </div>
         </div>
-        {action && <div className="shrink-0">{action}</div>}
+        {action && <div className="shrink-0 self-start">{action}</div>}
       </div>
       {children}
     </section>
@@ -787,7 +787,7 @@ function ListInner() {
             )}
 
             {/* ── Mobile tab switcher ── */}
-            <div className="flex sm:hidden w-full border-b border-border sticky top-16 z-10 bg-background -mx-6 px-6">
+            <div className="flex sm:hidden overflow-x-auto hide-scrollbar border-b border-border sticky top-16 z-10 bg-background -mx-6 px-6 pb-px">
               {(
                 [
                   { id: "papers", label: "Papers", icon: BookmarkSimple },
@@ -801,7 +801,7 @@ function ListInner() {
                   type="button"
                   onClick={() => setMobileTab(id)}
                   className={cn(
-                    "flex flex-1 flex-col items-center gap-0.5 py-3 text-[11px] font-bold uppercase tracking-wider border-b-2 -mb-px transition-colors",
+                    "flex min-w-[72px] flex-1 flex-col items-center gap-0.5 py-3 px-2 text-[11px] font-bold uppercase tracking-wider border-b-2 -mb-[2px] transition-colors",
                     mobileTab === id
                       ? "border-primary text-primary"
                       : "border-transparent text-muted-foreground"
@@ -1068,14 +1068,16 @@ function ListInner() {
               {/* Legend — bottom on mobile, hidden on desktop (shown in Similar Papers section) */}
               <div className="flex sm:hidden items-center gap-3 flex-wrap mt-3 px-1">
                 {[
+                  { label: "Saved paper", color: "#6366f1" },
                   { label: "2020+", color: "#f43f5e" },
                   { label: "2015–19", color: "#f97316" },
                   { label: "2010–14", color: "#eab308" },
                   { label: "2000–09", color: "#22c55e" },
-                  { label: "Pre-2000", color: "#8b5cf6" },
+                  { label: "1990–99", color: "#06b6d4" },
+                  { label: "Pre-1990", color: "#8b5cf6" },
                 ].map(({ label, color }) => (
                   <span key={label} className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-                    <span className="size-2 rounded-full" style={{ background: color }} />
+                    <span className="size-2 rounded-full shrink-0" style={{ background: color }} />
                     {label}
                   </span>
                 ))}
@@ -1093,18 +1095,20 @@ function ListInner() {
               {/* Legend row */}
               <div className="flex items-center gap-4 flex-wrap mb-3 px-1">
                 {[
+                  { label: "Saved paper", color: "#6366f1" },
                   { label: "2020+", color: "#f43f5e" },
                   { label: "2015–19", color: "#f97316" },
                   { label: "2010–14", color: "#eab308" },
                   { label: "2000–09", color: "#22c55e" },
-                  { label: "Pre-2000", color: "#8b5cf6" },
+                  { label: "1990–99", color: "#06b6d4" },
+                  { label: "Pre-1990", color: "#8b5cf6" },
                 ].map(({ label, color }) => (
                   <span
                     key={label}
                     className="flex items-center gap-1.5 text-[11px] text-muted-foreground"
                   >
                     <span
-                      className="size-2 rounded-full"
+                      className="size-2 rounded-full shrink-0"
                       style={{ background: color }}
                     />
                     {label}
