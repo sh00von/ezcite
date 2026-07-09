@@ -6,7 +6,6 @@ import {
   CaretDown,
   CaretUp,
   Check,
-  ClockCounterClockwise,
   Cloud,
   Graph,
   LockOpen,
@@ -14,7 +13,6 @@ import {
   Sparkle,
   Upload,
   UsersThree,
-  X,
 } from "@phosphor-icons/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -89,56 +87,18 @@ export default function HomePage() {
   const [since, setSince] = useState("");
   const [type, setType] = useState("article");
   const [showImport, setShowImport] = useState(false);
-  const [searchHistory, setSearchHistory] = useState<string[]>([]);
-  const [historyOpen, setHistoryOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
-  const historyRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     inputRef.current?.focus();
-    try {
-      const stored = localStorage.getItem("ezycite_search_history");
-      if (stored) setSearchHistory(JSON.parse(stored));
-    } catch {}
   }, []);
-
-  function saveToHistory(q: string) {
-    const updated = [q, ...searchHistory.filter((h) => h !== q)].slice(0, 5);
-    setSearchHistory(updated);
-    try {
-      localStorage.setItem("ezycite_search_history", JSON.stringify(updated));
-    } catch {}
-  }
-
-  function removeFromHistory(q: string) {
-    const updated = searchHistory.filter((h) => h !== q);
-    setSearchHistory(updated);
-    try {
-      localStorage.setItem("ezycite_search_history", JSON.stringify(updated));
-    } catch {}
-  }
 
   function handleSearch(e: React.FormEvent) {
     e.preventDefault();
     const q = query.trim();
     if (!q) return;
-    saveToHistory(q);
-    setHistoryOpen(false);
     trackEvent("search", { query: q });
     const params = new URLSearchParams({ q });
-    if (aiMode) params.set("ai", "true");
-    if (oaOnly) params.set("oa", "true");
-    if (since) params.set("from", since);
-    params.set("type", type);
-    router.push(`/search?${params.toString()}`);
-  }
-
-  function handleHistorySelect(h: string) {
-    setQuery(h);
-    setHistoryOpen(false);
-    saveToHistory(h);
-    trackEvent("search", { query: h });
-    const params = new URLSearchParams({ q: h });
     if (aiMode) params.set("ai", "true");
     if (oaOnly) params.set("oa", "true");
     if (since) params.set("from", since);
@@ -185,8 +145,6 @@ export default function HomePage() {
                   ref={inputRef}
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  onFocus={() => setHistoryOpen(true)}
-                  onBlur={() => setTimeout(() => setHistoryOpen(false), 150)}
                   placeholder="Search by topic, title, author, or paste a DOI…"
                   className="flex-1 min-w-0 bg-transparent px-5 py-4 text-[17px] text-foreground placeholder:text-muted-foreground/50 outline-none truncate"
                 />
@@ -318,51 +276,6 @@ export default function HomePage() {
               </div>
             </div>
 
-            {/* Search history dropdown */}
-            {(() => {
-              const filteredHistory = query.trim()
-                ? searchHistory.filter((h) =>
-                    h.toLowerCase().includes(query.toLowerCase().trim()),
-                  )
-                : searchHistory;
-
-              if (!historyOpen || filteredHistory.length === 0) return null;
-
-              return (
-                <div
-                  ref={historyRef}
-                  className="absolute left-0 right-0 top-full mt-1 z-50 rounded-xl border border-border bg-card shadow-lg overflow-hidden"
-                >
-                  <div className="px-3 py-2 border-b border-border/50">
-                    <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                      {query.trim() ? "Matching searches" : "Recent searches"}
-                    </span>
-                  </div>
-                  {filteredHistory.map((h) => (
-                    <div
-                      key={h}
-                      className="flex items-center gap-3 px-4 py-2.5 hover:bg-muted transition-colors group cursor-pointer"
-                      onMouseDown={() => handleHistorySelect(h)}
-                    >
-                      <ClockCounterClockwise className="size-3.5 shrink-0 text-muted-foreground" />
-                      <span className="flex-1 text-sm text-foreground">
-                        {h}
-                      </span>
-                      <button
-                        type="button"
-                        onMouseDown={(e) => {
-                          e.stopPropagation();
-                          removeFromHistory(h);
-                        }}
-                        className="opacity-0 group-hover:opacity-100 p-1 rounded hover:bg-muted-foreground/10 transition"
-                      >
-                        <X className="size-3 text-muted-foreground" />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              );
-            })()}
           </div>
         </form>
 
@@ -379,10 +292,7 @@ export default function HomePage() {
             <button
               key={suggestion}
               type="button"
-              onClick={() => {
-                setQuery(suggestion);
-                setHistoryOpen(false);
-              }}
+              onClick={() => setQuery(suggestion)}
               className="rounded-full border border-border px-3 py-2 text-[13px] text-muted-foreground hover:border-foreground/30 hover:text-foreground transition"
             >
               {suggestion}

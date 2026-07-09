@@ -21,7 +21,7 @@ import { cn } from "@/lib/utils";
 const nunito = Nunito({ subsets: ["latin"], variable: "--font-sans" });
 const inter = Inter({ subsets: ["latin"], variable: "--font-heading" });
 
-const SITE_URL = "https://EzyCite.app";
+const SITE_URL = process.env.NEXT_PUBLIC_APP_URL || "https://ezycite.app";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -56,7 +56,7 @@ export const metadata: Metadata = {
       "Search 250M+ scholarly papers, build citation networks, and export references in APA, BibTeX, RIS and more.",
     images: [
       {
-        url: "/banner.png",
+        url: `${SITE_URL}/banner.png`,
         width: 1200,
         height: 630,
         alt: "EzyCite — Academic Literature Search",
@@ -68,7 +68,7 @@ export const metadata: Metadata = {
     title: "EzyCite — Academic Literature Search & Citation Network",
     description:
       "Search 250M+ scholarly papers, build citation networks, and export references in APA, BibTeX, RIS and more.",
-    images: ["/banner.png"],
+    images: [`${SITE_URL}/banner.png`],
   },
   robots: {
     index: true,
