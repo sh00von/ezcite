@@ -81,7 +81,7 @@ function FAQ({ q, a }: { q: string; a: string }) {
 export default function HomePage() {
   const router = useRouter();
   const [query, setQuery] = useState("");
-  const [aiMode, setAiMode] = useState(false);
+  const [aiMode, setAiMode] = useState(true);
   const [aiMenuOpen, setAiMenuOpen] = useState(false);
   const [oaOnly, setOaOnly] = useState(false);
   const [since, setSince] = useState("");
