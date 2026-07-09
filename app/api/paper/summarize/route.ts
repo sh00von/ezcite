@@ -15,6 +15,20 @@ async function getUser() {
   return session?.user ?? null;
 }
 
+export async function GET() {
+  const user = await getUser();
+  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const today = new Date().toISOString().slice(0, 10);
+  const [usage] = await db
+    .select()
+    .from(aiSummaryUsage)
+    .where(and(eq(aiSummaryUsage.userId, user.id), eq(aiSummaryUsage.date, today)));
+
+  const used = usage?.count ?? 0;
+  return NextResponse.json({ used, remaining: DAILY_LIMIT - used, limit: DAILY_LIMIT });
+}
+
 export async function POST(req: NextRequest) {
   // Auth check
   const user = await getUser();

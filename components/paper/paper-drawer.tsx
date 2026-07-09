@@ -62,6 +62,7 @@ function PaperDrawerContent() {
   } | null>(null);
   const [summaryLoading, setSummaryLoading] = useState(false);
   const [summaryError, setSummaryError] = useState("");
+  const [summaryUsage, setSummaryUsage] = useState<{ used: number; remaining: number; limit: number } | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadingTab, setLoadingTab] = useState(false);
   const [error, setError] = useState("");
@@ -204,6 +205,8 @@ function PaperDrawerContent() {
         setSummaryError(data.error || "Failed to generate summary");
       } else {
         setSummary(data);
+        // Refresh usage count
+        fetch("/api/paper/summarize").then((r) => r.json()).then((d) => setSummaryUsage(d)).catch(() => {});
       }
     } catch {
       setSummaryError("Failed to generate summary");
@@ -424,7 +427,7 @@ function PaperDrawerContent() {
                           <Link
                             href={`?${new URLSearchParams({ ...Object.fromEntries(searchParams.entries()), author: openAlexIdToShort(a.author.id) }).toString()}`}
                             scroll={false}
-                            className="font-medium text-foreground hover:text-primary transition-colors hover:underline mr-1.5"
+                            className="font-medium text-primary underline decoration-primary/40 hover:decoration-primary transition-colors mr-1.5"
                           >
                             {a.author.display_name}
                           </Link>
@@ -715,7 +718,16 @@ function PaperDrawerContent() {
         {work && (
           <button
             type="button"
-            onClick={() => setSummaryPanelOpen((o) => !o)}
+            onClick={() => {
+              const next = !summaryPanelOpen;
+              setSummaryPanelOpen(next);
+              if (next && session) {
+                fetch("/api/paper/summarize")
+                  .then((r) => r.json())
+                  .then((d) => setSummaryUsage(d))
+                  .catch(() => {});
+              }
+            }}
             className="absolute bottom-6 right-6 z-20 flex items-center gap-2 rounded-full bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground shadow-lg hover:bg-primary/90 transition-all hover:scale-105 hover:shadow-xl"
           >
             <Sparkle className="size-4" weight="fill" />
@@ -812,7 +824,11 @@ function PaperDrawerContent() {
                     <Sparkle className="size-4" />
                     Generate Summary
                   </button>
-                  <p className="text-[11px] text-muted-foreground">10 summaries/day</p>
+                  <p className="text-[11px] text-muted-foreground">
+                    {summaryUsage
+                      ? `${summaryUsage.remaining} of ${summaryUsage.limit} summaries remaining today`
+                      : "10 summaries/day"}
+                  </p>
                 </div>
               )}
             </div>
