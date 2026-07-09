@@ -4,6 +4,7 @@ import {
   ArrowClockwise,
   CaretLeft,
   CaretRight,
+  ChartLine,
   LockOpen,
   MagnifyingGlass,
   SlidersHorizontal,
@@ -14,6 +15,7 @@ import {
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { PaperCard } from "@/components/paper/paper-card";
+import { TrendsChart } from "@/components/search/trends-chart";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Select } from "@/components/ui/select";
 import { expandQuery } from "@/lib/ai";
@@ -94,6 +96,7 @@ function SearchInner() {
   const [aiExplanation, setAiExplanation] = useState("");
   const [aiOriginalQuery, setAiOriginalQuery] = useState("");
   const [doiResult, setDoiResult] = useState<Work | null | "loading">(null);
+  const view = (searchParams.get("view") ?? "results") as "results" | "trends";
 
   // Filter controls (initialised from URL so home-page filters carry over)
   const [yearFrom, setYearFrom] = useState(searchParams.get("from") ?? "");
@@ -653,6 +656,52 @@ function SearchInner() {
 
           {/* Results */}
           <div className="flex-1 min-w-0">
+            {/* Results / Trends tab toggle */}
+            {filters.query && (
+              <div className="flex items-center gap-1 mb-5 rounded-lg border border-border bg-muted p-0.5 w-fit text-xs font-semibold">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const params = new URLSearchParams(searchParams.toString());
+                    params.delete("view");
+                    router.push(`/search?${params.toString()}`);
+                  }}
+                  className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 transition-colors ${
+                    view === "results"
+                      ? "bg-background text-foreground shadow-sm"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  <MagnifyingGlass className="size-3.5" />
+                  Results
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const params = new URLSearchParams(searchParams.toString());
+                    params.set("view", "trends");
+                    router.push(`/search?${params.toString()}`);
+                  }}
+                  className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 transition-colors ${
+                    view === "trends"
+                      ? "bg-background text-foreground shadow-sm"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  <ChartLine className="size-3.5" />
+                  Trends
+                </button>
+              </div>
+            )}
+
+            {/* Trends view */}
+            {view === "trends" && filters.query && (
+              <TrendsChart query={filters.query} />
+            )}
+
+            {/* Results content — hidden when trends tab is active */}
+            {view === "results" && <>
+
             {/* AI explanation banner */}
             {aiExplanation && aiOriginalQuery && (
               <div className="mb-4 flex items-start gap-2 rounded-xl border border-primary/20 bg-primary/5 px-4 py-3 text-sm">
@@ -885,6 +934,8 @@ function SearchInner() {
                 />
               </div>
             )}
+
+            </>}
           </div>
         </div>
       </div>

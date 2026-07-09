@@ -64,11 +64,11 @@ export function Nav({ authButton }: { authButton?: React.ReactNode }) {
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Search or paste a DOI…"
-                  className="w-full rounded-full border border-border bg-card py-1.5 sm:py-2.5 pl-4 sm:pl-6 pr-10 sm:pr-12 text-xs sm:text-[15px] outline-none transition focus:border-ring focus:ring-1 focus:ring-ring"
+                  className="w-full rounded-full border border-border bg-card py-2 sm:py-2.5 pl-4 sm:pl-6 pr-10 sm:pr-12 text-sm sm:text-[15px] outline-none transition focus:border-ring focus:ring-1 focus:ring-ring"
                 />
                 <button
                   type="submit"
-                  className="absolute right-1 top-1/2 -translate-y-1/2 flex size-6 sm:size-8 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+                  className="absolute right-1 top-1/2 -translate-y-1/2 flex size-8 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
                 >
                   <MagnifyingGlass className="size-3.5 sm:size-4" weight="bold" />
                 </button>
@@ -88,7 +88,7 @@ export function Nav({ authButton }: { authButton?: React.ReactNode }) {
                     key={href}
                     href={href}
                     className={cn(
-                      "relative flex items-center gap-1 rounded-lg px-2 sm:px-3 py-1.5 text-[13px] font-medium transition-all duration-150",
+                      "relative flex items-center gap-1 rounded-lg px-2 sm:px-3 py-2.5 text-[13px] font-medium transition-all duration-150",
                       active
                         ? "bg-primary/10 text-primary"
                         : "text-muted-foreground hover:text-foreground hover:bg-muted/60",

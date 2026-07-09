@@ -42,20 +42,20 @@ export function ConceptMap({ papers }: { papers: SavedPaper[] }) {
     <div className="w-full h-full flex flex-col pt-2">
       <h3 className="px-2 text-[12px] font-bold text-muted-foreground uppercase tracking-widest mb-6">Topic Saturation</h3>
       
-      <div className="flex items-end justify-start h-[120px] w-full gap-5 px-2 overflow-x-auto">
+      <div className="flex items-end justify-start h-[140px] sm:h-[160px] w-full gap-4 sm:gap-5 px-2 overflow-x-auto pb-1">
         {data.map((item, index) => {
           const percentage = maxCount > 0 ? Math.max((item.count / maxCount) * 100, 5) : 0;
           const delay = index * 30;
           const colorClass = COLORS[index % COLORS.length];
-          
+
           return (
-            <div 
-              key={item.name} 
-              className="group relative flex flex-col items-center justify-end h-full w-14 shrink-0"
+            <div
+              key={item.name}
+              className="group relative flex flex-col items-center justify-end h-full w-12 sm:w-14 shrink-0"
             >
-              {/* Tooltip / Count Bubble */}
-              <div className="absolute -top-7 opacity-0 group-hover:opacity-100 transition-opacity bg-foreground text-background text-[10px] font-bold py-0.5 px-2 rounded shadow-sm pointer-events-none z-10 whitespace-nowrap">
-                {item.count} papers
+              {/* Count always visible on mobile; hover on desktop */}
+              <div className="absolute -top-6 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity bg-foreground text-background text-[10px] font-bold py-0.5 px-2 rounded shadow-sm pointer-events-none z-10 whitespace-nowrap">
+                {item.count}
               </div>
               
               {/* Vertical Bar */}
@@ -71,8 +71,8 @@ export function ConceptMap({ papers }: { papers: SavedPaper[] }) {
               />
               
               {/* Minimal Label */}
-              <div 
-                className="mt-1.5 text-[10px] text-muted-foreground group-hover:text-foreground transition-colors text-center w-full leading-tight h-6 line-clamp-2"
+              <div
+                className="mt-1.5 text-[11px] text-muted-foreground group-hover:text-foreground transition-colors text-center w-full leading-tight h-6 line-clamp-2"
                 title={item.name}
               >
                 {item.name}

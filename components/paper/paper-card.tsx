@@ -163,7 +163,7 @@ export function PaperCard({ work, className, highlight }: PaperCardProps) {
                 href={externalUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+                className="inline-flex size-9 items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
                 title="Open paper"
                 data-analytics="open_external_paper"
               >
@@ -176,7 +176,7 @@ export function PaperCard({ work, className, highlight }: PaperCardProps) {
               onClick={handleToggle}
               data-analytics="toggle_paper_list"
               className={cn(
-                "flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[12px] font-medium transition-colors",
+                "flex items-center gap-1.5 rounded-lg px-3 py-2 text-[13px] font-medium transition-colors",
                 added
                   ? "bg-primary text-primary-foreground hover:bg-primary/90"
                   : "border border-border text-muted-foreground hover:border-primary/40 hover:bg-primary/5 hover:text-primary",

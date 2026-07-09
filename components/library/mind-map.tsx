@@ -352,6 +352,9 @@ export function MindMap({ papers }: { papers: SavedPaper[] }) {
       </div>
 
       <div className="relative overflow-hidden rounded-2xl border border-border bg-gradient-to-br from-muted/30 to-background">
+        <p className="sm:hidden text-[11px] text-muted-foreground text-center pt-2 pb-1 px-4">
+          Tap a node to open the paper
+        </p>
         <svg
           ref={svgRef}
           viewBox={`0 0 ${WIDTH} ${HEIGHT}`}

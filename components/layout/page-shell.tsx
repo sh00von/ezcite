@@ -38,7 +38,7 @@ export function PageShell({
     <div className="min-h-screen bg-background">
       {/* Page header */}
       <header className="border-b border-border/50 bg-card/50">
-        <div className={`mx-auto ${WIDTHS[width]} px-6`}>
+        <div className={`mx-auto ${WIDTHS[width]} px-4 sm:px-6`}>
           {breadcrumbs && breadcrumbs.length > 0 && (
             <nav className="flex items-center gap-1 pt-4 text-xs text-muted-foreground">
               {breadcrumbs.map((c, i) => (
@@ -62,9 +62,9 @@ export function PageShell({
               ))}
             </nav>
           )}
-          <div className="flex items-end justify-between gap-4 py-5">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 py-4 sm:py-5">
             <div className="min-w-0">
-              <h1 className="text-xl font-bold tracking-tight text-foreground truncate">
+              <h1 className="text-lg sm:text-xl font-bold tracking-tight text-foreground line-clamp-2 sm:truncate">
                 {title}
               </h1>
               {description && (
@@ -74,14 +74,14 @@ export function PageShell({
               )}
             </div>
             {actions && (
-              <div className="flex shrink-0 items-center gap-2">{actions}</div>
+              <div className="flex flex-wrap shrink-0 items-center gap-2">{actions}</div>
             )}
           </div>
         </div>
       </header>
 
       {/* Content */}
-      <div className={`mx-auto ${WIDTHS[width]} px-6 py-8`}>{children}</div>
+      <div className={`mx-auto ${WIDTHS[width]} px-4 sm:px-6 py-6 sm:py-8`}>{children}</div>
     </div>
   );
 }

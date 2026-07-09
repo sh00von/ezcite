@@ -1,11 +1,11 @@
 ﻿import { desc, sql } from "drizzle-orm";
 import type { Metadata } from "next";
-import { cookies } from "next/headers";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { AdminDashboard } from "@/components/admin-dashboard";
+import { auth } from "@/lib/better-auth";
 import { db } from "@/lib/db";
 import { aiSummaries, aiSummaryUsage, collections, events, savedPapers, sharedLinks, user } from "@/lib/db/schema";
-import { verifyToken } from "@/lib/auth";
 
 export const metadata: Metadata = {
   title: "Admin Analytics Dashboard - EzyCite",
@@ -41,13 +41,12 @@ export default async function AdminPage({
 }: {
   searchParams: Promise<SearchParams>;
 }) {
-  // Authentication check
-  const cookieStore = await cookies();
-  const token = cookieStore.get("admin_session")?.value;
-  const session = token ? await verifyToken(token) : null;
-  const isAuthenticated = session?.authenticated === true;
+  // Authentication check — uses the same Better Auth session as the frontend
+  const session = await auth.api.getSession({ headers: await headers() });
+  const adminEmail = process.env.ADMIN_EMAIL;
+  const isAdmin = !!session?.user?.email && session.user.email === adminEmail;
 
-  if (!isAuthenticated) {
+  if (!isAdmin) {
     redirect("/admin/login");
   }
 

@@ -164,8 +164,8 @@ export default function HomePage() {
       {/* ═══════════════════════════════════
           HERO
           ═══════════════════════════════════ */}
-      <section className="mx-auto max-w-6xl px-6 pb-24 pt-16 sm:pt-24 flex flex-col items-center text-center">
-        <h1 className="text-[2.5rem] sm:text-[3.25rem] font-extrabold leading-[1.12] tracking-tight text-foreground animate-fade-in-up">
+      <section className="mx-auto max-w-6xl px-4 sm:px-6 pb-16 sm:pb-24 pt-10 sm:pt-24 flex flex-col items-center text-center">
+        <h1 className="text-[2rem] sm:text-[2.5rem] lg:text-[3.25rem] font-extrabold leading-[1.12] tracking-tight text-foreground animate-fade-in-up">
           Your literature review,
           <br />
           <span className="text-primary">done faster.</span>
@@ -197,7 +197,7 @@ export default function HomePage() {
                 <button
                   type="submit"
                   disabled={!query.trim()}
-                  className="mr-2 flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-[13px] font-semibold text-primary-foreground hover:bg-primary/90 transition disabled:opacity-40"
+                  className="mr-2 flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2.5 text-[13px] font-semibold text-primary-foreground hover:bg-primary/90 transition disabled:opacity-40"
                 >
                   <MagnifyingGlass className="size-3.5" />
                   Search
@@ -212,7 +212,7 @@ export default function HomePage() {
                 <button
                   type="button"
                   onClick={() => setOaOnly((v) => !v)}
-                  className={`flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[13px] font-medium transition ${
+                  className={`flex items-center gap-1.5 rounded-md px-2.5 py-2 text-[13px] font-medium transition ${
                     oaOnly
                       ? "bg-emerald-50 text-emerald-700"
                       : "text-muted-foreground hover:bg-muted"
@@ -261,7 +261,7 @@ export default function HomePage() {
                   <button
                     type="button"
                     onClick={() => setAiMenuOpen(!aiMenuOpen)}
-                    className="flex items-center gap-1.5 rounded-md bg-muted/40 hover:bg-muted px-3 py-1.5 text-[15px] font-medium text-foreground transition"
+                    className="flex items-center gap-1.5 rounded-md bg-muted/40 hover:bg-muted px-3 py-2 text-[13px] font-medium text-foreground transition"
                   >
                     {aiMode ? "AI Search" : "Keyword"}
                     <CaretDown className="size-3.5 text-muted-foreground" />
@@ -269,7 +269,7 @@ export default function HomePage() {
 
                   {/* AI Menu Popover */}
                   {aiMenuOpen && (
-                    <div className="absolute right-0 top-full mt-2 w-72 rounded-xl border border-border bg-card p-1.5 shadow-xl z-50">
+                    <div className="absolute right-0 top-full mt-2 w-72 max-w-[calc(100vw-2rem)] rounded-xl border border-border bg-card p-1.5 shadow-xl z-50">
                       <button
                         type="button"
                         onClick={() => {
@@ -387,7 +387,7 @@ export default function HomePage() {
                 setQuery(suggestion);
                 router.push(`/search?q=${encodeURIComponent(suggestion)}`);
               }}
-              className="rounded-full border border-border px-3 py-1 text-[12px] text-muted-foreground hover:border-foreground/30 hover:text-foreground transition"
+              className="rounded-full border border-border px-3 py-2 text-[13px] text-muted-foreground hover:border-foreground/30 hover:text-foreground transition"
             >
               {suggestion}
             </button>

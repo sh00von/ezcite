@@ -96,7 +96,7 @@ export default function RootLayout({
       lang="en"
       className={cn("h-full antialiased", nunito.variable, inter.variable)}
     >
-      <body className="min-h-full bg-background text-foreground">
+      <body className="min-h-full bg-background text-foreground overflow-x-hidden">
         <ToastProvider>
           <DialogProvider>
             <ListProvider>

@@ -779,7 +779,7 @@ function ListInner() {
                 <button
                   type="button"
                   onClick={() => signIn.social({ provider: "google", callbackURL: "/list" })}
-                  className="shrink-0 rounded-lg bg-primary px-3 py-1.5 text-[13px] font-bold text-primary-foreground hover:bg-primary/90 transition-colors"
+                  className="shrink-0 rounded-lg bg-primary px-3 py-2.5 text-[13px] font-bold text-primary-foreground hover:bg-primary/90 transition-colors"
                 >
                   Sign in
                 </button>
@@ -801,7 +801,7 @@ function ListInner() {
                   type="button"
                   onClick={() => setMobileTab(id)}
                   className={cn(
-                    "flex flex-1 flex-col items-center gap-0.5 py-2.5 text-[10px] font-bold uppercase tracking-wider border-b-2 -mb-px transition-colors",
+                    "flex flex-1 flex-col items-center gap-0.5 py-3 text-[11px] font-bold uppercase tracking-wider border-b-2 -mb-px transition-colors",
                     mobileTab === id
                       ? "border-primary text-primary"
                       : "border-transparent text-muted-foreground"
@@ -936,7 +936,7 @@ function ListInner() {
                               onClick={() => openNote(sp)}
                               title={sp.notes ? "Edit note" : "Add note"}
                               className={cn(
-                                "inline-flex size-7 items-center justify-center rounded-md transition",
+                                "inline-flex size-9 items-center justify-center rounded-md transition",
                                 sp.notes || (sp.tags && sp.tags.length > 0)
                                   ? "text-primary hover:bg-primary/10"
                                   : "text-muted-foreground hover:text-foreground hover:bg-muted",
@@ -947,7 +947,7 @@ function ListInner() {
                             <button
                               type="button"
                               onClick={() => handleDeleteSeed(sp.id)}
-                              className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition"
+                              className="inline-flex size-9 items-center justify-center rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition"
                             >
                               <X className="size-3.5" />
                             </button>
@@ -967,7 +967,7 @@ function ListInner() {
                 <div className="flex justify-center -mt-3 mb-2 relative z-10">
                   <button 
                     onClick={() => setShowAllPapers(!showAllPapers)}
-                    className="text-[12px] font-medium text-foreground hover:bg-muted bg-card px-4 py-1.5 rounded-full border border-border shadow-sm transition-colors flex items-center gap-1.5"
+                    className="text-[12px] font-medium text-foreground hover:bg-muted bg-card px-4 py-2 rounded-full border border-border shadow-sm transition-colors flex items-center gap-1.5"
                   >
                     {showAllPapers ? "Show less" : `View all ${activePapers.length} papers`}
                   </button>

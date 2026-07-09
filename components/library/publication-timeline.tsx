@@ -39,7 +39,7 @@ export function PublicationTimeline({ papers }: { papers: SavedPaper[] }) {
     <div className="w-full h-full flex flex-col pt-2">
       <h3 className="px-2 text-[12px] font-bold text-muted-foreground uppercase tracking-widest mb-2">Timeline</h3>
       
-      <div className="flex-1 flex flex-col items-center justify-center h-[120px] w-full relative">
+      <div className="flex-1 flex flex-col items-center justify-center h-[160px] sm:h-[180px] w-full relative">
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
             <Tooltip 
@@ -74,7 +74,7 @@ export function PublicationTimeline({ papers }: { papers: SavedPaper[] }) {
         {/* Simple Legend for Pie Chart */}
         <div className="flex flex-wrap justify-center gap-x-3 gap-y-1 mt-2 px-2 pb-2">
           {data.map((entry, index) => (
-            <div key={entry.name} className="flex items-center gap-1.5 text-[10px] text-muted-foreground font-medium">
+            <div key={entry.name} className="flex items-center gap-1.5 text-[12px] text-muted-foreground font-medium">
               <span className="size-2 rounded-full" style={{ backgroundColor: COLORS[index % COLORS.length] }} />
               {entry.name}
             </div>
