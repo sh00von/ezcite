@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import {
   ArrowClockwise,
@@ -708,9 +708,9 @@ function SearchInner() {
                 <Sparkle className="mt-0.5 size-4 shrink-0 text-primary" />
                 <p className="text-muted-foreground">
                   <span className="font-semibold text-foreground">
-                    AI Search:
+                    Optimized query:
                   </span>{" "}
-                  {aiExplanation}
+                  <span className="font-mono text-xs">{aiExplanation}</span>
                 </p>
               </div>
             )}
@@ -942,7 +942,7 @@ function SearchInner() {
 
       {/* Mobile Filter Panel Overlay */}
       {mobileFiltersOpen && (
-        <div className="fixed inset-0 z-50 flex flex-col bg-background lg:hidden animate-in slide-in-from-bottom duration-200">
+        <div className="fixed inset-0 z-[100] flex flex-col bg-background lg:hidden animate-in slide-in-from-bottom duration-200">
           <div className="flex items-center justify-between border-b border-border px-6 py-4">
             <span className="flex items-center gap-1.5 text-base font-bold uppercase tracking-wider text-foreground">
               <SlidersHorizontal className="size-4" />

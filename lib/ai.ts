@@ -81,7 +81,7 @@ export async function expandQuery(query: string): Promise<AIQueryResponse> {
         ? await expandWithAzureOpenAI(trimmed)
         : await expandWithGemini(trimmed);
 
-    return { optimizedQuery, explanation: "AI optimized Boolean search" };
+    return { optimizedQuery, explanation: optimizedQuery };
   } catch (error) {
     console.error("AI Expansion Error:", error);
     throw new Error("Failed to optimize query with AI.");
