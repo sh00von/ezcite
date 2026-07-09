@@ -62,24 +62,23 @@ export async function GET(req: NextRequest) {
   }
 
   try {
-    // Step 1: sample 100 papers to find top concepts
+    // Step 1: sample 100 papers to find top topics (replaces deprecated `concepts`)
     const sample = await oaGet("works", {
       search: q,
-      select: "concepts",
+      select: "topics",
       per_page: "100",
       filter: "type:article",
     });
 
-    const works: { concepts: { id: string; display_name: string; level: number; score: number }[] }[] =
+    const works: { topics?: { id: string; display_name: string; score: number }[] }[] =
       sample.results ?? [];
 
-    // Tally concept frequency (level 0-1 only)
+    // Tally topic frequency — use the topic directly (equivalent to concept level 2)
     const tally = new Map<string, { name: string; count: number }>();
     for (const work of works) {
-      for (const c of work.concepts ?? []) {
-        if (c.level > 1) continue;
-        const prev = tally.get(c.id);
-        tally.set(c.id, { name: c.display_name, count: (prev?.count ?? 0) + 1 });
+      for (const t of work.topics ?? []) {
+        const prev = tally.get(t.id);
+        tally.set(t.id, { name: t.display_name, count: (prev?.count ?? 0) + 1 });
       }
     }
 
@@ -91,18 +90,17 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ concepts: [] });
     }
 
-    // Step 2: group_by=publication_year per concept + totals for normalization
+    // Step 2: group_by=publication_year per topic + totals for normalization
+    // Use `topics.id` filter — works with current OpenAlex data (topics replaced concepts)
     const [totalsByYear, ...conceptGroups] = await Promise.all([
       oaGet("works", {
         filter: `publication_year:>2014,publication_year:<2026,type:article`,
         group_by: "publication_year",
-        per_page: "1",
       }),
       ...top5.map(([id]) =>
         oaGet("works", {
-          filter: `concepts.id:${id},publication_year:>2014,publication_year:<2026,type:article`,
+          filter: `topics.id:${id},publication_year:>2014,publication_year:<2026,type:article`,
           group_by: "publication_year",
-          per_page: "1",
         }),
       ),
     ]);

@@ -22,7 +22,7 @@ export async function POST(req: NextRequest) {
   let collectionsImported = 0;
   let papersImported = 0;
 
-  for (const col of store.collections) {
+  for (const col of store.collections.filter((c) => (c.papers?.length ?? 0) > 0)) {
     // Always generate a fresh server-side ID — never trust client-supplied IDs
     // on a bulk import path to prevent injecting papers into other users' collections.
     const newColId = crypto.randomUUID();

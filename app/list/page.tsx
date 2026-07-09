@@ -1033,8 +1033,8 @@ function ListInner() {
                   </div>
                 )}
               </div>
-              {/* Legend — bottom on mobile, hidden on desktop (shown in Similar Papers section) */}
-              <div className="flex sm:hidden items-center gap-3 flex-wrap mt-3 px-1">
+              {/* Legend */}
+              <div className="flex items-center gap-3 flex-wrap mt-3 px-1">
                 {[
                   { label: "Saved paper", color: "#6366f1" },
                   { label: "2020+", color: "#f43f5e" },
@@ -1060,30 +1060,6 @@ function ListInner() {
               icon={Lightning}
               subtitle="Ranked by shared references with your saved papers. Dot color matches the network graph year scale."
             >
-              {/* Legend row */}
-              <div className="flex items-center gap-4 flex-wrap mb-3 px-1">
-                {[
-                  { label: "Saved paper", color: "#6366f1" },
-                  { label: "2020+", color: "#f43f5e" },
-                  { label: "2015–19", color: "#f97316" },
-                  { label: "2010–14", color: "#eab308" },
-                  { label: "2000–09", color: "#22c55e" },
-                  { label: "1990–99", color: "#06b6d4" },
-                  { label: "Pre-1990", color: "#8b5cf6" },
-                ].map(({ label, color }) => (
-                  <span
-                    key={label}
-                    className="flex items-center gap-1.5 text-[11px] text-muted-foreground"
-                  >
-                    <span
-                      className="size-2 rounded-full shrink-0"
-                      style={{ background: color }}
-                    />
-                    {label}
-                  </span>
-                ))}
-              </div>
-
               {loadingNet ? (
                 <div className="flex flex-col items-center justify-center py-16 gap-2 text-sm text-muted-foreground">
                   <SpinnerGap className="size-5 animate-spin text-primary" />
