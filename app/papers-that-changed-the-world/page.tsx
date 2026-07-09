@@ -10,6 +10,14 @@ export const metadata: Metadata = {
     title: "Papers That Changed the World — EzyCite",
     description:
       "Attention Is All You Need, AlphaFold, CRISPR, DNA double helix — explore history's most influential research papers through EzyCite.",
+    images: [{ url: "/banner.png", width: 1200, height: 630, alt: "EzyCite — Academic Literature Search" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Papers That Changed the World — EzyCite",
+    description:
+      "Attention Is All You Need, AlphaFold, CRISPR, DNA double helix — explore history's most influential research papers through EzyCite.",
+    images: ["/banner.png"],
   },
 };
 

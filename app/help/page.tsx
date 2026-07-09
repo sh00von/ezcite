@@ -9,6 +9,14 @@ export const metadata: Metadata = {
     title: "How to use EzyCite",
     description:
       "Step-by-step guide: search papers, save them, explore citation networks, and export references in any format.",
+    images: [{ url: "/banner.png", width: 1200, height: 630, alt: "EzyCite — Academic Literature Search" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "How to use EzyCite",
+    description:
+      "Step-by-step guide: search papers, save them, explore citation networks, and export references in any format.",
+    images: ["/banner.png"],
   },
 };
 

@@ -17,6 +17,14 @@ export const metadata: Metadata = {
     title: "About EzyCite",
     description:
       "Free academic research tool — search 250M+ papers, build citation networks, and export references instantly.",
+    images: [{ url: "/banner.png", width: 1200, height: 630, alt: "EzyCite — Academic Literature Search" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "About EzyCite",
+    description:
+      "Free academic research tool — search 250M+ papers, build citation networks, and export references instantly.",
+    images: ["/banner.png"],
   },
 };
 

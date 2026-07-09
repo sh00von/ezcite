@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import "./globals.css";
 import { AnalyticsTracker } from "@/components/analytics-tracker";
 import { AuthButton } from "@/components/auth/auth-button";
+import { GoogleOneTap } from "@/components/auth/google-one-tap";
 import { AuthorDrawer } from "@/components/author/author-drawer";
 import { Footer } from "@/components/layout/footer";
 import { MainWrapper } from "@/components/layout/main-wrapper";
@@ -102,6 +103,7 @@ export default function RootLayout({
             <ListProvider>
               <SidebarProvider>
                 <div className="flex flex-col flex-1 w-full min-h-screen">
+                  <GoogleOneTap />
                   <Suspense fallback={null}>
                     <AnalyticsTracker />
                   </Suspense>
