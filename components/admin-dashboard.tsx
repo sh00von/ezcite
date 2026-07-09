@@ -324,14 +324,14 @@ export function AdminDashboard({
         {/* ── Live Activity Feed ── */}
         <Panel>
           <SectionHeader title="Live Activity Feed" sub="Latest 10 events across the site" />
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
             <Table>
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
-                  <TableHead className="text-muted-foreground text-xs">Event</TableHead>
-                  <TableHead className="text-muted-foreground text-xs">Path</TableHead>
-                  <TableHead className="text-muted-foreground text-xs">Details</TableHead>
-                  <TableHead className="text-muted-foreground text-xs text-right">Time</TableHead>
+                  <TableHead className="text-muted-foreground text-xs whitespace-nowrap">Event</TableHead>
+                  <TableHead className="text-muted-foreground text-xs whitespace-nowrap">Path</TableHead>
+                  <TableHead className="text-muted-foreground text-xs whitespace-nowrap">Details</TableHead>
+                  <TableHead className="text-muted-foreground text-xs text-right whitespace-nowrap">Time</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -344,8 +344,8 @@ export function AdminDashboard({
                           {event.eventType.replace(/_/g, " ")}
                         </Badge>
                       </TableCell>
-                      <TableCell className="text-sm text-foreground truncate max-w-[150px]">{event.path || "/"}</TableCell>
-                      <TableCell className="text-xs text-muted-foreground truncate max-w-[280px]">
+                      <TableCell className="text-sm text-foreground truncate max-w-[120px] sm:max-w-[150px]">{event.path || "/"}</TableCell>
+                      <TableCell className="text-xs text-muted-foreground truncate max-w-[150px] sm:max-w-[280px]">
                         {meta?.analyticsId ? <span className="font-medium text-primary">ID: {meta.analyticsId}</span>
                           : meta?.text ? `"${meta.text}"`
                           : meta?.referrer ? `From: ${meta.referrer}`
@@ -370,20 +370,20 @@ export function AdminDashboard({
     content = (
       <Panel>
         <SectionHeader title="Page Performance" sub="Views and average time spent per page" />
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
           <Table>
             <TableHeader>
               <TableRow className="hover:bg-transparent">
-                <TableHead className="text-muted-foreground text-xs">Page</TableHead>
-                <TableHead className="text-muted-foreground text-xs">Relative Traffic</TableHead>
-                <TableHead className="text-muted-foreground text-xs text-right">Views</TableHead>
-                <TableHead className="text-muted-foreground text-xs text-right">Avg. Duration</TableHead>
+                <TableHead className="text-muted-foreground text-xs whitespace-nowrap">Page</TableHead>
+                <TableHead className="text-muted-foreground text-xs whitespace-nowrap">Relative Traffic</TableHead>
+                <TableHead className="text-muted-foreground text-xs text-right whitespace-nowrap">Views</TableHead>
+                <TableHead className="text-muted-foreground text-xs text-right whitespace-nowrap">Avg. Duration</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {pagesData.length > 0 ? pagesData.map((page) => (
                 <TableRow key={page.path || "/"} className="hover:bg-muted/40 border-border">
-                  <TableCell className="font-mono text-sm text-foreground max-w-[200px] truncate">{page.path || "/"}</TableCell>
+                  <TableCell className="font-mono text-sm text-foreground max-w-[120px] sm:max-w-[200px] truncate">{page.path || "/"}</TableCell>
                   <TableCell className="w-48">
                     <div className="h-1.5 w-full rounded-full bg-muted overflow-hidden">
                       <div
@@ -407,15 +407,15 @@ export function AdminDashboard({
     content = (
       <Panel>
         <SectionHeader title="Interactions & Clicks" sub="Element clicks and outbound navigation" />
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
           <Table>
             <TableHeader>
               <TableRow className="hover:bg-transparent">
-                <TableHead className="text-muted-foreground text-xs">Analytics ID</TableHead>
-                <TableHead className="text-muted-foreground text-xs">Element</TableHead>
-                <TableHead className="text-muted-foreground text-xs">Label</TableHead>
-                <TableHead className="text-muted-foreground text-xs">Destination</TableHead>
-                <TableHead className="text-muted-foreground text-xs text-right">Clicks</TableHead>
+                <TableHead className="text-muted-foreground text-xs whitespace-nowrap">Analytics ID</TableHead>
+                <TableHead className="text-muted-foreground text-xs whitespace-nowrap">Element</TableHead>
+                <TableHead className="text-muted-foreground text-xs whitespace-nowrap">Label</TableHead>
+                <TableHead className="text-muted-foreground text-xs whitespace-nowrap">Destination</TableHead>
+                <TableHead className="text-muted-foreground text-xs text-right whitespace-nowrap">Clicks</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -428,8 +428,8 @@ export function AdminDashboard({
                   <TableCell>
                     <Badge variant="outline" className="capitalize text-xs border-border font-normal">{click.element || "button"}</Badge>
                   </TableCell>
-                  <TableCell className="text-sm text-foreground max-w-[180px] truncate">{click.text || "—"}</TableCell>
-                  <TableCell className="max-w-[180px] truncate">
+                  <TableCell className="text-sm text-foreground max-w-[140px] sm:max-w-[180px] truncate">{click.text || "—"}</TableCell>
+                  <TableCell className="max-w-[140px] sm:max-w-[180px] truncate">
                     {click.href ? (
                       <a href={click.href} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-xs font-mono text-primary hover:underline">
                         {click.href} <ArrowSquareOut className="size-3 shrink-0" />
@@ -450,15 +450,15 @@ export function AdminDashboard({
     content = (
       <Panel>
         <SectionHeader title="Registered Users" sub={`${usersData.length} total accounts`} />
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
           <Table>
             <TableHeader>
               <TableRow className="hover:bg-transparent">
-                <TableHead className="text-muted-foreground text-xs">User</TableHead>
-                <TableHead className="text-muted-foreground text-xs">Email</TableHead>
-                <TableHead className="text-muted-foreground text-xs text-right">Collections</TableHead>
-                <TableHead className="text-muted-foreground text-xs text-right">Papers</TableHead>
-                <TableHead className="text-muted-foreground text-xs text-right">Joined</TableHead>
+                <TableHead className="text-muted-foreground text-xs whitespace-nowrap">User</TableHead>
+                <TableHead className="text-muted-foreground text-xs whitespace-nowrap">Email</TableHead>
+                <TableHead className="text-muted-foreground text-xs text-right whitespace-nowrap">Collections</TableHead>
+                <TableHead className="text-muted-foreground text-xs text-right whitespace-nowrap">Papers</TableHead>
+                <TableHead className="text-muted-foreground text-xs text-right whitespace-nowrap">Joined</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -499,10 +499,10 @@ export function AdminDashboard({
           <Table>
             <TableHeader>
               <TableRow className="hover:bg-transparent">
-                <TableHead className="text-muted-foreground text-xs w-8">#</TableHead>
-                <TableHead className="text-muted-foreground text-xs">User</TableHead>
-                <TableHead className="text-muted-foreground text-xs">Email</TableHead>
-                <TableHead className="text-muted-foreground text-xs text-right">Papers</TableHead>
+                <TableHead className="text-muted-foreground text-xs w-8 whitespace-nowrap">#</TableHead>
+                <TableHead className="text-muted-foreground text-xs whitespace-nowrap">User</TableHead>
+                <TableHead className="text-muted-foreground text-xs whitespace-nowrap">Email</TableHead>
+                <TableHead className="text-muted-foreground text-xs text-right whitespace-nowrap">Papers</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -526,14 +526,14 @@ export function AdminDashboard({
     content = (
       <Panel>
         <SectionHeader title="Popular Search Queries" sub="Keywords searched by users, ranked by volume" />
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
           <Table>
             <TableHeader>
               <TableRow className="hover:bg-transparent">
-                <TableHead className="text-muted-foreground text-xs w-8">#</TableHead>
-                <TableHead className="text-muted-foreground text-xs">Query</TableHead>
-                <TableHead className="text-muted-foreground text-xs">Volume</TableHead>
-                <TableHead className="text-muted-foreground text-xs text-right">Searches</TableHead>
+                <TableHead className="text-muted-foreground text-xs w-8 whitespace-nowrap">#</TableHead>
+                <TableHead className="text-muted-foreground text-xs whitespace-nowrap">Query</TableHead>
+                <TableHead className="text-muted-foreground text-xs whitespace-nowrap">Volume</TableHead>
+                <TableHead className="text-muted-foreground text-xs text-right whitespace-nowrap">Searches</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -637,10 +637,10 @@ export function AdminDashboard({
             <Table>
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
-                  <TableHead className="text-muted-foreground text-xs">Provider</TableHead>
-                  <TableHead className="text-muted-foreground text-xs text-right">Calls</TableHead>
-                  <TableHead className="text-muted-foreground text-xs text-right">Input tokens</TableHead>
-                  <TableHead className="text-muted-foreground text-xs text-right">Output tokens</TableHead>
+                  <TableHead className="text-muted-foreground text-xs whitespace-nowrap">Provider</TableHead>
+                  <TableHead className="text-muted-foreground text-xs text-right whitespace-nowrap">Calls</TableHead>
+                  <TableHead className="text-muted-foreground text-xs text-right whitespace-nowrap">Input tokens</TableHead>
+                  <TableHead className="text-muted-foreground text-xs text-right whitespace-nowrap">Output tokens</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -666,10 +666,10 @@ export function AdminDashboard({
             <Table>
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
-                  <TableHead className="text-muted-foreground text-xs">Feature</TableHead>
-                  <TableHead className="text-muted-foreground text-xs text-right">Calls</TableHead>
-                  <TableHead className="text-muted-foreground text-xs text-right">Input tokens</TableHead>
-                  <TableHead className="text-muted-foreground text-xs text-right">Output tokens</TableHead>
+                  <TableHead className="text-muted-foreground text-xs whitespace-nowrap">Feature</TableHead>
+                  <TableHead className="text-muted-foreground text-xs text-right whitespace-nowrap">Calls</TableHead>
+                  <TableHead className="text-muted-foreground text-xs text-right whitespace-nowrap">Input tokens</TableHead>
+                  <TableHead className="text-muted-foreground text-xs text-right whitespace-nowrap">Output tokens</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -696,10 +696,10 @@ export function AdminDashboard({
           <Table>
             <TableHeader>
               <TableRow className="hover:bg-transparent">
-                <TableHead className="text-muted-foreground text-xs">User</TableHead>
-                <TableHead className="text-muted-foreground text-xs text-right">Calls</TableHead>
-                <TableHead className="text-muted-foreground text-xs text-right">Tokens in</TableHead>
-                <TableHead className="text-muted-foreground text-xs text-right">Tokens out</TableHead>
+                <TableHead className="text-muted-foreground text-xs whitespace-nowrap">User</TableHead>
+                <TableHead className="text-muted-foreground text-xs text-right whitespace-nowrap">Calls</TableHead>
+                <TableHead className="text-muted-foreground text-xs text-right whitespace-nowrap">Tokens in</TableHead>
+                <TableHead className="text-muted-foreground text-xs text-right whitespace-nowrap">Tokens out</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -763,11 +763,14 @@ export function AdminDashboard({
                 <span className="relative inline-flex rounded-full size-2 bg-emerald-500" />
               </span>
               <span className="font-medium text-foreground">
-                {activeCount} active {activeCount === 1 ? "visitor" : "visitors"}
+                {activeCount} active <span className="hidden sm:inline">{activeCount === 1 ? "visitor" : "visitors"}</span>
                 <span className="hidden sm:inline text-muted-foreground font-normal"> in the last 5m</span>
               </span>
             </div>
-            <Link href="/" className="text-xs text-primary hover:underline">← Back to site</Link>
+            <Link href="/" className="text-xs text-primary hover:underline whitespace-nowrap">
+              <span className="sm:hidden">← Back</span>
+              <span className="hidden sm:inline">← Back to site</span>
+            </Link>
           </header>
 
           <div className="flex-1 p-4 sm:p-6 overflow-y-auto max-w-[1400px] w-full mx-auto">
