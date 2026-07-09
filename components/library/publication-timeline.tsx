@@ -39,8 +39,8 @@ export function PublicationTimeline({ papers }: { papers: SavedPaper[] }) {
     <div className="w-full h-full flex flex-col pt-2">
       <h3 className="px-2 text-[12px] font-bold text-muted-foreground uppercase tracking-widest mb-2">Timeline</h3>
       
-      <div className="flex-1 flex flex-col items-center justify-center h-[160px] sm:h-[180px] w-full relative">
-        <ResponsiveContainer width="100%" height="100%">
+      <div className="flex flex-col items-center w-full relative">
+        <ResponsiveContainer width="100%" height={160}>
           <PieChart>
             <Tooltip 
               contentStyle={{ 
