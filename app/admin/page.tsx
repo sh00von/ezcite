@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { AdminDashboard } from "@/components/admin-dashboard";
 import { auth } from "@/lib/better-auth";
 import { db } from "@/lib/db";
-import { aiSummaries, aiSummaryUsage, collections, events, savedPapers, sharedLinks, user } from "@/lib/db/schema";
+import { aiSummaries, aiSummaryUsage, collections, crossAnalysisCache, events, savedPapers, sharedLinks, user } from "@/lib/db/schema";
 
 export const metadata: Metadata = {
   title: "Admin Analytics Dashboard - EzyCite",
@@ -63,7 +63,17 @@ export default async function AdminPage({
   // Tab specific data loaders
   let usersData: { id: string; name: string; email: string; image: string | null; createdAt: string; collectionsCount: number; papersCount: number }[] | undefined;
   let libraryData: { totalUsers: number; totalCollections: number; totalPapers: number; totalSharedLinks: number; topCollectors: { name: string; email: string; papers: number }[] } | undefined;
-  let aiData: { cachedSummaries: number; totalApiCalls: number; todayCalls: number; topUsers: { name: string; email: string; total: number }[] } | undefined;
+  let aiData: {
+    cachedSummaries: number;
+    cachedCrossAnalyses: number;
+    totalApiCalls: number;
+    todayCalls: number;
+    totalInputTokens: number;
+    totalOutputTokens: number;
+    providerBreakdown: { provider: string; calls: number; inputTokens: number; outputTokens: number }[];
+    featureBreakdown: { feature: string; calls: number; inputTokens: number; outputTokens: number }[];
+    topUsers: { name: string; email: string; total: number; inputTokens: number; outputTokens: number }[];
+  } | undefined;
 
   let overviewData:
     | {
@@ -79,6 +89,18 @@ export default async function AdminPage({
           metadata: unknown;
           createdAt: string;
         }[];
+        // cross-section summaries
+        totalUsers: number;
+        totalCollections: number;
+        totalPapers: number;
+        totalSharedLinks: number;
+        aiTotalCalls: number;
+        aiTodayCalls: number;
+        aiTotalTokens: number;
+        aiCacheRate: number;
+        topPages: { path: string | null; views: number }[];
+        topSearches: { query: string | null; searches: number }[];
+        recentUsers: { name: string; email: string; createdAt: string }[];
       }
     | undefined;
   let pagesData: PageRow[] | undefined;
@@ -181,6 +203,42 @@ export default async function AdminPage({
       createdAt: event.createdAt.toISOString(),
     }));
 
+    // Cross-section summary fetches
+    const today = new Date().toISOString().slice(0, 10);
+    const [
+      totalUsersRes, totalColRes, totalPapersRes, totalSharesRes,
+      aiTotalRes, aiTodayRes, aiTokensRes, aiCachedRes, aiCrossRes,
+      topPagesRes, topSearchesRes, recentUsersRes,
+    ] = await Promise.all([
+      db.select({ count: sql<number>`cast(count(*) as integer)` }).from(user),
+      db.select({ count: sql<number>`cast(count(*) as integer)` }).from(collections),
+      db.select({ count: sql<number>`cast(count(*) as integer)` }).from(savedPapers),
+      db.select({ count: sql<number>`cast(count(*) as integer)` }).from(sharedLinks),
+      db.select({ total: sql<number>`cast(coalesce(sum(count), 0) as integer)` }).from(aiSummaryUsage),
+      db.select({ total: sql<number>`cast(coalesce(sum(count), 0) as integer)` }).from(aiSummaryUsage).where(sql`${aiSummaryUsage.date} = ${today}`),
+      db.select({ total: sql<number>`cast(coalesce(sum(input_tokens) + sum(output_tokens), 0) as integer)` }).from(aiSummaryUsage),
+      db.select({ count: sql<number>`cast(count(*) as integer)` }).from(aiSummaries),
+      db.select({ count: sql<number>`cast(count(*) as integer)` }).from(crossAnalysisCache),
+      db.execute(sql`
+        SELECT path, COUNT(*) as views FROM events
+        WHERE event_type = 'page_view' AND (path IS NULL OR path NOT LIKE '/admin%')
+        GROUP BY path ORDER BY views DESC LIMIT 5
+      `),
+      db.execute(sql`
+        SELECT metadata->>'query' as query, COUNT(*) as searches FROM events
+        WHERE event_type = 'search' AND metadata->>'query' IS NOT NULL AND (path IS NULL OR path NOT LIKE '/admin%')
+        GROUP BY metadata->>'query' ORDER BY searches DESC LIMIT 5
+      `),
+      db.execute(sql`SELECT name, email, created_at FROM "user" ORDER BY created_at DESC LIMIT 5`),
+    ]);
+
+    const aiTotalCalls = aiTotalRes[0]?.total ?? 0;
+    const aiTodayCalls = aiTodayRes[0]?.total ?? 0;
+    const aiTotalTokens = aiTokensRes[0]?.total ?? 0;
+    const totalCached = (aiCachedRes[0]?.count ?? 0) + (aiCrossRes[0]?.count ?? 0);
+    const totalRequests = aiTotalCalls + totalCached;
+    const aiCacheRate = totalRequests > 0 ? Math.round((totalCached / totalRequests) * 100) : 0;
+
     overviewData = {
       totalViews,
       totalVisitors,
@@ -188,6 +246,17 @@ export default async function AdminPage({
       bounceRate,
       chartData,
       recentActivity,
+      totalUsers: totalUsersRes[0]?.count ?? 0,
+      totalCollections: totalColRes[0]?.count ?? 0,
+      totalPapers: totalPapersRes[0]?.count ?? 0,
+      totalSharedLinks: totalSharesRes[0]?.count ?? 0,
+      aiTotalCalls,
+      aiTodayCalls,
+      aiTotalTokens,
+      aiCacheRate,
+      topPages: (topPagesRes.rows as Array<{ path: string | null; views: number }>).map(r => ({ path: r.path, views: Number(r.views) })),
+      topSearches: (topSearchesRes.rows as Array<{ query: string | null; searches: number }>).map(r => ({ query: r.query, searches: Number(r.searches) })),
+      recentUsers: (recentUsersRes.rows as Array<{ name: string; email: string; created_at: Date }>).map(r => ({ name: r.name, email: r.email, createdAt: new Date(r.created_at).toISOString() })),
     };
   } else if (tab === "pages") {
     const pagesQuery = await db.execute(sql`
@@ -261,30 +330,64 @@ export default async function AdminPage({
     };
   } else if (tab === "ai") {
     const today = new Date().toISOString().slice(0, 10);
-    const [cachedRes, totalCallsRes, todayCallsRes, tokensRes] = await Promise.all([
+    const [cachedRes, cachedCrossRes, totalCallsRes, todayCallsRes, tokensRes] = await Promise.all([
       db.select({ count: sql<number>`cast(count(*) as integer)` }).from(aiSummaries),
+      db.select({ count: sql<number>`cast(count(*) as integer)` }).from(crossAnalysisCache),
       db.select({ total: sql<number>`cast(coalesce(sum(count), 0) as integer)` }).from(aiSummaryUsage),
       db.select({ total: sql<number>`cast(coalesce(sum(count), 0) as integer)` }).from(aiSummaryUsage).where(sql`${aiSummaryUsage.date} = ${today}`),
       db.select({
         totalInput: sql<number>`cast(coalesce(sum(input_tokens), 0) as integer)`,
-        totalOutput: sql<number>`cast(coalesce(sum(output_tokens), 0) as integer)`
-      }).from(aiSummaryUsage)
+        totalOutput: sql<number>`cast(coalesce(sum(output_tokens), 0) as integer)`,
+      }).from(aiSummaryUsage),
     ]);
-    const topUsersQuery = await db.execute(sql`
-      SELECT u.name, u.email, SUM(a.count) as total
-      FROM ai_summary_usage a
-      JOIN "user" u ON u.id = a.user_id
-      GROUP BY u.id, u.name, u.email
-      ORDER BY total DESC
-      LIMIT 10
-    `);
+    const [topUsersQuery, providerQuery, featureQuery] = await Promise.all([
+      db.execute(sql`
+        SELECT u.name, u.email, SUM(a.count) as total, SUM(a.input_tokens) as input_tokens, SUM(a.output_tokens) as output_tokens
+        FROM ai_summary_usage a
+        JOIN "user" u ON u.id = a.user_id
+        GROUP BY u.id, u.name, u.email
+        ORDER BY total DESC
+        LIMIT 10
+      `),
+      db.execute(sql`
+        SELECT model as provider, SUM(count) as calls, SUM(input_tokens) as input_tokens, SUM(output_tokens) as output_tokens
+        FROM ai_summary_usage
+        GROUP BY model
+        ORDER BY calls DESC
+      `),
+      db.execute(sql`
+        SELECT feature, SUM(count) as calls, SUM(input_tokens) as input_tokens, SUM(output_tokens) as output_tokens
+        FROM ai_summary_usage
+        GROUP BY feature
+        ORDER BY calls DESC
+      `),
+    ]);
     aiData = {
       cachedSummaries: cachedRes[0]?.count ?? 0,
+      cachedCrossAnalyses: cachedCrossRes[0]?.count ?? 0,
       totalApiCalls: totalCallsRes[0]?.total ?? 0,
       todayCalls: todayCallsRes[0]?.total ?? 0,
       totalInputTokens: tokensRes[0]?.totalInput ?? 0,
       totalOutputTokens: tokensRes[0]?.totalOutput ?? 0,
-      topUsers: (topUsersQuery.rows as Array<{ name: string; email: string; total: number }>).map(r => ({ name: r.name, email: r.email, total: Number(r.total) })),
+      providerBreakdown: (providerQuery.rows as Array<{ provider: string; calls: number; input_tokens: number; output_tokens: number }>).map(r => ({
+        provider: r.provider,
+        calls: Number(r.calls),
+        inputTokens: Number(r.input_tokens),
+        outputTokens: Number(r.output_tokens),
+      })),
+      featureBreakdown: (featureQuery.rows as Array<{ feature: string; calls: number; input_tokens: number; output_tokens: number }>).map(r => ({
+        feature: r.feature,
+        calls: Number(r.calls),
+        inputTokens: Number(r.input_tokens),
+        outputTokens: Number(r.output_tokens),
+      })),
+      topUsers: (topUsersQuery.rows as Array<{ name: string; email: string; total: number; input_tokens: number; output_tokens: number }>).map(r => ({
+        name: r.name,
+        email: r.email,
+        total: Number(r.total),
+        inputTokens: Number(r.input_tokens),
+        outputTokens: Number(r.output_tokens),
+      })),
     };
   } else if (tab === "search") {
     const searchesQuery = await db.execute(sql`

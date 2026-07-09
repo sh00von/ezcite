@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import {
   ArrowUp,
@@ -40,8 +40,8 @@ const FAQS = [
     a: "You can export references in APA, MLA, Chicago, BibTeX, and RIS formats — copy to clipboard or download as a file. Perfect for pasting into Word, LaTeX, Zotero, or Mendeley.",
   },
   {
-    q: "What does the AI Summary feature do?",
-    a: "When you open any paper in EzyCite, you'll see a floating 'AI Summary' button. Click it to get a structured breakdown of the paper: what's new (Contribution), how they did it (Method), what they found (Result), and what's missing (Limitation). It's generated once and cached — so the same paper is instant for everyone after the first time. Requires a free account, limited to 10 summaries per day.",
+    q: "What does the Quick Breakdown feature do?",
+    a: "When you open any paper in EzyCite, you'll see a floating 'Quick Breakdown' button. Click it to get a structured breakdown of the paper: what's new (Contribution), how they did it (Method), what they found (Result), and what's missing (Limitation). It's generated once and cached — so the same paper is instant for everyone after the first time. Requires a free account, limited to 10 summaries per day.",
   },
   {
     q: "Is EzyCite free to use?",

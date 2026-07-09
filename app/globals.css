@@ -98,9 +98,11 @@
   * {
     @apply border-border outline-ring/50;
   }
+
   body {
     @apply bg-background text-foreground;
   }
+
   html {
     @apply font-sans;
     /* Global type scale — bumps every rem-based size up from the 16px default
@@ -108,6 +110,7 @@
     font-size: 17.5px;
     scroll-behavior: smooth;
   }
+
   /* Headings use Inter; all other text uses Nunito (the body default). */
   h1,
   h2,
@@ -117,17 +120,21 @@
   h6 {
     font-family: var(--font-heading);
   }
+
   ::-webkit-scrollbar {
     width: 5px;
     height: 5px;
   }
+
   ::-webkit-scrollbar-track {
     background: transparent;
   }
+
   ::-webkit-scrollbar-thumb {
     background: var(--border);
     border-radius: 99px;
   }
+
   ::-webkit-scrollbar-thumb:hover {
     background: var(--muted-foreground);
   }
@@ -137,6 +144,7 @@
   .text-balance {
     text-wrap: balance;
   }
+
   .glass {
     background: oklch(1 0 0 / 70%);
     backdrop-filter: blur(16px);
@@ -148,6 +156,7 @@
       opacity: 0;
       transform: translateY(16px);
     }
+
     to {
       opacity: 1;
       transform: translateY(0);
@@ -158,6 +167,7 @@
     from {
       background-position: 0% 0%;
     }
+
     to {
       background-position: 100% 0%;
     }
@@ -168,19 +178,16 @@
   }
 
   .animate-sweep-text {
-    background-image: linear-gradient(
-      to right,
-      var(--foreground) 50%,
-      var(--primary) 50%
-    );
+    background-image: linear-gradient(to right,
+        var(--foreground) 50%,
+        var(--primary) 50%);
     background-size: 200% auto;
     background-position: 0% 0%;
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
     -webkit-text-fill-color: transparent;
-    animation: sweepRightToLeft 2s cubic-bezier(0.16, 1, 0.3, 1) infinite
-      alternate;
+    animation: sweepRightToLeft 2s cubic-bezier(0.16, 1, 0.3, 1) infinite alternate;
     animation-delay: 0.4s;
   }
 }

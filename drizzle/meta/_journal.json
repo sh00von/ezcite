@@ -16,5 +16,18 @@
       "tag": "0001_spooky_lady_bullseye",
       "breakpoints": true
     }
+    ,{
+      "idx": 2,
+      "version": "7",
+      "when": 1752019200000,
+      "tag": "0002_cross_analysis_cache",
+      "breakpoints": true
+    },{
+      "idx": 3,
+      "version": "7",
+      "when": 1752019300000,
+      "tag": "0003_ai_usage_feature",
+      "breakpoints": true
+    }
   ]
 }

@@ -1,12 +1,12 @@
 "use client";
 
-import { SpinnerGap } from "@phosphor-icons/react";
+import { ChartLineUp, SpinnerGap } from "@phosphor-icons/react";
+import { signIn } from "@/lib/auth-client";
 import { useEffect, useState } from "react";
 import {
+  Area,
+  AreaChart,
   CartesianGrid,
-  Legend,
-  LineChart,
-  Line,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -51,13 +51,19 @@ export function TrendsChart({ query }: TrendsChartProps) {
     setConcepts([]);
 
     fetch(`/api/search/trends?q=${encodeURIComponent(query)}`)
-      .then((r) => r.json())
+      .then(async (r) => {
+        const data = await r.json();
+        if (!r.ok || data.error) {
+          throw new Error(data.error || "Failed to load trend data.");
+        }
+        return data;
+      })
       .then((data) => {
         const c: ConceptTrend[] = data.concepts ?? [];
         setConcepts(c);
         setActive(new Set(c.map((x) => x.id)));
       })
-      .catch(() => setError("Failed to load trend data."))
+      .catch((e) => setError(e.message || "Failed to load trend data."))
       .finally(() => setLoading(false));
   }, [query]);
 
@@ -65,14 +71,34 @@ export function TrendsChart({ query }: TrendsChartProps) {
     return (
       <div className="flex flex-col items-center justify-center py-24 gap-3">
         <SpinnerGap className="size-6 animate-spin text-primary" />
-        <p className="text-sm text-muted-foreground">
-          Analyzing topic trends...
-        </p>
+        <p className="text-sm text-muted-foreground">Analyzing topic trends...</p>
       </div>
     );
   }
 
   if (error) {
+    if (error === "Unauthorized") {
+      return (
+        <div className="flex flex-col items-center justify-center py-20 gap-4 text-center">
+          <div className="flex size-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+            <ChartLineUp className="size-7" weight="fill" />
+          </div>
+          <div>
+            <h3 className="text-lg font-bold text-foreground">Sign in to view topic trends</h3>
+            <p className="mt-1.5 text-sm text-muted-foreground max-w-[320px] mx-auto leading-relaxed">
+              Analyze how subtopics of &quot;{query}&quot; have evolved over the last 10 years.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => signIn.social({ provider: "google" })}
+            className="mt-3 rounded-lg bg-primary px-6 py-2.5 text-sm font-bold text-primary-foreground hover:bg-primary/90 transition-colors"
+          >
+            Sign in
+          </button>
+        </div>
+      );
+    }
     return (
       <div className="rounded-xl bg-destructive/10 border border-destructive/20 px-4 py-3 text-sm text-destructive">
         {error}
@@ -88,7 +114,6 @@ export function TrendsChart({ query }: TrendsChartProps) {
     );
   }
 
-  // Merge all concepts into one row per year for Recharts
   const years = concepts[0].data.map((d) => d.year);
   const chartData = years.map((year) => {
     const row: Record<string, number | string> = { year };
@@ -103,7 +128,7 @@ export function TrendsChart({ query }: TrendsChartProps) {
     setActive((prev) => {
       const next = new Set(prev);
       if (next.has(id)) {
-        if (next.size === 1) return prev; // keep at least one active
+        if (next.size === 1) return prev;
         next.delete(id);
       } else {
         next.add(id);
@@ -114,7 +139,7 @@ export function TrendsChart({ query }: TrendsChartProps) {
 
   return (
     <div className="flex flex-col gap-5">
-      {/* Controls */}
+      {/* Header controls */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-muted-foreground">
           How subtopics of{" "}
@@ -126,20 +151,16 @@ export function TrendsChart({ query }: TrendsChartProps) {
             type="button"
             onClick={() => setNormalized(true)}
             className={`rounded-md px-3 py-1.5 transition-colors ${
-              normalized
-                ? "bg-background text-foreground shadow-sm"
-                : "text-muted-foreground hover:text-foreground"
+              normalized ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            % of papers
+            % of query papers
           </button>
           <button
             type="button"
             onClick={() => setNormalized(false)}
             className={`rounded-md px-3 py-1.5 transition-colors ${
-              !normalized
-                ? "bg-background text-foreground shadow-sm"
-                : "text-muted-foreground hover:text-foreground"
+              !normalized ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
             }`}
           >
             Raw count
@@ -147,7 +168,7 @@ export function TrendsChart({ query }: TrendsChartProps) {
         </div>
       </div>
 
-      {/* Concept toggles */}
+      {/* Topic pill toggles */}
       <div className="flex flex-wrap gap-2">
         {concepts.map((c, i) => {
           const on = active.has(c.id);
@@ -156,15 +177,13 @@ export function TrendsChart({ query }: TrendsChartProps) {
               key={c.id}
               type="button"
               onClick={() => toggleConcept(c.id)}
-              className={`flex items-center gap-1.5 rounded-full border px-3 py-1 text-[12px] font-medium transition-colors ${
-                on
-                  ? "border-transparent text-white"
-                  : "border-border bg-transparent text-muted-foreground hover:text-foreground"
+              className={`flex items-center gap-1.5 rounded-full border px-3 py-1 text-[12px] font-medium transition-all ${
+                on ? "border-transparent text-white" : "border-border bg-transparent text-muted-foreground hover:text-foreground"
               }`}
               style={on ? { backgroundColor: COLORS[i % COLORS.length] } : {}}
             >
               <span
-                className="size-2 rounded-full"
+                className="size-2 rounded-full shrink-0"
                 style={{ backgroundColor: COLORS[i % COLORS.length] }}
               />
               {c.name}
@@ -173,66 +192,78 @@ export function TrendsChart({ query }: TrendsChartProps) {
         })}
       </div>
 
-      {/* Chart */}
-      <div className="rounded-2xl border border-border bg-card p-4">
-        <ResponsiveContainer width="100%" height={360}>
-          <LineChart data={chartData} margin={{ top: 8, right: 16, bottom: 0, left: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="oklch(0.91 0.01 220)" />
+      {/* Area chart */}
+      <div className="pt-1">
+        <ResponsiveContainer width="100%" height={320}>
+          <AreaChart data={chartData} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
+            <defs>
+              {concepts.map((c, i) => (
+                <linearGradient key={c.id} id={`fill-${c.id}`} x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%" stopColor={COLORS[i % COLORS.length]} stopOpacity={0.18} />
+                  <stop offset="95%" stopColor={COLORS[i % COLORS.length]} stopOpacity={0} />
+                </linearGradient>
+              ))}
+            </defs>
+
+            <CartesianGrid
+              strokeDasharray="4 4"
+              stroke="var(--border)"
+              vertical={false}
+            />
             <XAxis
               dataKey="year"
-              tick={{ fontSize: 12, fill: "oklch(0.55 0.02 240)" }}
+              tick={{ fontSize: 12, fill: "var(--muted-foreground)" }}
               tickLine={false}
               axisLine={false}
+              dy={6}
             />
             <YAxis
-              tick={{ fontSize: 11, fill: "oklch(0.55 0.02 240)" }}
+              tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
               tickLine={false}
               axisLine={false}
               tickFormatter={(v) => (normalized ? `${v}%` : v.toLocaleString())}
-              width={normalized ? 48 : 64}
+              width={normalized ? 44 : 60}
             />
             <Tooltip
+              cursor={{ stroke: "var(--border)", strokeWidth: 1.5 }}
               contentStyle={{
-                borderRadius: 10,
-                border: "1px solid oklch(0.91 0.01 220)",
+                borderRadius: 12,
+                border: "1px solid var(--border)",
                 fontSize: 12,
-                boxShadow: "0 4px 16px rgba(0,0,0,0.08)",
+                background: "var(--card)",
+                color: "var(--foreground)",
+                boxShadow: "0 8px 24px rgba(0,0,0,0.10)",
+                padding: "10px 14px",
               }}
               formatter={(value, name) => {
                 const v = Number(value ?? 0);
                 const concept = concepts.find((c) => c.id === name);
                 return [
-                  normalized ? `${v}%` : v.toLocaleString(),
+                  <span key="val" style={{ fontWeight: 700 }}>
+                    {normalized ? `${v}%` : v.toLocaleString()}
+                  </span>,
                   concept?.name ?? String(name),
                 ];
               }}
             />
-            <Legend
-              formatter={(value) =>
-                concepts.find((c) => c.id === value)?.name ?? value
-              }
-              wrapperStyle={{ fontSize: 12, paddingTop: 12 }}
-            />
             {concepts.map((c, i) =>
               active.has(c.id) ? (
-                <Line
+                <Area
                   key={c.id}
                   type="monotone"
                   dataKey={c.id}
                   stroke={COLORS[i % COLORS.length]}
                   strokeWidth={2.5}
-                  dot={{ r: 3, strokeWidth: 0 }}
-                  activeDot={{ r: 5 }}
+                  fill={`url(#fill-${c.id})`}
+                  dot={false}
+                  activeDot={{ r: 5, strokeWidth: 0, fill: COLORS[i % COLORS.length] }}
                 />
               ) : null,
             )}
-          </LineChart>
+          </AreaChart>
         </ResponsiveContainer>
       </div>
 
-      <p className="text-[11px] text-muted-foreground">
-        Data from OpenAlex · Articles only · Concept frequency across all indexed papers
-      </p>
     </div>
   );
 }

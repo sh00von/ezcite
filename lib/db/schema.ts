@@ -113,10 +113,17 @@ export const aiSummaryUsage = pgTable("ai_summary_usage", {
     .notNull()
     .references(() => user.id, { onDelete: "cascade" }),
   date: text("date").notNull(), // YYYY-MM-DD
-  model: text("model").notNull().default("gemini-2.5-flash"),
+  model: text("model").notNull().default("gemini"), // AI provider: "gemini" | "openai"
+  feature: text("feature").notNull().default("summary"), // "summary" | "cross-analysis"
   count: integer("count").notNull().default(0),
   inputTokens: integer("input_tokens").notNull().default(0),
   outputTokens: integer("output_tokens").notNull().default(0),
+});
+
+export const crossAnalysisCache = pgTable("cross_analysis_cache", {
+  id: text("id").primaryKey(), // SHA-256 hex hash of sorted paper IDs
+  markdown: text("markdown").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
 export const sharedLinks = pgTable("shared_links", {

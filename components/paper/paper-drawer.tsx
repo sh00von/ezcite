@@ -26,6 +26,7 @@ import { useList } from "@/components/list/list-context";
 import { ExportModal } from "@/components/paper/export-modal";
 import { useToast } from "@/components/ui/toast";
 import { signIn, useSession } from "@/lib/auth-client";
+import { trackEvent } from "@/hooks/useAnalytics";
 import {
   getCitingWorks,
   getWork,
@@ -44,7 +45,7 @@ function PaperDrawerContent() {
   const id = searchParams.get("v");
 
   const toast = useToast();
-  const { ids, toggle } = useList();
+  const { ids, toggle, activeCollection, updateNotes, updateTags } = useList();
   const [work, setWork] = useState<Work | null>(null);
   const [refs, setRefs] = useState<Work[]>([]);
   const [citing, setCiting] = useState<Work[]>([]);
@@ -68,9 +69,12 @@ function PaperDrawerContent() {
   const [error, setError] = useState("");
   const [exportOpen, setExportOpen] = useState(false);
   const [citeCopied, setCiteCopied] = useState(false);
+  const [notesValue, setNotesValue] = useState("");
+  const [tagInput, setTagInput] = useState("");
 
   const workShortId = work ? openAlexIdToShort(work.id) : "";
   const isSaved = ids.has(workShortId);
+  const savedPaper = isSaved ? activeCollection?.papers.find(p => p.id === workShortId) : null;
 
   function buildApa(w: Work): string {
     const authors = (w.authorships ?? [])
@@ -114,6 +118,10 @@ function PaperDrawerContent() {
   }
 
   useEffect(() => {
+    setNotesValue(savedPaper?.notes ?? "");
+  }, [savedPaper?.notes, workShortId]);
+
+  useEffect(() => {
     if (!id) {
       setWork(null);
       return;
@@ -129,6 +137,7 @@ function PaperDrawerContent() {
       setTab("references");
       setSummary(null);
       setSummaryError("");
+      setSummaryPanelOpen(false);
       setRefsPage(1);
       setCitingPage(1);
       try {
@@ -205,6 +214,7 @@ function PaperDrawerContent() {
         setSummaryError(data.error || "Failed to generate summary");
       } else {
         setSummary(data);
+        trackEvent("ai_breakdown_generate", { paperId: workShortId });
         // Refresh usage count
         fetch("/api/paper/summarize").then((r) => r.json()).then((d) => setSummaryUsage(d)).catch(() => {});
       }
@@ -487,6 +497,64 @@ function PaperDrawerContent() {
                 </section>
               )}
 
+              {/* Notes & Tags — only when saved */}
+              {isSaved && (
+                <section className="flex flex-col gap-4">
+                  <div>
+                    <h2 className="mb-2 flex items-center gap-1.5 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+                      <Article className="size-3.5" /> Notes
+                    </h2>
+                    <textarea
+                      value={notesValue}
+                      onChange={e => setNotesValue(e.target.value)}
+                      onBlur={() => {
+                        if (notesValue !== (savedPaper?.notes ?? "")) {
+                          updateNotes(workShortId, notesValue);
+                        }
+                      }}
+                      placeholder="Add your notes about this paper…"
+                      rows={3}
+                      className="w-full resize-none rounded-lg border border-border bg-muted/30 px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground outline-none focus:border-ring focus:ring-1 focus:ring-ring transition"
+                    />
+                  </div>
+                  <div>
+                    <h2 className="mb-2 flex items-center gap-1.5 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+                      <Tag className="size-3.5" /> Tags
+                    </h2>
+                    <div className="flex flex-wrap gap-1.5 mb-2">
+                      {(savedPaper?.tags ?? []).map(tag => (
+                        <span key={tag} className="flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">
+                          {tag}
+                          <button
+                            type="button"
+                            onClick={() => updateTags(workShortId, (savedPaper?.tags ?? []).filter(t => t !== tag))}
+                            className="ml-0.5 hover:text-primary/60 transition-colors"
+                          >
+                            <X className="size-2.5" />
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                    <input
+                      value={tagInput}
+                      onChange={e => setTagInput(e.target.value)}
+                      onKeyDown={e => {
+                        if ((e.key === "Enter" || e.key === ",") && tagInput.trim()) {
+                          e.preventDefault();
+                          const newTag = tagInput.trim().replace(/,$/, "");
+                          if (newTag && !(savedPaper?.tags ?? []).includes(newTag)) {
+                            updateTags(workShortId, [...(savedPaper?.tags ?? []), newTag]);
+                          }
+                          setTagInput("");
+                        }
+                      }}
+                      placeholder="Add tag and press Enter…"
+                      className="w-full rounded-lg border border-border bg-muted/30 px-3 py-1.5 text-sm text-foreground placeholder:text-muted-foreground outline-none focus:border-ring focus:ring-1 focus:ring-ring transition"
+                    />
+                  </div>
+                </section>
+              )}
+
               {/* Tab selectors */}
               <div className="sticky top-0 z-10 -mx-6 px-6 bg-card pt-2">
                 <div className="flex w-full mb-4 border-b border-border">
@@ -714,24 +782,27 @@ function PaperDrawerContent() {
           )}
         </div>
 
-        {/* Floating AI Summary button */}
+        {/* Floating Quick Breakdown button */}
         {work && (
           <button
             type="button"
             onClick={() => {
               const next = !summaryPanelOpen;
               setSummaryPanelOpen(next);
-              if (next && session?.user) {
-                fetch("/api/paper/summarize")
-                  .then((r) => r.json())
-                  .then((d) => setSummaryUsage(d))
-                  .catch(() => {});
+              if (next) {
+                trackEvent("ai_breakdown_open", { paperId: workShortId });
+                if (session?.user) {
+                  fetch("/api/paper/summarize")
+                    .then((r) => r.json())
+                    .then((d) => setSummaryUsage(d))
+                    .catch(() => {});
+                }
               }
             }}
             className="absolute bottom-6 right-6 z-20 flex items-center gap-2 rounded-full bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground shadow-lg hover:bg-primary/90 transition-all hover:scale-105 hover:shadow-xl"
           >
             <Sparkle className="size-4" weight="fill" />
-            AI Summary
+            Quick Breakdown
           </button>
         )}
 
@@ -742,7 +813,7 @@ function PaperDrawerContent() {
             <div className="flex items-center justify-between px-6 py-4 border-b border-border">
               <div className="flex items-center gap-2">
                 <Sparkle className="size-4 text-primary" weight="fill" />
-                <span className="text-sm font-bold">AI Summary</span>
+                <span className="text-sm font-bold">Quick Breakdown</span>
                 <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-amber-600 dark:text-amber-400">Beta</span>
               </div>
               <button
@@ -793,14 +864,15 @@ function PaperDrawerContent() {
                   ))}
                 </div>
               ) : !session?.user ? (
+
                 <div className="flex flex-col items-center justify-center py-10 gap-4 text-center">
                   <div className="flex size-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
                     <Sparkle className="size-6" weight="fill" />
                   </div>
                   <div>
-                    <p className="text-sm font-semibold text-foreground mb-1">Sign in to use AI Summary</p>
+                    <p className="text-sm font-semibold text-foreground mb-1">Sign in to use Quick Breakdown</p>
                     <p className="text-[13px] text-muted-foreground max-w-[240px]">
-                      Get a structured breakdown of contribution, method, result, and limitations. Free — 10 summaries/day.
+                      Get a structured breakdown of contribution, method, result, and limitations. Free — 10 breakdowns/day.
                     </p>
                   </div>
                   <button
@@ -819,16 +891,28 @@ function PaperDrawerContent() {
                   <button
                     type="button"
                     onClick={handleSummarize}
-                    className="flex items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground hover:bg-primary/90 transition-colors"
+                    disabled={summaryUsage?.remaining === 0}
+                    className="flex items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <Sparkle className="size-4" />
-                    Generate Summary
+                    {summaryUsage?.remaining === 0 ? "Daily limit reached" : "Generate Breakdown"}
                   </button>
-                  <p className="text-[11px] text-muted-foreground">
-                    {summaryUsage
-                      ? `${summaryUsage.remaining} of ${summaryUsage.limit} summaries remaining today`
-                      : "10 summaries/day"}
-                  </p>
+                  {summaryUsage && (
+                    <div className="w-full max-w-[200px] space-y-1.5">
+                      <div className="h-1.5 w-full rounded-full bg-muted overflow-hidden">
+                        <div
+                          className={`h-full rounded-full transition-all ${
+                            summaryUsage.remaining === 0 ? "bg-destructive" :
+                            summaryUsage.remaining <= 3 ? "bg-amber-500" : "bg-primary"
+                          }`}
+                          style={{ width: `${(summaryUsage.used / summaryUsage.limit) * 100}%` }}
+                        />
+                      </div>
+                      <p className="text-[11px] text-muted-foreground">
+                        {summaryUsage.used}/{summaryUsage.limit} breakdowns used today
+                      </p>
+                    </div>
+                  )}
                 </div>
               )}
             </div>

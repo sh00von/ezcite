@@ -91,9 +91,10 @@ export async function GET(req: NextRequest) {
     }
 
     // Step 2: group_by=publication_year per topic + totals for normalization
-    // Use `topics.id` filter — works with current OpenAlex data (topics replaced concepts)
+    // Normalize against papers matching the QUERY per year (not all OpenAlex)
     const [totalsByYear, ...conceptGroups] = await Promise.all([
       oaGet("works", {
+        search: q,
         filter: `publication_year:>2014,publication_year:<2026,type:article`,
         group_by: "publication_year",
       }),

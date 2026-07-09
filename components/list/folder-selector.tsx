@@ -38,7 +38,7 @@ export function FolderSelector() {
     <div className="relative" ref={ref}>
       <button
         onClick={() => setOpen(!open)}
-        className="flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-1.5 text-sm font-medium text-foreground hover:bg-muted transition-colors shadow-sm"
+        className="flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-1.5 text-sm font-medium text-foreground hover:bg-muted transition-colors"
       >
         <span className="size-2.5 rounded-full shrink-0" style={{ background: active?.color ?? "#6366f1" }} />
         <span className="max-w-[120px] truncate">{active?.name || "Loading..."}</span>

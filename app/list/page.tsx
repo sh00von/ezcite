@@ -23,7 +23,9 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { ImportBibtexDialog } from "@/components/import-bibtex-dialog";
 import { FolderSelector } from "@/components/list/folder-selector";
+import { CrossAnalysisModal } from "@/components/list/cross-analysis-modal";
 import { signIn, useSession } from "@/lib/auth-client";
+import { trackEvent } from "@/hooks/useAnalytics";
 import { ShareCollectionButton } from "@/components/list/share-collection-button";
 import { ConceptMap } from "@/components/library/concept-map";
 import { PublicationTimeline } from "@/components/library/publication-timeline";
@@ -295,6 +297,7 @@ function ListInner() {
   const { refresh, toggle, activeCollection, collections, setActiveCollectionId, createFolder, updateNotes, updateTags, removePaper } = useList();
   const [papers, setPapers] = useState<SavedPaper[]>([]);
   const [listSearch, setListSearch] = useState("");
+  const [crossAnalysisOpen, setCrossAnalysisOpen] = useState(false);
   const [selectedPaper, setSelectedPaper] = useState<SavedPaper | null>(null);
   const [noteText, setNoteText] = useState("");
   const [newTag, setNewTag] = useState("");
@@ -788,7 +791,21 @@ function ListInner() {
               icon={BookmarkSimple}
               badge={filteredPapers.length}
               subtitle="The papers you saved — the graph is built from these."
-              action={<div className="flex items-center gap-2"><ShareCollectionButton /><FolderSelector /></div>}
+              action={
+                <div className="flex items-center gap-2">
+                  {session?.user && filteredPapers.length > 0 && (
+                    <button
+                      onClick={() => { setCrossAnalysisOpen(true); trackEvent("cross_analysis_open", { paperCount: filteredPapers.length }); }}
+                      className="flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-sm font-medium text-foreground hover:bg-muted transition-colors"
+                    >
+                      <Sparkle className="size-3.5 text-primary" weight="fill" />
+                      Cross-Analysis
+                    </button>
+                  )}
+                  <ShareCollectionButton />
+                  <FolderSelector />
+                </div>
+              }
             >
               {activePapers.length > 3 && (
                 <div className="relative mb-3">
@@ -959,6 +976,13 @@ function ListInner() {
               </div>
             </Section>
 
+            {crossAnalysisOpen && (
+              <CrossAnalysisModal
+                papers={filteredPapers}
+                open={crossAnalysisOpen}
+                onClose={() => setCrossAnalysisOpen(false)}
+              />
+            )}
             </div>
 
             <div>
