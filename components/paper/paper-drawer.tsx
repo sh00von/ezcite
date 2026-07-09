@@ -179,6 +179,11 @@ function PaperDrawerContent() {
     setSummaryError("");
     try {
       const abstract = reconstructAbstract(work.abstract_inverted_index);
+      if (!abstract) {
+        setSummaryError("This paper does not have an abstract available for AI summarization.");
+        setSummaryLoading(false);
+        return;
+      }
       const authors = (work.authorships ?? [])
         .slice(0, 5)
         .map((a) => a.author.display_name)

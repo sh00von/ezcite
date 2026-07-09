@@ -17,7 +17,7 @@ import {
   X,
 } from "@phosphor-icons/react";
 
-type MobileTab = "papers" | "insights" | "network" | "similar";
+
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useState } from "react";
@@ -307,7 +307,7 @@ function ListInner() {
   const [loadingUrlPapers, setLoadingUrlPapers] = useState(false);
   const [showImport, setShowImport] = useState(false);
   const [showAllPapers, setShowAllPapers] = useState(false);
-  const [mobileTab, setMobileTab] = useState<MobileTab>("papers");
+
 
   // Filter input states
   const [keywordInput, _setKeywordInput] = useState("");
@@ -786,35 +786,10 @@ function ListInner() {
               </div>
             )}
 
-            {/* ── Mobile tab switcher ── */}
-            <div className="flex sm:hidden overflow-x-auto hide-scrollbar border-b border-border sticky top-16 z-10 bg-background -mx-6 px-6 pb-px">
-              {(
-                [
-                  { id: "papers", label: "Papers", icon: BookmarkSimple },
-                  { id: "insights", label: "Insights", icon: ChartBar },
-                  { id: "network", label: "Network", icon: TreeStructure },
-                  { id: "similar", label: "Similar", icon: Lightning },
-                ] as { id: MobileTab; label: string; icon: React.ComponentType<{ className?: string; weight?: string }> }[]
-              ).map(({ id, label, icon: Icon }) => (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => setMobileTab(id)}
-                  className={cn(
-                    "flex min-w-[72px] flex-1 flex-col items-center gap-0.5 py-3 px-2 text-[11px] font-bold uppercase tracking-wider border-b-2 -mb-[2px] transition-colors",
-                    mobileTab === id
-                      ? "border-primary text-primary"
-                      : "border-transparent text-muted-foreground"
-                  )}
-                >
-                  <Icon className="size-4" />
-                  {label}
-                </button>
-              ))}
-            </div>
+
 
             {/* ── Saved Papers Table ── */}
-            <div className={cn(mobileTab !== "papers" && "hidden sm:block")}>
+            <div className="mt-2 sm:mt-0">
             <Section
               title="Saved Papers"
               icon={BookmarkSimple}
@@ -993,7 +968,7 @@ function ListInner() {
 
             </div>
 
-            <div className={cn(mobileTab !== "insights" && "hidden sm:block")}>
+            <div>
             <Section
               title="Collection Insights"
               icon={ChartBar}
@@ -1011,7 +986,7 @@ function ListInner() {
             </div>
 
             {/* ── Citation Network ── */}
-            <div className={cn(mobileTab !== "network" && "hidden sm:block")}>
+            <div>
             <Section
               title="Citation Network"
               icon={TreeStructure}
@@ -1086,7 +1061,7 @@ function ListInner() {
             </div>
 
             {/* ── Similar Papers ── */}
-            <div className={cn(mobileTab !== "similar" && "hidden sm:block")}>
+            <div>
             <Section
               title="Similar Papers"
               icon={Lightning}

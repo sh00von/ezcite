@@ -53,7 +53,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Invalid paperId." }, { status: 400 });
   }
   if (!abstract || typeof abstract !== "string") {
-    return NextResponse.json({ error: "abstract is required." }, { status: 400 });
+    return NextResponse.json({ error: "This paper does not have an abstract available for AI summarization." }, { status: 400 });
   }
   if (abstract.length > MAX_ABSTRACT_LENGTH) {
     return NextResponse.json(
