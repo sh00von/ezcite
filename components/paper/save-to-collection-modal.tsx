@@ -26,7 +26,7 @@ export function SaveToCollectionModal({
 }: SaveToCollectionModalProps) {
   const toast = useToast();
   const { data: session } = useSession();
-  const loggedIn = !!session;
+  const loggedIn = !!session?.user;
   const [collections, setCollections] = useState<Collection[]>([]);
   const [savedIds, setSavedIds] = useState<string[]>([]);
   const [newName, setNewName] = useState("");

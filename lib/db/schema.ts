@@ -113,7 +113,10 @@ export const aiSummaryUsage = pgTable("ai_summary_usage", {
     .notNull()
     .references(() => user.id, { onDelete: "cascade" }),
   date: text("date").notNull(), // YYYY-MM-DD
+  model: text("model").notNull().default("gemini-2.5-flash"),
   count: integer("count").notNull().default(0),
+  inputTokens: integer("input_tokens").notNull().default(0),
+  outputTokens: integer("output_tokens").notNull().default(0),
 });
 
 export const sharedLinks = pgTable("shared_links", {

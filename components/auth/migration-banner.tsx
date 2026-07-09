@@ -15,7 +15,7 @@ export function MigrationBanner() {
   const [importedCount, setImportedCount] = useState(0);
 
   useEffect(() => {
-    if (!session) return;
+    if (!session?.user) return;
     if (localStorage.getItem(MIGRATION_KEY)) return;
 
     const raw = localStorage.getItem("ezycite_library");

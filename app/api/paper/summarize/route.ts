@@ -20,12 +20,12 @@ export async function GET() {
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const today = new Date().toISOString().slice(0, 10);
-  const [usage] = await db
+  const usages = await db
     .select()
     .from(aiSummaryUsage)
     .where(and(eq(aiSummaryUsage.userId, user.id), eq(aiSummaryUsage.date, today)));
 
-  const used = usage?.count ?? 0;
+  const used = usages.reduce((acc, curr) => acc + curr.count, 0);
   return NextResponse.json({ used, remaining: DAILY_LIMIT - used, limit: DAILY_LIMIT });
 }
 
@@ -95,12 +95,14 @@ export async function POST(req: NextRequest) {
 
   // Check daily limit
   const today = new Date().toISOString().slice(0, 10);
-  const [usage] = await db
+  const usages = await db
     .select()
     .from(aiSummaryUsage)
     .where(and(eq(aiSummaryUsage.userId, user.id), eq(aiSummaryUsage.date, today)));
 
-  if (usage && usage.count >= DAILY_LIMIT) {
+  const totalUsedToday = usages.reduce((acc, curr) => acc + curr.count, 0);
+
+  if (totalUsedToday >= DAILY_LIMIT) {
     return NextResponse.json(
       { error: `Daily limit of ${DAILY_LIMIT} AI summaries reached. Try again tomorrow.` },
       { status: 429 },
@@ -146,6 +148,9 @@ Respond with ONLY a valid JSON object in this exact format:
 
   const geminiData = await geminiRes.json();
   const text = geminiData?.candidates?.[0]?.content?.parts?.[0]?.text;
+  const promptTokens = geminiData?.usageMetadata?.promptTokenCount || 0;
+  const completionTokens = geminiData?.usageMetadata?.candidatesTokenCount || 0;
+
   if (!text) {
     return NextResponse.json({ error: "Empty AI response" }, { status: 502 });
   }
@@ -172,13 +177,31 @@ Respond with ONLY a valid JSON object in this exact format:
     .returning();
 
   // Update daily usage counter
-  if (usage) {
+  const modelName = "gemini-2.5-flash";
+  const modelUsage = usages.find(u => u.model === modelName);
+
+  if (modelUsage) {
     await db
       .update(aiSummaryUsage)
-      .set({ count: usage.count + 1 })
-      .where(and(eq(aiSummaryUsage.userId, user.id), eq(aiSummaryUsage.date, today)));
+      .set({ 
+        count: modelUsage.count + 1,
+        inputTokens: modelUsage.inputTokens + promptTokens,
+        outputTokens: modelUsage.outputTokens + completionTokens
+      })
+      .where(and(
+        eq(aiSummaryUsage.userId, user.id), 
+        eq(aiSummaryUsage.date, today),
+        eq(aiSummaryUsage.model, modelName)
+      ));
   } else {
-    await db.insert(aiSummaryUsage).values({ userId: user.id, date: today, count: 1 });
+    await db.insert(aiSummaryUsage).values({ 
+      userId: user.id, 
+      date: today, 
+      model: modelName,
+      count: 1,
+      inputTokens: promptTokens,
+      outputTokens: completionTokens
+    });
   }
 
   return NextResponse.json(summary, { status: 201 });

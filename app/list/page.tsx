@@ -763,7 +763,7 @@ function ListInner() {
         ) : (
           <div className="flex flex-col gap-6">
             {/* ── Guest sync banner ── */}
-            {!session && activePapers.length > 0 && (
+            {!session?.user && activePapers.length > 0 && (
               <div className="flex items-center justify-between gap-3 rounded-xl border border-primary/20 bg-primary/5 px-4 py-3">
                 <p className="text-sm text-foreground">
                   <span className="font-semibold">Your papers are saved locally.</span>{" "}

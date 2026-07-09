@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import Image from "next/image";
 import Link from "next/link";
@@ -41,39 +41,45 @@ export function Footer() {
   if (pathname.startsWith("/admin")) return null;
 
   return (
-    <footer className="border-t border-border bg-card/40">
-      <div className="mx-auto max-w-6xl px-6 py-12">
-        <div className="flex flex-col sm:flex-row gap-10 justify-between">
-          {/* Brand */}
-          <div className="max-w-[200px]">
-            <Link href="/" className="inline-flex items-center">
+    <footer className="relative border-t border-border overflow-hidden bg-background">
+      {/* Decorative background elements */}
+      <div className="absolute top-0 left-1/4 w-96 h-96 bg-primary/10 rounded-full blur-[120px] -translate-y-1/2 pointer-events-none" />
+      <div className="absolute top-0 right-1/4 w-96 h-96 bg-blue-500/10 rounded-full blur-[120px] -translate-y-1/2 pointer-events-none" />
+      
+      <div className="relative mx-auto max-w-6xl px-6 pt-16 pb-8">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-10 md:gap-6 justify-between border-b border-border/50 pb-12">
+          {/* Brand & Mission */}
+          <div className="md:col-span-5 lg:col-span-4 flex flex-col items-start">
+            <Link href="/" className="inline-flex items-center gap-2 group">
               <Image
                 src="/logo.png"
                 alt="EzyCite"
                 width={110}
                 height={30}
-                className="h-7 w-auto"
+                className="h-8 w-auto group-hover:opacity-80 transition-opacity"
               />
             </Link>
-            <p className="mt-3 text-sm text-muted-foreground leading-relaxed">
-              Semantic search and citation network explorer for scholarly
-              literature.
+            <p className="mt-6 text-sm text-muted-foreground leading-relaxed max-w-sm">
+              Explore the frontiers of knowledge with our advanced semantic search and citation network explorer tailored for scholarly literature. Uncover connections that matter.
             </p>
           </div>
 
+          {/* Spacer */}
+          <div className="hidden lg:block lg:col-span-2"></div>
+
           {/* Links */}
-          <div className="flex gap-12 sm:gap-16">
+          <div className="md:col-span-7 lg:col-span-6 grid grid-cols-2 gap-8 sm:gap-12">
             {FOOTER_LINKS.map((col) => (
               <div key={col.heading}>
-                <h4 className="text-xs font-semibold text-foreground uppercase tracking-wider mb-3">
+                <h4 className="text-sm font-semibold text-foreground tracking-wider mb-6">
                   {col.heading}
                 </h4>
-                <ul className="flex flex-col gap-1">
+                <ul className="flex flex-col gap-3">
                   {col.links.map((link) => (
                     <li key={link.label}>
                       <Link
                         href={link.href}
-                        className="inline-block py-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
+                        className="inline-flex items-center text-sm text-muted-foreground hover:text-foreground hover:translate-x-1 transition-all duration-300 group"
                       >
                         {link.label}
                       </Link>
@@ -86,24 +92,30 @@ export function Footer() {
         </div>
 
         {/* Bottom bar */}
-        <div className="mt-10 pt-6 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-3">
-          <p className="text-xs text-muted-foreground">
+        <div className="mt-8 flex flex-col-reverse sm:flex-row items-center justify-between gap-6">
+          <p className="text-sm text-muted-foreground text-center sm:text-left">
             © {new Date().getFullYear()} EzyCite. All rights reserved. Developed
             by{" "}
             <a
               href="https://shovon.bd"
               target="_blank"
               rel="noopener noreferrer"
-              className="hover:text-foreground transition-colors underline underline-offset-2"
+              className="text-foreground hover:text-primary transition-colors font-medium relative group inline-block"
             >
               Md. Minaruzzaman Shovon
+              <span className="absolute -bottom-0.5 left-0 w-full h-[2px] bg-primary scale-x-0 group-hover:scale-x-100 origin-left transition-transform duration-300"></span>
             </a>
-            .
           </p>
           {views !== null && (
-            <p className="text-xs text-muted-foreground/80 font-medium tracking-wide">
-              Searched Count: {views.toLocaleString()}
-            </p>
+            <div className="flex items-center gap-2">
+              <span className="relative flex h-2 w-2">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500"></span>
+              </span>
+              <p className="text-xs text-muted-foreground font-medium">
+                Searches: <span className="text-foreground">{views.toLocaleString()}</span>
+              </p>
+            </div>
           )}
         </div>
       </div>

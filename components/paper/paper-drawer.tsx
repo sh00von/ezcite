@@ -721,7 +721,7 @@ function PaperDrawerContent() {
             onClick={() => {
               const next = !summaryPanelOpen;
               setSummaryPanelOpen(next);
-              if (next && session) {
+              if (next && session?.user) {
                 fetch("/api/paper/summarize")
                   .then((r) => r.json())
                   .then((d) => setSummaryUsage(d))
@@ -792,7 +792,7 @@ function PaperDrawerContent() {
                     </div>
                   ))}
                 </div>
-              ) : !session ? (
+              ) : !session?.user ? (
                 <div className="flex flex-col items-center justify-center py-10 gap-4 text-center">
                   <div className="flex size-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
                     <Sparkle className="size-6" weight="fill" />

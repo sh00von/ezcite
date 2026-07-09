@@ -1,4 +1,4 @@
-﻿import { desc, sql } from "drizzle-orm";
+import { desc, sql } from "drizzle-orm";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -261,10 +261,14 @@ export default async function AdminPage({
     };
   } else if (tab === "ai") {
     const today = new Date().toISOString().slice(0, 10);
-    const [cachedRes, totalCallsRes, todayCallsRes] = await Promise.all([
+    const [cachedRes, totalCallsRes, todayCallsRes, tokensRes] = await Promise.all([
       db.select({ count: sql<number>`cast(count(*) as integer)` }).from(aiSummaries),
       db.select({ total: sql<number>`cast(coalesce(sum(count), 0) as integer)` }).from(aiSummaryUsage),
       db.select({ total: sql<number>`cast(coalesce(sum(count), 0) as integer)` }).from(aiSummaryUsage).where(sql`${aiSummaryUsage.date} = ${today}`),
+      db.select({
+        totalInput: sql<number>`cast(coalesce(sum(input_tokens), 0) as integer)`,
+        totalOutput: sql<number>`cast(coalesce(sum(output_tokens), 0) as integer)`
+      }).from(aiSummaryUsage)
     ]);
     const topUsersQuery = await db.execute(sql`
       SELECT u.name, u.email, SUM(a.count) as total
@@ -278,6 +282,8 @@ export default async function AdminPage({
       cachedSummaries: cachedRes[0]?.count ?? 0,
       totalApiCalls: totalCallsRes[0]?.total ?? 0,
       todayCalls: todayCallsRes[0]?.total ?? 0,
+      totalInputTokens: tokensRes[0]?.totalInput ?? 0,
+      totalOutputTokens: tokensRes[0]?.totalOutput ?? 0,
       topUsers: (topUsersQuery.rows as Array<{ name: string; email: string; total: number }>).map(r => ({ name: r.name, email: r.email, total: Number(r.total) })),
     };
   } else if (tab === "search") {

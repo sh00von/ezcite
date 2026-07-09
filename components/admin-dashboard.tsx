@@ -10,6 +10,8 @@ import {
   Sparkle,
   Timer,
   Users,
+  Lightning,
+  Hash
 } from "@phosphor-icons/react";
 import Link from "next/link";
 import { AnalyticsChart } from "@/components/analytics-chart";
@@ -79,6 +81,8 @@ interface AiData {
   cachedSummaries: number;
   totalApiCalls: number;
   todayCalls: number;
+  totalInputTokens: number;
+  totalOutputTokens: number;
   topUsers: { name: string; email: string; total: number }[];
 }
 
@@ -613,7 +617,7 @@ export function AdminDashboard({
       : 0;
     content = (
       <div className="space-y-6">
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-3 lg:grid-cols-5">
           <div className="space-y-1 p-4 border border-border rounded-lg bg-card/10">
             <div className="flex items-center justify-between pb-2">
               <span className="text-muted-foreground text-sm font-medium">Cached Summaries</span>
@@ -637,6 +641,22 @@ export function AdminDashboard({
             </div>
             <div className="text-2xl font-bold">{aiData.todayCalls.toLocaleString()}</div>
             <p className="text-xs text-muted-foreground">Gemini API calls today</p>
+          </div>
+          <div className="space-y-1 p-4 border border-border rounded-lg bg-card/10">
+            <div className="flex items-center justify-between pb-2">
+              <span className="text-muted-foreground text-sm font-medium">Input Tokens</span>
+              <Lightning className="size-4 text-purple-500" />
+            </div>
+            <div className="text-2xl font-bold">{aiData.totalInputTokens.toLocaleString()}</div>
+            <p className="text-xs text-muted-foreground">Total prompt tokens</p>
+          </div>
+          <div className="space-y-1 p-4 border border-border rounded-lg bg-card/10">
+            <div className="flex items-center justify-between pb-2">
+              <span className="text-muted-foreground text-sm font-medium">Output Tokens</span>
+              <Hash className="size-4 text-emerald-500" />
+            </div>
+            <div className="text-2xl font-bold">{aiData.totalOutputTokens.toLocaleString()}</div>
+            <p className="text-xs text-muted-foreground">Total completion tokens</p>
           </div>
         </div>
         <div className="space-y-4 p-4 sm:p-6 border border-border rounded-lg bg-card/10">
