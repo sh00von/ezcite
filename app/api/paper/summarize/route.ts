@@ -5,7 +5,7 @@ import { rateLimit, getClientIp } from "@/lib/rate-limit";
 import { eq } from "drizzle-orm";
 import { headers } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
-import { aiGenerate } from "@/lib/ai-service";
+import { aiGenerate } from "@/lib/ai";
 import { trackAIUsage, getDailyUsage } from "@/lib/ai-usage";
 
 const DAILY_LIMIT = 10;

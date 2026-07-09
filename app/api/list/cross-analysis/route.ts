@@ -6,7 +6,7 @@ import { rateLimit, getClientIp } from "@/lib/rate-limit";
 import { headers } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { aiGenerate } from "@/lib/ai-service";
+import { aiGenerate } from "@/lib/ai";
 import { trackAIUsage, getDailyUsage } from "@/lib/ai-usage";
 
 async function hashPaperIds(ids: string[]): Promise<string> {

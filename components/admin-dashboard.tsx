@@ -674,7 +674,7 @@ export function AdminDashboard({
                   <TableRow key={f.feature} className="hover:bg-muted/40 border-border">
                     <TableCell>
                       <span className="inline-flex items-center gap-1.5 text-sm font-medium text-foreground">
-                        {f.feature === "summary" ? "✦ Paper Summary" : f.feature === "cross-analysis" ? "⊞ Cross-Analysis" : f.feature}
+                        {f.feature === "summary" ? "✦ Paper Summary" : f.feature === "cross-analysis" ? "⊞ Cross-Analysis" : f.feature === "search" ? "🔍 AI Search" : f.feature}
                       </span>
                     </TableCell>
                     <TableCell className="text-right text-sm font-medium text-foreground">{f.calls.toLocaleString()}</TableCell>
