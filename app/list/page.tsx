@@ -295,7 +295,6 @@ function ListInner() {
   const { refresh, toggle, activeCollection, collections, setActiveCollectionId, createFolder, updateNotes, updateTags, removePaper } = useList();
   const [papers, setPapers] = useState<SavedPaper[]>([]);
   const [listSearch, setListSearch] = useState("");
-  const [mounted, setMounted] = useState(false);
   const [selectedPaper, setSelectedPaper] = useState<SavedPaper | null>(null);
   const [noteText, setNoteText] = useState("");
   const [newTag, setNewTag] = useState("");
@@ -326,10 +325,6 @@ function ListInner() {
   const reload = useCallback(() => {
     refresh();
   }, [refresh]);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   // Read ?col= from URL and activate that collection
   useEffect(() => {
@@ -432,8 +427,6 @@ function ListInner() {
   useEffect(() => {
     setSimilarLimit(10);
   }, []);
-
-  if (!mounted) return null;
 
   async function handleDeleteSeed(id: string) {
     if (isUrlShared) {

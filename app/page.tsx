@@ -88,7 +88,6 @@ export default function HomePage() {
   const [oaOnly, setOaOnly] = useState(false);
   const [since, setSince] = useState("");
   const [type, setType] = useState("article");
-  const [mounted, setMounted] = useState(false);
   const [showImport, setShowImport] = useState(false);
   const [searchHistory, setSearchHistory] = useState<string[]>([]);
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -96,7 +95,6 @@ export default function HomePage() {
   const historyRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    setMounted(true);
     inputRef.current?.focus();
     try {
       const stored = localStorage.getItem("ezycite_search_history");
@@ -147,8 +145,6 @@ export default function HomePage() {
     params.set("type", type);
     router.push(`/search?${params.toString()}`);
   }
-
-  if (!mounted) return null;
 
   return (
     <div className="bg-background">
@@ -385,7 +381,7 @@ export default function HomePage() {
               type="button"
               onClick={() => {
                 setQuery(suggestion);
-                router.push(`/search?q=${encodeURIComponent(suggestion)}`);
+                setHistoryOpen(false);
               }}
               className="rounded-full border border-border px-3 py-2 text-[13px] text-muted-foreground hover:border-foreground/30 hover:text-foreground transition"
             >
