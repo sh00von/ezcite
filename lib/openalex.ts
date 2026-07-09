@@ -174,7 +174,9 @@ const citingWorksCache = new Map<string, Work[]>();
 
 export async function getWork(id: string): Promise<Work> {
   const cleanId = id.startsWith("W") ? id : `W${id}`;
-  if (workCache.has(cleanId)) return workCache.get(cleanId)!;
+  const cached = workCache.get(cleanId);
+  if (cached && (cached as any)._full) return cached;
+  
   const params = new URLSearchParams();
   params.set(
     "select",
@@ -183,6 +185,7 @@ export async function getWork(id: string): Promise<Work> {
   const res = await oaFetch(url(`/works/${cleanId}`, params));
   if (!res.ok) throw new Error(`OpenAlex error: ${res.status}`);
   const data = await res.json();
+  data._full = true;
   workCache.set(cleanId, data);
   return data;
 }
