@@ -179,7 +179,7 @@ function EmptyRow({ cols, message }: { cols: number; message: string }) {
 
 function Panel({ children }: { children: React.ReactNode }) {
   return (
-    <div className="p-4 sm:p-6 border border-border rounded-lg bg-card">
+    <div className="p-4 sm:p-6 border border-border rounded-lg bg-card min-w-0">
       {children}
     </div>
   );
@@ -208,7 +208,7 @@ export function AdminDashboard({
         {/* ── Section: Traffic ── */}
         <div>
           <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">Traffic</p>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-4 grid-cols-2 lg:grid-cols-4">
             <StatCard label="Page Views" value={overview.totalViews} icon={Browser} />
             <StatCard label="Unique Visitors" value={overview.totalVisitors} icon={Users} iconClass="text-chart-2" />
             <StatCard label="Avg. Time on Page" value={`${overview.avgDuration}s`} icon={Timer} iconClass="text-yellow-500" />
@@ -219,7 +219,7 @@ export function AdminDashboard({
         {/* ── Section: Library ── */}
         <div>
           <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">Library</p>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-4 grid-cols-2 lg:grid-cols-4">
             <StatCard label="Registered Users" value={overview.totalUsers} icon={Users} iconClass="text-indigo-500" />
             <StatCard label="Collections" value={overview.totalCollections} icon={FolderSimple} iconClass="text-chart-2" />
             <StatCard label="Saved Papers" value={overview.totalPapers} icon={BookmarkSimple} iconClass="text-yellow-500" />
@@ -230,7 +230,7 @@ export function AdminDashboard({
         {/* ── Section: AI ── */}
         <div>
           <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">AI Usage</p>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-4 grid-cols-2 lg:grid-cols-4">
             <StatCard label="Total AI Calls" value={overview.aiTotalCalls} sub={`${overview.aiTodayCalls} today`} icon={Robot} iconClass="text-primary" />
             <StatCard label="Total Tokens Used" value={overview.aiTotalTokens.toLocaleString()} icon={Lightning} iconClass="text-purple-500" />
             <StatCard label="Cache Hit Rate" value={`${overview.aiCacheRate}%`} icon={Database} iconClass="text-chart-2" />
@@ -246,7 +246,7 @@ export function AdminDashboard({
 
         {/* ── Chart + Realtime ── */}
         <div className="grid gap-4 md:grid-cols-3">
-          <div className="md:col-span-2">
+          <div className="md:col-span-2 min-w-0">
             <AnalyticsChart data={overview.chartData} />
           </div>
           <Panel>
@@ -283,8 +283,8 @@ export function AdminDashboard({
                     <span className="w-4 text-xs font-mono text-muted-foreground text-right shrink-0">#{i + 1}</span>
                     <div className="flex-1 min-w-0">
                       <div className="flex justify-between items-center mb-0.5">
-                        <span className="text-sm text-foreground font-medium truncate flex items-center gap-1">
-                          <MagnifyingGlass className="size-3 text-muted-foreground shrink-0" />{s.query}
+                        <span className="text-sm text-foreground font-medium flex items-center gap-1 min-w-0 flex-1">
+                          <MagnifyingGlass className="size-3 text-muted-foreground shrink-0" /><span className="truncate">{s.query}</span>
                         </span>
                         <span className="text-xs font-semibold text-foreground tabular-nums ml-2 shrink-0">{s.searches}</span>
                       </div>
@@ -303,11 +303,11 @@ export function AdminDashboard({
             <div className="space-y-3">
               {overview.recentUsers.length > 0 ? overview.recentUsers.map((u) => (
                 <div key={u.email} className="flex items-center justify-between gap-3 border-b border-border/50 pb-2.5 last:border-0 last:pb-0">
-                  <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="flex items-center gap-2.5 min-w-0 flex-1">
                     <div className="size-7 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center text-primary text-xs font-bold shrink-0">
                       {u.name.trim()[0]?.toUpperCase()}
                     </div>
-                    <div className="min-w-0">
+                    <div className="min-w-0 flex-1">
                       <p className="text-sm font-medium text-foreground truncate">{u.name}</p>
                       <p className="text-xs text-muted-foreground truncate">{u.email}</p>
                     </div>
@@ -488,7 +488,7 @@ export function AdminDashboard({
   } else if (tab === "library" && libraryData) {
     content = (
       <div className="space-y-6">
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-4 grid-cols-2 lg:grid-cols-4">
           <StatCard label="Registered Users" value={libraryData.totalUsers} icon={Users} />
           <StatCard label="Collections" value={libraryData.totalCollections} icon={FolderSimple} iconClass="text-chart-2" />
           <StatCard label="Saved Papers" value={libraryData.totalPapers} icon={BookmarkSimple} iconClass="text-yellow-500" />
@@ -573,7 +573,7 @@ export function AdminDashboard({
     content = (
       <div className="space-y-6">
         {/* Top stat row */}
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-4 grid-cols-2 lg:grid-cols-3">
           <StatCard
             label="Total API Calls"
             value={aiData.totalApiCalls}
@@ -595,10 +595,7 @@ export function AdminDashboard({
             icon={Database}
             iconClass="text-chart-2"
           />
-        </div>
-
         {/* Token + cache row */}
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <StatCard
             label="Input Tokens"
             value={aiData.totalInputTokens}

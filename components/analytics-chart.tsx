@@ -39,7 +39,7 @@ export function AnalyticsChart({ data }: { data: ChartDataPoint[] }) {
   });
 
   return (
-    <div className="col-span-1 md:col-span-2 p-6 border border-border rounded-lg bg-card/10">
+    <div className="col-span-1 md:col-span-2 p-4 sm:p-6 border border-border rounded-lg bg-card/10 min-w-0">
       <div className="flex flex-col pb-6">
         <h3 className="text-foreground text-lg font-semibold tracking-tight">
           Audience Overview
