@@ -122,7 +122,10 @@ export function UserMenu({ name, sidebarCollapsed }: { name: string; sidebarColl
             </div>
             <button
               type="button"
-              onClick={() => signOut({ fetchOptions: { onSuccess: () => router.refresh() } })}
+              onClick={async () => {
+                await signOut();
+                window.location.reload();
+              }}
               className="flex w-full items-center gap-2 px-3 py-2 text-[13px] text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
             >
               <SignOut className="size-4" />
@@ -153,7 +156,10 @@ export function UserMenu({ name, sidebarCollapsed }: { name: string; sidebarColl
           </div>
           <button
             type="button"
-            onClick={() => signOut({ fetchOptions: { onSuccess: () => router.refresh() } })}
+            onClick={async () => {
+              await signOut();
+              window.location.reload();
+            }}
             className="flex w-full items-center gap-2 px-3 py-2 text-[13px] text-muted-foreground hover:text-foreground hover:bg-muted transition-colors touch-manipulation"
           >
             <SignOut className="size-4" />

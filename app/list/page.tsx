@@ -236,7 +236,7 @@ function SimilarCard({ node, onAdd }: { node: NetNode; onAdd: () => void }) {
           <Link
             href={`/list?v=${shortId}`}
             scroll={false}
-            className="text-sm font-medium text-primary hover:underline line-clamp-2 leading-snug"
+            className="text-sm font-medium text-foreground hover:text-primary hover:underline line-clamp-2 leading-snug"
           >
             {w.display_name || w.title}
           </Link>
@@ -921,7 +921,7 @@ function ListInner() {
                               href={`/list?v=${shortId}`}
                               scroll={false}
                               className={cn(
-                                "text-sm font-medium text-primary hover:underline line-clamp-2 leading-snug",
+                                "text-sm font-medium text-foreground hover:text-primary hover:underline line-clamp-2 leading-snug",
                                 sp.isOptimistic && "pointer-events-none",
                               )}
                             >

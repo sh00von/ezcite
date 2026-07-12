@@ -46,7 +46,10 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   const toast = useCallback(
     (message: string, variant: ToastVariant = "info", options?: ToastOptions) => {
       const id = crypto.randomUUID();
-      setToasts((t) => [...t, { id, message, variant, action: options?.action }]);
+      setToasts((t) => {
+        const next = [...t, { id, message, variant, action: options?.action }];
+        return next.slice(-4);
+      });
       setTimeout(() => {
         setToasts((t) => t.filter((x) => x.id !== id));
       }, options?.duration ?? 3200);

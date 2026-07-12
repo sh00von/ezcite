@@ -117,7 +117,7 @@ export function PaperCard({ work, className, highlight }: PaperCardProps) {
           <Link
             href={drawerUrl}
             scroll={false}
-            className="text-sm font-semibold leading-snug text-primary hover:underline transition-colors line-clamp-2"
+            className="text-sm font-semibold leading-snug text-foreground hover:text-primary hover:underline transition-colors line-clamp-2"
             data-analytics="paper_title_link"
           >
             {highlightTerms(work.display_name || work.title || "", highlight)}

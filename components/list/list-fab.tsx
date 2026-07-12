@@ -17,10 +17,10 @@ export function ListFab() {
 
   return (
     <div className={cn(
-      "fixed bottom-0 inset-x-0 z-50 animate-in slide-in-from-bottom-2 fade-in duration-300 transition-[padding] duration-200 ease-in-out",
+      "fixed bottom-0 inset-x-0 z-50 pointer-events-none animate-in slide-in-from-bottom-2 fade-in duration-300 transition-[padding] duration-200 ease-in-out",
       collapsed ? "lg:pl-[56px]" : "lg:pl-[220px]"
     )}>
-      <div className="bg-primary text-primary-foreground flex items-center justify-between px-4 sm:px-6 py-3 shadow-[0_-4px_12px_rgba(0,0,0,0.1)]">
+      <div className="bg-primary text-primary-foreground pointer-events-auto flex items-center justify-between px-4 sm:px-6 py-3 shadow-[0_-4px_12px_rgba(0,0,0,0.1)]">
         <div className="flex items-center gap-3">
           <Stack weight="fill" className="size-5 shrink-0" />
           <span className="text-[14px] font-medium">

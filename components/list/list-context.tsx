@@ -89,7 +89,7 @@ export function ListProvider({ children }: { children: React.ReactNode }) {
         setActiveCollectionIdState(defaultList.id);
       }
     }
-  }, [activeCollectionId, session]);
+  }, [activeCollectionId, session, isPending]);
 
   useEffect(() => {
     refresh();

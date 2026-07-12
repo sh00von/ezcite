@@ -4,7 +4,6 @@ import {
   ArrowClockwise,
   CaretLeft,
   CaretRight,
-  ChartLine,
   LockOpen,
   MagnifyingGlass,
   SlidersHorizontal,
@@ -15,7 +14,6 @@ import {
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { PaperCard } from "@/components/paper/paper-card";
-import { TrendsChart } from "@/components/search/trends-chart";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Select } from "@/components/ui/select";
 import { expandQuery } from "@/lib/ai";
@@ -96,7 +94,6 @@ function SearchInner() {
   const [aiExplanation, setAiExplanation] = useState("");
   const [aiOriginalQuery, setAiOriginalQuery] = useState("");
   const [doiResult, setDoiResult] = useState<Work | null | "loading">(null);
-  const view = (searchParams.get("view") ?? "results") as "results" | "trends";
 
   // Filter controls (initialised from URL so home-page filters carry over)
   const [yearFrom, setYearFrom] = useState(searchParams.get("from") ?? "");
@@ -656,52 +653,6 @@ function SearchInner() {
 
           {/* Results */}
           <div className="flex-1 min-w-0">
-            {/* Results / Trends tab toggle */}
-            {filters.query && (
-              <div className="flex items-center gap-1 mb-5 rounded-lg border border-border bg-muted p-0.5 w-fit text-xs font-semibold">
-                <button
-                  type="button"
-                  onClick={() => {
-                    const params = new URLSearchParams(searchParams.toString());
-                    params.delete("view");
-                    router.push(`/search?${params.toString()}`);
-                  }}
-                  className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 transition-colors ${
-                    view === "results"
-                      ? "bg-background text-foreground shadow-sm"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  <MagnifyingGlass className="size-3.5" />
-                  Results
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const params = new URLSearchParams(searchParams.toString());
-                    params.set("view", "trends");
-                    router.push(`/search?${params.toString()}`);
-                  }}
-                  className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 transition-colors ${
-                    view === "trends"
-                      ? "bg-background text-foreground shadow-sm"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  <ChartLine className="size-3.5" />
-                  Trends
-                </button>
-              </div>
-            )}
-
-            {/* Trends view */}
-            {view === "trends" && filters.query && (
-              <TrendsChart query={filters.query} />
-            )}
-
-            {/* Results content — hidden when trends tab is active */}
-            {view === "results" && <>
-
             {/* AI explanation banner */}
             {aiExplanation && aiOriginalQuery && (
               <div className="mb-4 flex items-start gap-2 rounded-xl border border-primary/20 bg-primary/5 px-4 py-3 text-sm">
@@ -745,13 +696,36 @@ function SearchInner() {
               )}
 
             {!doiResult && loading && (
-              <div className="flex flex-col items-center justify-center py-24 gap-3">
-                <SpinnerGap className="size-6 animate-spin text-primary" />
-                <p className="text-sm text-muted-foreground">
-                  {searchParams.get("ai") === "true" && !aiExplanation
-                    ? "AI is analyzing your query..."
-                    : "Searching 250M+ scholarly works..."}
-                </p>
+              <div className="flex flex-col gap-4 animate-pulse">
+                {searchParams.get("ai") === "true" && !aiExplanation && (
+                  <div className="flex items-center gap-2 rounded-xl border border-primary/20 bg-primary/5 px-4 py-3 text-sm">
+                    <SpinnerGap className="size-4 animate-spin text-primary shrink-0" />
+                    <span className="text-muted-foreground">AI is expanding and analyzing your query...</span>
+                  </div>
+                )}
+                
+                <div className="flex flex-col gap-1">
+                  {[1, 2, 3, 4, 5].map((i) => (
+                    <div key={i} className="flex items-start gap-3 py-4 border-b border-border/60 last:border-0">
+                      {/* Dot skeleton */}
+                      <div className="mt-1.5 size-2 rounded-full bg-muted shrink-0" />
+                      
+                      {/* Content skeleton */}
+                      <div className="flex-1 space-y-2 min-w-0">
+                        <div className="h-4 w-3/4 rounded bg-muted" />
+                        <div className="h-3 w-1/3 rounded bg-muted" />
+                        
+                        <div className="flex items-center justify-between gap-2 pt-2">
+                          <div className="h-3.5 w-24 rounded bg-muted" />
+                          <div className="flex gap-2">
+                            <div className="h-9 w-9 rounded-md bg-muted" />
+                            <div className="h-9 w-16 rounded-lg bg-muted" />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
               </div>
             )}
 
@@ -935,7 +909,7 @@ function SearchInner() {
               </div>
             )}
 
-            </>}
+
           </div>
         </div>
       </div>
