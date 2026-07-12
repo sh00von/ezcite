@@ -136,7 +136,7 @@ function MobileNav({
         {/* Right controls */}
         <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
           <nav className="flex items-center gap-0.5 sm:gap-1">
-            {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
+            {NAV_ITEMS.filter((item) => item.href !== "/").map(({ href, label, icon: Icon }) => {
               const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
               const iconWeight: IconWeight = active ? "fill" : "regular";
               return (
