@@ -22,10 +22,10 @@ const inputSchema = z.object({
   papers: z
     .array(
       z.object({
-        title: z.string(),
-        authors: z.string().optional(),
+        title: z.string().max(500, "Title too long."),
+        authors: z.string().max(500, "Authors string too long.").optional(),
         year: z.number().optional(),
-        abstract: z.string(),
+        abstract: z.string().max(5000, "Abstract too long."),
       }),
     )
     .max(15, "Too many papers for cross-analysis (max 15)."),

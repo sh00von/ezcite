@@ -19,9 +19,27 @@ export async function POST(req: NextRequest) {
     const { eventType, path, sessionId, durationMs, metadata } = body;
 
     // Validate required fields
-    if (!eventType) {
+    if (!eventType || typeof eventType !== "string" || eventType.length > 100) {
       return NextResponse.json(
-        { error: "eventType is required" },
+        { error: "eventType must be a string under 100 characters." },
+        { status: 400 },
+      );
+    }
+    if (path && (typeof path !== "string" || path.length > 500)) {
+      return NextResponse.json(
+        { error: "path must be a string under 500 characters." },
+        { status: 400 },
+      );
+    }
+    if (sessionId && (typeof sessionId !== "string" || sessionId.length > 100)) {
+      return NextResponse.json(
+        { error: "sessionId must be a string under 100 characters." },
+        { status: 400 },
+      );
+    }
+    if (durationMs !== undefined && typeof durationMs !== "number") {
+      return NextResponse.json(
+        { error: "durationMs must be a number." },
         { status: 400 },
       );
     }
