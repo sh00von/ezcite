@@ -39,6 +39,11 @@ export const metadata: Metadata = {
     default: "EzyCite — Academic Literature Search & Citation Network",
     template: "%s | EzyCite",
   },
+  icons: {
+    icon: [
+      { url: "/icon.svg", type: "image/svg+xml" },
+    ],
+  },
   description:
     "Search 250M+ scholarly papers, build citation networks, and export references in APA, BibTeX, RIS and more. Free academic research tool powered by OpenAlex.",
   keywords: [
@@ -90,10 +95,6 @@ export const metadata: Metadata = {
       "max-image-preview": "large",
       "max-snippet": -1,
     },
-  },
-  icons: {
-    icon: "/favicon.ico",
-    shortcut: "/favicon.ico",
   },
 };
 

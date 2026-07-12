@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 170 52" fill="none" role="img" aria-label="EzyCite">
   <style>
     .logo-ezy {
-      stroke: #6200EE;
+      stroke: #BE3144;
     }
     .logo-cite {
       stroke: #1a1a1a;
@@ -9,7 +9,7 @@
     }
     @media (prefers-color-scheme: dark) {
       .logo-ezy {
-        stroke: #BB86FC;
+        stroke: #BE3144;
       }
       .logo-cite {
         stroke: #f8f9fa;
