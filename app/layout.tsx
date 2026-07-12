@@ -1,5 +1,5 @@
-﻿import type { Metadata } from "next";
-import { Inter, Nunito } from "next/font/google";
+import type { Metadata } from "next";
+import { Roboto } from "next/font/google";
 import { Suspense } from "react";
 import "./globals.css";
 import { AnalyticsTracker } from "@/components/analytics-tracker";
@@ -15,11 +15,20 @@ import { ListFab } from "@/components/list/list-fab";
 import { PaperDrawer } from "@/components/paper/paper-drawer";
 import { DialogProvider } from "@/components/ui/prompt";
 import { ToastProvider } from "@/components/ui/toast";
+import { ThemeProvider, ThemeScript } from "@/components/layout/theme-provider";
 import { cn } from "@/lib/utils";
 
-// Body text uses Nunito; headings use Inter.
-const nunito = Nunito({ subsets: ["latin"], variable: "--font-sans" });
-const inter = Inter({ subsets: ["latin"], variable: "--font-heading" });
+// Both body text and headings use Roboto (PageSpeed Insights / Material Design).
+const roboto = Roboto({
+  subsets: ["latin"],
+  weight: ["300", "400", "500", "700"],
+  variable: "--font-sans",
+});
+const robotoHeading = Roboto({
+  subsets: ["latin"],
+  weight: ["400", "500", "700"],
+  variable: "--font-heading",
+});
 
 const SITE_URL = process.env.NEXT_PUBLIC_APP_URL || "https://ezycite.app";
 
@@ -95,9 +104,13 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={cn("h-full antialiased", nunito.variable, inter.variable)}
+      className={cn("h-full antialiased", roboto.variable, robotoHeading.variable)}
     >
+      <head>
+        <ThemeScript />
+      </head>
       <body className="min-h-full bg-background text-foreground overflow-x-hidden">
+        <ThemeProvider>
         <ToastProvider>
           <DialogProvider>
             <ListProvider>
@@ -120,6 +133,7 @@ export default function RootLayout({
             </ListProvider>
           </DialogProvider>
         </ToastProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

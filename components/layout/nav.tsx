@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { House, ListBullets, MagnifyingGlass, type IconWeight } from "@phosphor-icons/react";
 import Image from "next/image";
@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import { useList } from "@/components/list/list-context";
 import { cn } from "@/lib/utils";
 import { trackEvent } from "@/hooks/useAnalytics";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
 
 const NAV_ITEMS = [
   { href: "/", label: "Home", icon: House },
@@ -108,6 +109,9 @@ export function Nav({ authButton }: { authButton?: React.ReactNode }) {
                 );
               })}
             </nav>
+
+            {/* ── Theme Toggle ── */}
+            <ThemeToggle />
 
             {/* ── Auth button (server-rendered, no flicker) ── */}
             {authButton}
