@@ -1,21 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 154 52" fill="none" role="img" aria-label="EzyCite">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 170 52" fill="none" role="img" aria-label="EzyCite">
   <style>
-    .logo-e {
+    .logo-ezy {
       stroke: #6200EE;
-    }
-    .logo-zy {
-      stroke: #1a1a1a;
     }
     .logo-cite {
       stroke: #1a1a1a;
-      opacity: 0.8;
+      opacity: 0.85;
     }
     @media (prefers-color-scheme: dark) {
-      .logo-e {
+      .logo-ezy {
         stroke: #BB86FC;
-      }
-      .logo-zy {
-        stroke: #f8f9fa;
       }
       .logo-cite {
         stroke: #f8f9fa;
@@ -23,34 +17,29 @@
     }
   </style>
 
-  <!-- Full geometric topographic EzyCite paths -->
   <g stroke-linecap="round" stroke-linejoin="round">
-    <!-- Letter 'E' (heavy stroke) -->
-    <path d="M 33.5 13 H 18.5 V 37 H 33.5" class="logo-e" stroke-width="7" />
-    <path d="M 18.5 25 H 30.5" class="logo-e" stroke-width="7" />
+    <!-- "Ezy" Section (Heavy stroke width: 8, all in primary brand purple) -->
+    <g stroke-width="8" class="logo-ezy">
+      <path d="M 32 12 H 24 A 13 13 0 0 0 24 38 H 32" />
+      <path d="M 24 25 H 30" />
 
-    <!-- Letter 'z' (heavy stroke) -->
-    <path d="M 41.5 13 H 57.5 L 41.5 37 H 57.5" class="logo-zy" stroke-width="7" />
+      <path d="M 38 22 H 50 L 38 38 H 50" />
 
-    <!-- Letter 'y' (heavy stroke) -->
-    <path d="M 65.5 13 L 73.5 29" class="logo-zy" stroke-width="7" />
-    <path d="M 81.5 13 L 65.5 45" class="logo-zy" stroke-width="7" />
+      <path d="M 56 22 L 61 32" />
+      <path d="M 68 22 L 58 42 A 5 5 0 0 1 50 44" />
+    </g>
 
-    <!-- Word 'Cite' (light stroke, smaller scale) -->
-    <g stroke-width="5" class="logo-cite">
-      <!-- Letter 'C' -->
-      <path d="M 103 13 H 92 V 37 H 103" />
+    <!-- "Cite" Section (Lighter stroke width: 6, with increased 10px gap) -->
+    <g stroke-width="6" class="logo-cite">
+      <path d="M 102 12 H 94 A 13 13 0 0 0 94 38 H 102" />
       
-      <!-- Letter 'i' -->
-      <path d="M 110 23 V 37" />
-      <path d="M 110 13 V 13.1" />
+      <path d="M 110 22 V 38" />
+      <path d="M 110 12 V 12.1" />
 
-      <!-- Letter 't' -->
-      <path d="M 118 15 V 37" />
-      <path d="M 114 23 H 122" />
+      <path d="M 120 14 V 38" />
+      <path d="M 116 22 H 124" />
 
-      <!-- Letter 'e' -->
-      <path d="M 127 30 H 137 V 23 H 127 V 37 H 137" />
+      <path d="M 138 30 H 148 A 8 8 0 0 0 140 22 H 138 A 8 8 0 0 0 138 38 H 148" />
     </g>
   </g>
 </svg>

@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { Logo } from "./logo";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useSidebar } from "@/components/layout/sidebar-context";
@@ -60,13 +61,7 @@ export function Footer() {
           {/* Brand & Mission */}
           <div className="md:col-span-5 lg:col-span-4 flex flex-col items-start">
             <Link href="/" className="inline-flex items-center gap-2 group">
-              <Image
-                src="/logo.png"
-                alt="EzyCite"
-                width={110}
-                height={30}
-                className="h-8 w-auto group-hover:opacity-80 transition-opacity"
-              />
+              <Logo className="h-8 group-hover:opacity-80 transition-opacity" />
             </Link>
             <p className="mt-6 text-sm text-muted-foreground leading-relaxed max-w-sm">
               Explore the frontiers of knowledge with our advanced semantic search and citation network explorer tailored for scholarly literature. Uncover connections that matter.
