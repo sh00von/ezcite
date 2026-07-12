@@ -23,7 +23,7 @@ export async function GET() {
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const { used } = await getDailyUsage(user.id, FEATURE);
-  return NextResponse.json({ used, remaining: DAILY_LIMIT - used, limit: DAILY_LIMIT });
+  return NextResponse.json({ used, remaining: Math.max(0, DAILY_LIMIT - used), limit: DAILY_LIMIT });
 }
 
 export async function POST(req: NextRequest) {

@@ -5,10 +5,13 @@ import { SignIn, SignOut, UserCircle } from "@phosphor-icons/react";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
+import { useSidebar } from "@/components/layout/sidebar-context";
 
 export function SignInButton({ sidebarCollapsed }: { sidebarCollapsed?: boolean }) {
   const pathname = usePathname();
   const [loading, setLoading] = useState(false);
+  const { collapsed: ctxCollapsed } = useSidebar();
+  const collapsed = sidebarCollapsed !== undefined ? ctxCollapsed : false;
 
   function handleSignIn() {
     setLoading(true);
@@ -34,8 +37,8 @@ export function SignInButton({ sidebarCollapsed }: { sidebarCollapsed?: boolean 
           <SignIn className="size-4 shrink-0" />
         )}
         <span className={cn(
-          "transition-[opacity,transform] duration-150",
-          sidebarCollapsed ? "opacity-0 translate-x-1 pointer-events-none select-none" : "opacity-100 translate-x-0",
+          "transition-[opacity,transform] duration-150 text-left",
+          collapsed ? "opacity-0 translate-x-1 pointer-events-none select-none w-0 overflow-hidden" : "opacity-100 translate-x-0",
         )}>
           {loading ? "Signing in…" : "Sign in"}
         </span>
@@ -68,6 +71,8 @@ export function UserMenu({ name, sidebarCollapsed }: { name: string; sidebarColl
   const ref = useRef<HTMLDivElement>(null);
   const router = useRouter();
   const initial = name.trim()[0]?.toUpperCase() ?? "?";
+  const { collapsed: ctxCollapsed } = useSidebar();
+  const collapsed = sidebarCollapsed !== undefined ? ctxCollapsed : false;
 
   useEffect(() => {
     function handleClick(e: MouseEvent | TouchEvent) {
@@ -98,15 +103,20 @@ export function UserMenu({ name, sidebarCollapsed }: { name: string; sidebarColl
             {initial}
           </span>
           <span className={cn(
-            "transition-[opacity,transform] duration-150 truncate",
-            sidebarCollapsed ? "opacity-0 translate-x-1 pointer-events-none select-none" : "opacity-100 translate-x-0",
+            "transition-[opacity,transform] duration-150 truncate text-left",
+            collapsed ? "opacity-0 translate-x-1 pointer-events-none select-none w-0 overflow-hidden" : "opacity-100 translate-x-0",
           )}>
             {name}
           </span>
         </button>
 
         {open && (
-          <div className="absolute left-full bottom-0 ml-2 z-50 min-w-[160px] rounded-xl border border-border bg-background shadow-lg py-1">
+          <div className={cn(
+            "absolute z-50 min-w-[160px] rounded-xl border border-border bg-background shadow-lg py-1",
+            collapsed
+              ? "left-full bottom-0 ml-2"
+              : "bottom-full left-0 mb-1 w-full"
+          )}>
             <div className="px-3 py-2 border-b border-border">
               <p className="text-[13px] font-medium truncate">{name}</p>
             </div>

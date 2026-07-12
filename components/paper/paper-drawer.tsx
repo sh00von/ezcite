@@ -341,9 +341,35 @@ function PaperDrawerContent() {
         {/* Content area */}
         <div className="flex-1 overflow-y-auto p-6">
           {isLoading ? (
-            <div className="flex h-full items-center justify-center gap-2 text-sm text-muted-foreground">
-              <SpinnerGap className="size-4 animate-spin" />
-              Loading paper…
+            <div className="flex flex-col gap-8 animate-pulse">
+              <div>
+                <div className="h-8 w-3/4 rounded-lg bg-muted mb-4" />
+                <div className="flex gap-2">
+                  <div className="h-9 w-20 rounded-lg bg-muted" />
+                  <div className="h-9 w-24 rounded-lg bg-muted" />
+                  <div className="h-9 w-20 rounded-lg bg-muted" />
+                </div>
+              </div>
+              <div className="flex gap-4">
+                <div className="h-5 w-28 rounded bg-muted" />
+                <div className="h-5 w-24 rounded bg-muted" />
+                <div className="h-5 w-32 rounded bg-muted" />
+              </div>
+              <div>
+                <div className="h-4 w-24 rounded bg-muted mb-3" />
+                <div className="space-y-2.5">
+                  <div className="h-4 w-full rounded bg-muted" />
+                  <div className="h-4 w-5/6 rounded bg-muted" />
+                </div>
+              </div>
+              <div>
+                <div className="h-4 w-24 rounded bg-muted mb-3" />
+                <div className="space-y-2.5">
+                  <div className="h-4 w-full rounded bg-muted" />
+                  <div className="h-4 w-full rounded bg-muted" />
+                  <div className="h-4 w-4/5 rounded bg-muted" />
+                </div>
+              </div>
             </div>
           ) : error || !work ? (
             <div className="flex flex-col items-center justify-center py-20">
@@ -856,9 +882,9 @@ function PaperDrawerContent() {
 
         {/* Slide-up AI summary panel */}
         {work && summaryPanelOpen && (
-          <div className="absolute inset-x-0 bottom-0 z-30 flex flex-col border-t border-border bg-card shadow-2xl animate-in slide-in-from-bottom duration-200">
+          <div className="absolute inset-x-0 bottom-0 z-30 flex flex-col border-t border-border bg-card shadow-[0_-12px_40px_-10px_rgba(0,0,0,0.15)] dark:shadow-[0_-12px_40px_-10px_rgba(0,0,0,0.4)] animate-in slide-in-from-bottom duration-200">
             {/* Panel header */}
-            <div className="flex items-center justify-between px-6 py-4 border-b border-border">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-border bg-muted/40">
               <div className="flex items-center gap-2">
                 <Sparkle className="size-4 text-primary" weight="fill" />
                 <span className="text-sm font-bold">Quick Breakdown</span>

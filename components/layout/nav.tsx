@@ -187,7 +187,7 @@ function DesktopSidebar({ authButton }: { authButton?: React.ReactNode }) {
   return (
     <aside
       style={{ width: collapsed ? 56 : 220 }}
-      className="hidden lg:flex flex-col fixed inset-y-0 left-0 z-50 bg-background border-r border-border transition-[width] duration-200 ease-in-out overflow-hidden"
+      className="hidden lg:flex flex-col fixed inset-y-0 left-0 z-50 bg-background border-r border-border transition-[width] duration-200 ease-in-out"
     >
       {/* ── Logo ── */}
       <div className="flex items-center h-16 px-3 border-b border-border shrink-0 overflow-hidden">
@@ -251,7 +251,7 @@ function DesktopSidebar({ authButton }: { authButton?: React.ReactNode }) {
 
         {/* Auth */}
         {authButton && (
-          <div className="w-full overflow-hidden">{authButton}</div>
+          <div className="w-full">{authButton}</div>
         )}
 
         {/* Theme */}

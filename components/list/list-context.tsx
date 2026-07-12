@@ -19,7 +19,8 @@ import {
   importLibrary,
 } from "@/lib/storage";
 import { cloud } from "@/lib/cloud-library";
-import { useSession } from "@/lib/auth-client";
+import { useSession, signIn } from "@/lib/auth-client";
+import { useToast } from "@/components/ui/toast";
 import type { Collection, SavedPaper, Work } from "@/lib/types";
 
 interface ListCtx {
@@ -65,10 +66,17 @@ const Ctx = createContext<ListCtx>({
 export function ListProvider({ children }: { children: React.ReactNode }) {
   const [collections, setCollections] = useState<Collection[]>([]);
   const [activeCollectionId, setActiveCollectionIdState] = useState<string>("");
-  const { data: session } = useSession();
+  const { data: session, isPending } = useSession();
   const loggedIn = !!session;
+  const toast = useToast();
 
   const refresh = useCallback(() => {
+    if (isPending) return;
+    if (!session) {
+      setCollections([]);
+      setActiveCollectionIdState("");
+      return;
+    }
     const cols = getCollections();
     if (cols.length === 0) {
       const defaultCol = createCollection("My List");
@@ -81,7 +89,7 @@ export function ListProvider({ children }: { children: React.ReactNode }) {
         setActiveCollectionIdState(defaultList.id);
       }
     }
-  }, [activeCollectionId]);
+  }, [activeCollectionId, session]);
 
   useEffect(() => {
     refresh();
@@ -169,6 +177,16 @@ export function ListProvider({ children }: { children: React.ReactNode }) {
   }, [activeCollectionId, loggedIn, refresh]);
 
   const toggle = useCallback((work: Work) => {
+    if (!session) {
+      toast("Sign in to save papers and create reading lists.", "info", {
+        action: {
+          label: "Sign in",
+          onClick: () => signIn.social({ provider: "google", callbackURL: window.location.pathname }),
+        },
+        duration: 8000,
+      });
+      return false;
+    }
     if (!activeCollectionId) return false;
     const col = collections.find(c => c.id === activeCollectionId);
     if (!col) return false;
@@ -186,15 +204,25 @@ export function ListProvider({ children }: { children: React.ReactNode }) {
       refresh();
       return true;
     }
-  }, [activeCollectionId, collections, loggedIn, refresh]);
+  }, [activeCollectionId, collections, loggedIn, refresh, session, toast]);
 
   const add = useCallback((work: Work) => {
+    if (!session) {
+      toast("Sign in to save papers and create reading lists.", "info", {
+        action: {
+          label: "Sign in",
+          onClick: () => signIn.social({ provider: "google", callbackURL: window.location.pathname }),
+        },
+        duration: 8000,
+      });
+      return false;
+    }
     if (!activeCollectionId) return false;
     const res = addPaperToCollection(activeCollectionId, work);
     if (res && loggedIn) cloud.addPaper(activeCollectionId, work);
     refresh();
     return !!res;
-  }, [activeCollectionId, loggedIn, refresh]);
+  }, [activeCollectionId, loggedIn, refresh, session, toast]);
 
   const movePaper = useCallback((paperId: string, fromId: string, toId: string) => {
     const col = collections.find(c => c.id === fromId);

@@ -105,8 +105,8 @@ function ExportMenu({
         onClick={() => setOpen((o) => !o)}
         className={
           compact
-            ? "flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1 text-[13px] font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition"
-            : "flex items-center gap-1.5 rounded-lg bg-primary px-3.5 py-1.5 text-[13px] font-semibold text-primary-foreground hover:bg-primary/90 transition"
+            ? "flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1 text-[13px] font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition whitespace-nowrap"
+            : "flex items-center gap-1.5 rounded-lg bg-primary px-3.5 py-1.5 text-[13px] font-semibold text-primary-foreground hover:bg-primary/90 transition whitespace-nowrap"
         }
       >
         <DownloadSimple className="size-3.5" /> Export
@@ -324,7 +324,7 @@ function ListInner() {
   const [maxYear, setMaxYear] = useState("");
   const [scope, setScope] = useState<"focused" | "broad">("focused");
 
-  const { data: session } = useSession();
+  const { data: session, isPending } = useSession();
   const reload = useCallback(() => {
     refresh();
   }, [refresh]);
@@ -619,6 +619,63 @@ function ListInner() {
   const TH =
     "px-4 py-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/80";
 
+  if (isPending) {
+    return (
+      <div className="mx-auto max-w-6xl px-6 py-6 animate-pulse">
+        {/* Header skeleton */}
+        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-8">
+          <div>
+            <div className="h-7 w-48 rounded bg-muted mb-2" />
+            <div className="h-4 w-96 rounded bg-muted" />
+          </div>
+          <div className="flex gap-2">
+            <div className="h-9 w-28 rounded-lg bg-muted" />
+            <div className="h-9 w-24 rounded-lg bg-muted" />
+          </div>
+        </div>
+
+        {/* Papers list skeleton */}
+        <div className="space-y-4">
+          {[1, 2, 3, 4, 5].map((i) => (
+            <div key={i} className="flex items-center justify-between gap-4 py-4 border-b border-border/60">
+              <div className="flex items-center gap-3 flex-1">
+                <div className="size-2 rounded-full bg-muted shrink-0" />
+                <div className="flex-1 space-y-2">
+                  <div className="h-4 w-3/4 rounded bg-muted" />
+                  <div className="h-3.5 w-1/2 rounded bg-muted" />
+                </div>
+              </div>
+              <div className="h-9 w-16 rounded-lg bg-muted shrink-0" />
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (!session) {
+    return (
+      <div className="min-h-[75vh] flex flex-col items-center justify-center px-6 text-center">
+        <div className="flex size-14 items-center justify-center rounded-2xl bg-primary/10 text-primary mb-4">
+          <BookmarkSimple className="size-7" weight="fill" />
+        </div>
+        <h1 className="text-xl font-black tracking-tight text-foreground mb-2">
+          Access your library
+        </h1>
+        <p className="text-sm text-muted-foreground max-w-sm mb-6 leading-relaxed">
+          Create collections, save papers, take notes, and explore similar works. Sign in to your account to get started.
+        </p>
+        <button
+          type="button"
+          onClick={() => signIn.social({ provider: "google", callbackURL: "/list" })}
+          className="flex items-center gap-2 rounded-xl bg-primary px-6 py-3 text-sm font-bold text-primary-foreground hover:bg-primary/90 transition-colors shadow-sm"
+        >
+          Sign in with Google
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-background">
       {showImport && (
@@ -792,11 +849,11 @@ function ListInner() {
               badge={filteredPapers.length}
               subtitle="The papers you saved — the graph is built from these."
               action={
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   {session?.user && filteredPapers.length > 0 && (
                     <button
                       onClick={() => { setCrossAnalysisOpen(true); trackEvent("cross_analysis_open", { paperCount: filteredPapers.length }); }}
-                      className="flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-sm font-medium text-foreground hover:bg-muted transition-colors"
+                      className="flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-sm font-medium text-foreground hover:bg-muted transition-colors whitespace-nowrap"
                     >
                       <Sparkle className="size-3.5 text-primary" weight="fill" />
                       Cross-Analysis
@@ -1128,7 +1185,7 @@ function ListInner() {
                       <button
                         type="button"
                         onClick={() => setSimilarLimit((prev) => prev + 10)}
-                        className="rounded-lg border border-border px-3.5 py-1.5 text-[13px] font-semibold text-foreground hover:bg-muted transition"
+                        className="rounded-lg border border-border px-3.5 py-1.5 text-[13px] font-semibold text-foreground hover:bg-muted transition whitespace-nowrap"
                       >
                         Load more
                       </button>

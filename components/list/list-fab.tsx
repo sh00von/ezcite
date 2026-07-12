@@ -3,28 +3,37 @@
 import { Stack } from "@phosphor-icons/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { cn } from "@/lib/utils";
+import { useSidebar } from "../layout/sidebar-context";
 import { useList } from "./list-context";
 
 export function ListFab() {
   const { count } = useList();
   const pathname = usePathname();
+  const { collapsed } = useSidebar();
 
   // Hide when empty or already on the list page
   if (count === 0 || pathname === "/list" || pathname.startsWith("/admin")) return null;
 
   return (
-    <Link
-      href="/list"
-      title={`${count} paper${count !== 1 ? "s" : ""} in your list`}
-      className="group fixed bottom-6 right-6 z-50 animate-in slide-in-from-bottom-4 fade-in duration-300"
-    >
-      <span className="flex items-center gap-2.5 rounded-full bg-primary px-5 py-3 text-primary-foreground shadow-lg shadow-primary/25 transition-all hover:-translate-y-1 hover:shadow-xl hover:shadow-primary/30">
-        <Stack weight="fill" className="size-5" />
-        <span className="text-[14px] font-bold">View list</span>
-        <span className="flex h-5 items-center justify-center rounded-full bg-primary-foreground/20 px-2 text-[11px] font-bold tabular-nums">
-          {count}
-        </span>
-      </span>
-    </Link>
+    <div className={cn(
+      "fixed bottom-0 inset-x-0 z-50 animate-in slide-in-from-bottom-2 fade-in duration-300 transition-[padding] duration-200 ease-in-out",
+      collapsed ? "lg:pl-[56px]" : "lg:pl-[220px]"
+    )}>
+      <div className="bg-primary text-primary-foreground flex items-center justify-between px-4 sm:px-6 py-3 shadow-[0_-4px_12px_rgba(0,0,0,0.1)]">
+        <div className="flex items-center gap-3">
+          <Stack weight="fill" className="size-5 shrink-0" />
+          <span className="text-[14px] font-medium">
+            {count} paper{count !== 1 ? "s" : ""} selected
+          </span>
+        </div>
+        <Link
+          href="/list"
+          className="shrink-0 flex items-center justify-center rounded-md bg-primary-foreground text-primary px-4 py-1.5 text-[14px] font-bold hover:bg-white/90 transition-colors shadow-sm"
+        >
+          View List
+        </Link>
+      </div>
+    </div>
   );
 }

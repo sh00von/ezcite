@@ -78,18 +78,11 @@ export function PaperCard({ work, className, highlight }: PaperCardProps) {
     (work.doi ? `https://doi.org/${work.doi}` : undefined);
 
   function handleToggle() {
-    const now = toggle(work);
-    if (now && !session) {
-      const nudgeShown = localStorage.getItem("ezycite:saveNudgeShown");
-      if (!nudgeShown) {
-        localStorage.setItem("ezycite:saveNudgeShown", "1");
-        toast("Saved! Sign in to sync across devices & never lose it.", "info", {
-          action: { label: "Sign in", onClick: () => signIn.social({ provider: "google", callbackURL: pathname }) },
-          duration: 8000,
-        });
-        return;
-      }
+    if (!session) {
+      toggle(work);
+      return;
     }
+    const now = toggle(work);
     toast(
       now ? "Added to your list" : "Removed from list",
       now ? "success" : "info",

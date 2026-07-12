@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useState } from "react";
 
 interface SidebarCtx {
   collapsed: boolean;
@@ -9,20 +9,19 @@ interface SidebarCtx {
 
 const Ctx = createContext<SidebarCtx>({ collapsed: false, toggle: () => {} });
 
-export function SidebarProvider({ children }: { children: React.ReactNode }) {
-  const [collapsed, setCollapsed] = useState(true);
-
-  useEffect(() => {
-    const stored = localStorage.getItem("sidebar_collapsed");
-    // If no stored value yet, default is collapsed (true)
-    if (stored === "0") setCollapsed(false);
-  }, []);
+export function SidebarProvider({
+  children,
+  defaultCollapsed,
+}: {
+  children: React.ReactNode;
+  defaultCollapsed: boolean;
+}) {
+  const [collapsed, setCollapsed] = useState(defaultCollapsed);
 
   function toggle() {
     setCollapsed((v) => {
       const next = !v;
-      // "0" = explicitly expanded, "1" = collapsed (also the default)
-      localStorage.setItem("sidebar_collapsed", next ? "1" : "0");
+      document.cookie = `sidebar_collapsed=${next ? "1" : "0"}; path=/; max-age=31536000; SameSite=Lax`;
       return next;
     });
   }

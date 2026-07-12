@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Roboto } from "next/font/google";
 import { Suspense } from "react";
+import { cookies } from "next/headers";
 import "./globals.css";
 import { AnalyticsTracker } from "@/components/analytics-tracker";
 import { AuthButton } from "@/components/auth/auth-button";
@@ -98,11 +99,15 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const cookieStore = await cookies();
+  const sidebarCookie = cookieStore.get("sidebar_collapsed")?.value;
+  const defaultCollapsed = sidebarCookie === undefined ? true : sidebarCookie === "1";
+
   return (
     <html
       lang="en"
@@ -116,7 +121,7 @@ export default function RootLayout({
         <ToastProvider>
           <DialogProvider>
             <ListProvider>
-              <SidebarProvider>
+              <SidebarProvider defaultCollapsed={defaultCollapsed}>
                 <div className="flex flex-col flex-1 w-full min-h-screen">
                   <GoogleOneTap />
                   <Suspense fallback={null}>
