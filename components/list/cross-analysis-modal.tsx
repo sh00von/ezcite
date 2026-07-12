@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowCounterClockwise, Check, Copy, DownloadSimple, Sparkle, SpinnerGap, X } from "@phosphor-icons/react";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import ReactMarkdown from "react-markdown";
 import type { SavedPaper, Work } from "@/lib/types";
 import { trackEvent } from "@/hooks/useAnalytics";
@@ -66,6 +66,53 @@ export function CrossAnalysisModal({
   const [error, setError] = useState<string | null>(null);
   const [usage, setUsage] = useState<Usage | null>(null);
   const [copied, setCopied] = useState(false);
+  const [statusIdx, setStatusIdx] = useState(0);
+  const [progress, setProgress] = useState(0);
+  const statusTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const progressTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const LOADING_STEPS = [
+    { icon: "📄", text: "Reading abstracts…" },
+    { icon: "🔍", text: "Identifying key themes…" },
+    { icon: "🧩", text: "Mapping research methods…" },
+    { icon: "📊", text: "Comparing findings across papers…" },
+    { icon: "🔗", text: "Detecting citation patterns…" },
+    { icon: "⚗️",  text: "Synthesising common conclusions…" },
+    { icon: "📝", text: "Drafting cross-analysis report…" },
+    { icon: "✨", text: "Polishing the output…" },
+  ];
+
+  useEffect(() => {
+    if (loading) {
+      setStatusIdx(0);
+      setProgress(0);
+
+      // Cycle status messages
+      statusTimerRef.current = setInterval(() => {
+        setStatusIdx((i) => (i + 1) % LOADING_STEPS.length);
+      }, 2500);
+
+      // Smooth progress bar — fills to ~90% over 18s, stalls until done
+      const DURATION = 18000;
+      const TICK = 80;
+      let elapsed = 0;
+      progressTimerRef.current = setInterval(() => {
+        elapsed += TICK;
+        // Ease-out curve: fast start, slows near 90%
+        const pct = 90 * (1 - Math.exp(-3 * (elapsed / DURATION)));
+        setProgress(Math.min(pct, 90));
+      }, TICK);
+    } else {
+      // Clear timers and snap progress to 100 on completion
+      if (statusTimerRef.current) clearInterval(statusTimerRef.current);
+      if (progressTimerRef.current) clearInterval(progressTimerRef.current);
+      if (result) setProgress(100);
+    }
+    return () => {
+      if (statusTimerRef.current) clearInterval(statusTimerRef.current);
+      if (progressTimerRef.current) clearInterval(progressTimerRef.current);
+    };
+  }, [loading]);
 
   useEffect(() => {
     if (open) fetchUsage();
@@ -221,11 +268,39 @@ export function CrossAnalysisModal({
 
           {/* Loading state */}
           {loading && (
-            <div className="flex flex-col items-center justify-center py-16 gap-3">
-              <SpinnerGap className="size-5 animate-spin text-primary" />
-              <div className="text-center">
-                <p className="text-sm font-medium text-foreground">Running cross-analysis…</p>
-                <p className="text-xs text-muted-foreground mt-0.5">This may take up to 20 seconds.</p>
+            <div className="flex flex-col items-center justify-center py-16 gap-6 px-4">
+              {/* Animated icon */}
+              <div className="relative flex size-14 items-center justify-center rounded-xl bg-primary/10">
+                <Sparkle className="size-7 text-primary animate-pulse" weight="fill" />
+                <span className="absolute inset-0 rounded-xl ring-2 ring-primary/30 animate-ping" />
+              </div>
+
+              {/* Cycling status */}
+              <div className="text-center min-h-[44px] flex flex-col items-center gap-1">
+                <p
+                  key={statusIdx}
+                  className="text-sm font-medium text-foreground animate-fade-in-up"
+                >
+                  <span className="mr-1.5">{LOADING_STEPS[statusIdx].icon}</span>
+                  {LOADING_STEPS[statusIdx].text}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  Analysing {Math.min(papers.length, 15)} paper{papers.length !== 1 ? "s" : ""} · may take ~20 s
+                </p>
+              </div>
+
+              {/* Progress bar */}
+              <div className="w-full max-w-xs">
+                <div className="h-1 w-full rounded-full bg-muted overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-primary transition-all duration-100 ease-out"
+                    style={{ width: `${progress}%` }}
+                  />
+                </div>
+                <div className="mt-1.5 flex justify-between text-[10px] text-muted-foreground">
+                  <span>Step {Math.min(statusIdx + 1, LOADING_STEPS.length)}/{LOADING_STEPS.length}</span>
+                  <span>{Math.round(progress)}%</span>
+                </div>
               </div>
             </div>
           )}

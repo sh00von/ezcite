@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import "./globals.css";
 import { AnalyticsTracker } from "@/components/analytics-tracker";
 import { AuthButton } from "@/components/auth/auth-button";
+import { SidebarAuthButton } from "@/components/auth/sidebar-auth-button";
 import { GoogleOneTap } from "@/components/auth/google-one-tap";
 import { AuthorDrawer } from "@/components/author/author-drawer";
 import { Footer } from "@/components/layout/footer";
@@ -121,7 +122,10 @@ export default function RootLayout({
                     <AnalyticsTracker />
                   </Suspense>
                   <Suspense fallback={null}>
-                    <Nav authButton={<AuthButton />} />
+                    <Nav
+                      authButton={<AuthButton />}
+                      sidebarAuthButton={<SidebarAuthButton />}
+                    />
                   </Suspense>
                   <MainWrapper>{children}</MainWrapper>
                   <Footer />

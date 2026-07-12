@@ -4,6 +4,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { useSidebar } from "@/components/layout/sidebar-context";
+import { cn } from "@/lib/utils";
 
 const FOOTER_LINKS = [
   {
@@ -26,6 +28,7 @@ const FOOTER_LINKS = [
 
 export function Footer() {
   const pathname = usePathname();
+  const { collapsed } = useSidebar();
   const [views, setViews] = useState<number | null>(null);
 
   useEffect(() => {
@@ -41,7 +44,13 @@ export function Footer() {
   if (pathname.startsWith("/admin")) return null;
 
   return (
-    <footer className="relative border-t border-border overflow-hidden bg-background">
+    <footer
+      className={cn(
+        "relative border-t border-border overflow-hidden bg-background",
+        "transition-[margin-left] duration-200 ease-in-out",
+        collapsed ? "lg:ml-[56px]" : "lg:ml-[220px]",
+      )}
+    >
       {/* Decorative background elements */}
       <div className="absolute top-0 left-1/4 w-96 h-96 bg-primary/10 rounded-full blur-[120px] -translate-y-1/2 pointer-events-none" />
       <div className="absolute top-0 right-1/4 w-96 h-96 bg-blue-500/10 rounded-full blur-[120px] -translate-y-1/2 pointer-events-none" />

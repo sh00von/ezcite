@@ -1,17 +1,46 @@
 "use client";
 
 import { signIn, signOut } from "@/lib/auth-client";
-import { SignIn, SignOut } from "@phosphor-icons/react";
+import { SignIn, SignOut, UserCircle } from "@phosphor-icons/react";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { cn } from "@/lib/utils";
 
-export function SignInButton() {
+export function SignInButton({ sidebarCollapsed }: { sidebarCollapsed?: boolean }) {
   const pathname = usePathname();
   const [loading, setLoading] = useState(false);
 
   function handleSignIn() {
     setLoading(true);
     signIn.social({ provider: "google", callbackURL: pathname });
+  }
+
+  // Inside sidebar — render as a uniform nav row
+  if (sidebarCollapsed !== undefined) {
+    return (
+      <button
+        type="button"
+        onClick={handleSignIn}
+        disabled={loading}
+        title="Sign in"
+        className="flex items-center gap-3 rounded-md px-3 py-2.5 text-[13px] font-medium text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-all duration-150 whitespace-nowrap w-full"
+      >
+        {loading ? (
+          <svg className="size-4 shrink-0 animate-spin" viewBox="0 0 24 24" fill="none">
+            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
+          </svg>
+        ) : (
+          <SignIn className="size-4 shrink-0" />
+        )}
+        <span className={cn(
+          "transition-[opacity,transform] duration-150",
+          sidebarCollapsed ? "opacity-0 translate-x-1 pointer-events-none select-none" : "opacity-100 translate-x-0",
+        )}>
+          {loading ? "Signing in…" : "Sign in"}
+        </span>
+      </button>
+    );
   }
 
   return (
@@ -34,7 +63,7 @@ export function SignInButton() {
   );
 }
 
-export function UserMenu({ name }: { name: string }) {
+export function UserMenu({ name, sidebarCollapsed }: { name: string; sidebarCollapsed?: boolean }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const router = useRouter();
@@ -54,6 +83,48 @@ export function UserMenu({ name }: { name: string }) {
     };
   }, []);
 
+  // Sidebar variant — renders as a uniform nav row
+  if (sidebarCollapsed !== undefined) {
+    return (
+      <div ref={ref} className="relative w-full">
+        <button
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          title={name}
+          className="flex items-center gap-3 rounded-md px-3 py-2.5 text-[13px] font-medium text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-all duration-150 whitespace-nowrap w-full"
+        >
+          {/* Avatar circle acts as the icon */}
+          <span className="size-4 rounded-full bg-primary flex items-center justify-center text-primary-foreground text-[9px] font-bold shrink-0">
+            {initial}
+          </span>
+          <span className={cn(
+            "transition-[opacity,transform] duration-150 truncate",
+            sidebarCollapsed ? "opacity-0 translate-x-1 pointer-events-none select-none" : "opacity-100 translate-x-0",
+          )}>
+            {name}
+          </span>
+        </button>
+
+        {open && (
+          <div className="absolute left-full bottom-0 ml-2 z-50 min-w-[160px] rounded-xl border border-border bg-background shadow-lg py-1">
+            <div className="px-3 py-2 border-b border-border">
+              <p className="text-[13px] font-medium truncate">{name}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => signOut({ fetchOptions: { onSuccess: () => router.refresh() } })}
+              className="flex w-full items-center gap-2 px-3 py-2 text-[13px] text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+            >
+              <SignOut className="size-4" />
+              Sign out
+            </button>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // Default (top nav) variant
   return (
     <div ref={ref} className="relative">
       <button

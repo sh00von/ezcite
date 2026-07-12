@@ -21,7 +21,7 @@ import {
 } from "@phosphor-icons/react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { useList } from "@/components/list/list-context";
 import { ExportModal } from "@/components/paper/export-modal";
 import { useToast } from "@/components/ui/toast";
@@ -71,6 +71,21 @@ function PaperDrawerContent() {
   const [citeCopied, setCiteCopied] = useState(false);
   const [notesValue, setNotesValue] = useState("");
   const [tagInput, setTagInput] = useState("");
+
+  // Quick Breakdown cycling loader state
+  const [summaryStatusIdx, setSummaryStatusIdx] = useState(0);
+  const [summaryProgress, setSummaryProgress] = useState(0);
+  const summaryStatusTimer = useRef<ReturnType<typeof setInterval> | null>(null);
+  const summaryProgressTimer = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const BREAKDOWN_STEPS = [
+    { icon: "📄", text: "Reading the paper abstract…" },
+    { icon: "🔍", text: "Identifying the main contribution…" },
+    { icon: "🧪", text: "Analysing the methodology…" },
+    { icon: "📊", text: "Extracting key results…" },
+    { icon: "⚠️", text: "Noting limitations…" },
+    { icon: "✨", text: "Polishing the breakdown…" },
+  ];
 
   const workShortId = work ? openAlexIdToShort(work.id) : "";
   const isSaved = ids.has(workShortId);
@@ -182,6 +197,35 @@ function PaperDrawerContent() {
       clearTimeout(timer);
     };
   }, [id]);
+
+  // Cycling loader for Quick Breakdown
+  useEffect(() => {
+    if (summaryLoading) {
+      setSummaryStatusIdx(0);
+      setSummaryProgress(0);
+
+      summaryStatusTimer.current = setInterval(() => {
+        setSummaryStatusIdx((i) => (i + 1) % BREAKDOWN_STEPS.length);
+      }, 2000);
+
+      const DURATION = 12000;
+      const TICK = 80;
+      let elapsed = 0;
+      summaryProgressTimer.current = setInterval(() => {
+        elapsed += TICK;
+        const pct = 90 * (1 - Math.exp(-3 * (elapsed / DURATION)));
+        setSummaryProgress(Math.min(pct, 90));
+      }, TICK);
+    } else {
+      if (summaryStatusTimer.current) clearInterval(summaryStatusTimer.current);
+      if (summaryProgressTimer.current) clearInterval(summaryProgressTimer.current);
+      if (summary) setSummaryProgress(100);
+    }
+    return () => {
+      if (summaryStatusTimer.current) clearInterval(summaryStatusTimer.current);
+      if (summaryProgressTimer.current) clearInterval(summaryProgressTimer.current);
+    };
+  }, [summaryLoading]);
 
   async function handleSummarize() {
     if (!work) return;
@@ -832,9 +876,38 @@ function PaperDrawerContent() {
             {/* Panel content */}
             <div className="overflow-y-auto max-h-[60vh] p-6">
               {summaryLoading ? (
-                <div className="flex flex-col items-center justify-center py-10 gap-3 text-sm text-muted-foreground">
-                  <SpinnerGap className="size-6 animate-spin text-primary" />
-                  <span>Generating AI summary…</span>
+                <div className="flex flex-col items-center justify-center py-10 gap-5 px-2">
+                  {/* Animated icon */}
+                  <div className="relative flex size-12 items-center justify-center rounded-xl bg-primary/10">
+                    <Sparkle className="size-6 text-primary animate-pulse" weight="fill" />
+                    <span className="absolute inset-0 rounded-xl ring-2 ring-primary/30 animate-ping" />
+                  </div>
+
+                  {/* Cycling status */}
+                  <div className="text-center min-h-[40px] flex flex-col items-center gap-1">
+                    <p
+                      key={summaryStatusIdx}
+                      className="text-sm font-medium text-foreground animate-fade-in-up"
+                    >
+                      <span className="mr-1.5">{BREAKDOWN_STEPS[summaryStatusIdx].icon}</span>
+                      {BREAKDOWN_STEPS[summaryStatusIdx].text}
+                    </p>
+                    <p className="text-xs text-muted-foreground">Quick Breakdown · may take ~10 s</p>
+                  </div>
+
+                  {/* Progress bar */}
+                  <div className="w-full max-w-[220px]">
+                    <div className="h-1 w-full rounded-full bg-muted overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-primary transition-all duration-100 ease-out"
+                        style={{ width: `${summaryProgress}%` }}
+                      />
+                    </div>
+                    <div className="mt-1.5 flex justify-between text-[10px] text-muted-foreground">
+                      <span>Step {Math.min(summaryStatusIdx + 1, BREAKDOWN_STEPS.length)}/{BREAKDOWN_STEPS.length}</span>
+                      <span>{Math.round(summaryProgress)}%</span>
+                    </div>
+                  </div>
                 </div>
               ) : summaryError ? (
                 <div className="flex flex-col items-center justify-center py-8 gap-4 text-center">

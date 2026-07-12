@@ -10,17 +10,20 @@ interface SidebarCtx {
 const Ctx = createContext<SidebarCtx>({ collapsed: false, toggle: () => {} });
 
 export function SidebarProvider({ children }: { children: React.ReactNode }) {
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(true);
 
   useEffect(() => {
     const stored = localStorage.getItem("sidebar_collapsed");
-    if (stored === "1") setCollapsed(true);
+    // If no stored value yet, default is collapsed (true)
+    if (stored === "0") setCollapsed(false);
   }, []);
 
   function toggle() {
     setCollapsed((v) => {
-      localStorage.setItem("sidebar_collapsed", !v ? "1" : "0");
-      return !v;
+      const next = !v;
+      // "0" = explicitly expanded, "1" = collapsed (also the default)
+      localStorage.setItem("sidebar_collapsed", next ? "1" : "0");
+      return next;
     });
   }
 

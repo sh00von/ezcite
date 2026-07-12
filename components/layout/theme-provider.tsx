@@ -23,8 +23,8 @@ const ANTI_FLASH_SCRIPT = `
 (function () {
   try {
     var saved = localStorage.getItem("theme");
-    var prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-    var theme = saved || (prefersDark ? "dark" : "light");
+    // Default to dark when no saved preference
+    var theme = saved || "dark";
     if (theme === "dark") document.documentElement.classList.add("dark");
   } catch (e) {}
 })();
@@ -40,7 +40,7 @@ export function ThemeScript() {
 }
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setTheme] = useState<Theme>("light");
+  const [theme, setTheme] = useState<Theme>("dark");
 
   // Sync with the class already applied by ThemeScript
   useEffect(() => {
