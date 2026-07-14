@@ -7,14 +7,12 @@ import { AnalyticsTracker } from "@/components/analytics-tracker";
 import { AuthButton } from "@/components/auth/auth-button";
 import { SidebarAuthButton } from "@/components/auth/sidebar-auth-button";
 import { GoogleOneTap } from "@/components/auth/google-one-tap";
-import { AuthorDrawer } from "@/components/author/author-drawer";
 import { Footer } from "@/components/layout/footer";
+import { LazyOverlays } from "@/components/layout/lazy-overlays";
 import { MainWrapper } from "@/components/layout/main-wrapper";
 import { Nav } from "@/components/layout/nav";
 import { SidebarProvider } from "@/components/layout/sidebar-context";
 import { ListProvider } from "@/components/list/list-context";
-import { ListFab } from "@/components/list/list-fab";
-import { PaperDrawer } from "@/components/paper/paper-drawer";
 import { DialogProvider } from "@/components/ui/prompt";
 import { ToastProvider } from "@/components/ui/toast";
 import { ThemeProvider, ThemeScript } from "@/components/layout/theme-provider";
@@ -133,9 +131,7 @@ export default async function RootLayout({
                   </Suspense>
                   <MainWrapper>{children}</MainWrapper>
                   <Footer />
-                  <ListFab />
-                  <PaperDrawer />
-                  <AuthorDrawer />
+                  <LazyOverlays />
                 </div>
               </SidebarProvider>
             </ListProvider>

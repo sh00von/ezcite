@@ -28,14 +28,20 @@ import { SimilarCard } from "@/components/list/similar-card";
 import { signIn, useSession } from "@/lib/auth/client";
 import { trackEvent } from "@/hooks/use-analytics";
 import { ShareCollectionButton } from "@/components/list/share-collection-button";
-import { ConceptMap } from "@/components/library/concept-map";
+const ConceptMap = dynamic(
+  () => import("@/components/library/concept-map").then((m) => ({ default: m.ConceptMap })),
+  { ssr: false },
+);
 import dynamic from "next/dynamic";
 const PublicationTimeline = dynamic(
   () => import("@/components/library/publication-timeline").then((m) => ({ default: m.PublicationTimeline })),
   { ssr: false },
 );
 import { useList } from "@/components/list/list-context";
-import { NetworkGraph } from "@/components/network/network-graph";
+const NetworkGraph = dynamic(
+  () => import("@/components/network/network-graph").then((m) => ({ default: m.NetworkGraph })),
+  { ssr: false },
+);
 import { Dialog } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { useToast } from "@/components/ui/toast";
