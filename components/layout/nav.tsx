@@ -20,7 +20,7 @@ import { useSidebar } from "@/components/layout/sidebar-context";
 import { useTheme } from "@/components/layout/theme-provider";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { cn } from "@/lib/utils";
-import { trackEvent } from "@/hooks/useAnalytics";
+import { trackEvent } from "@/hooks/use-analytics";
 
 const NAV_ITEMS = [
   { href: "/", label: "Home", icon: House },

@@ -1,18 +1,11 @@
 "use client";
 
-import { Check, FolderSimple, Plus } from "@phosphor-icons/react";
-import { useEffect, useState } from "react";
+import { Check, FolderSimple, Plus, SpinnerGap } from "@phosphor-icons/react";
+import { useState } from "react";
 import { Dialog } from "@/components/ui/dialog";
 import { useToast } from "@/components/ui/toast";
-import {
-  addPaperToCollection,
-  createCollection,
-  getCollections,
-  isPaperSaved,
-} from "@/lib/storage";
-import { cloud } from "@/lib/cloud-library";
-import { useSession } from "@/lib/auth-client";
-import type { Collection, Work } from "@/lib/types";
+import { useList } from "@/components/list/list-context";
+import type { Work } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 interface SaveToCollectionModalProps {
@@ -20,44 +13,46 @@ interface SaveToCollectionModalProps {
   onClose: () => void;
 }
 
-export function SaveToCollectionModal({
-  work,
-  onClose,
-}: SaveToCollectionModalProps) {
+export function SaveToCollectionModal({ work, onClose }: SaveToCollectionModalProps) {
   const toast = useToast();
-  const { data: session } = useSession();
-  const loggedIn = !!session?.user;
-  const [collections, setCollections] = useState<Collection[]>([]);
-  const [savedIds, setSavedIds] = useState<string[]>([]);
+  const { collections, addToCollection, createFolder } = useList();
   const [newName, setNewName] = useState("");
   const [creating, setCreating] = useState(false);
+  const [saving, setSaving] = useState<string | null>(null);
 
-  useEffect(() => {
-    setCollections(getCollections());
-    setSavedIds(isPaperSaved(work.id).collectionIds);
-  }, [work.id]);
+  const shortId = work.id.replace("https://openalex.org/", "");
 
-  function toggleSave(colId: string, colName: string) {
-    if (savedIds.includes(colId)) return;
-    addPaperToCollection(colId, work);
-    if (loggedIn) cloud.addPaper(colId, work);
-    setSavedIds(isPaperSaved(work.id).collectionIds);
-    toast(`Saved to ${colName}`, "success");
+  function isSavedIn(colId: string) {
+    return collections.find((c) => c.id === colId)?.papers.some((p) => p.id === shortId) ?? false;
   }
 
-  function handleCreate() {
-    if (!newName.trim()) return;
-    const col = createCollection(newName.trim());
-    addPaperToCollection(col.id, work);
-    if (loggedIn) {
-      cloud.createCollection(col);
-      cloud.addPaper(col.id, work);
+  async function toggleSave(colId: string, colName: string) {
+    if (isSavedIn(colId)) return;
+    setSaving(colId);
+    try {
+      await addToCollection(colId, work);
+      toast(`Saved to ${colName}`, "success");
+    } catch {
+      toast("Failed to save paper.", "error");
+    } finally {
+      setSaving(null);
     }
-    setCollections(getCollections());
-    setSavedIds(isPaperSaved(work.id).collectionIds);
-    setNewName("");
-    setCreating(false);
-    toast(`Saved to ${col.name}`, "success");
+  }
+
+  async function handleCreate() {
+    if (!newName.trim()) return;
+    setSaving("new");
+    try {
+      const col = await createFolder(newName.trim());
+      await addToCollection(col.id, work);
+      toast(`Saved to ${newName.trim()}`, "success");
+      setNewName("");
+      setCreating(false);
+    } catch {
+      toast("Failed to create collection.", "error");
+    } finally {
+      setSaving(null);
+    }
   }
 
   return (
@@ -74,17 +69,19 @@ export function SaveToCollectionModal({
           </p>
         )}
         {collections.map((col) => {
-          const saved = savedIds.includes(col.id);
+          const saved = isSavedIn(col.id);
+          const busy = saving === col.id;
           return (
             <button
               type="button"
               key={col.id}
               onClick={() => toggleSave(col.id, col.name)}
+              disabled={saved || !!saving}
               className={cn(
                 "flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm text-left transition-colors",
                 saved
                   ? "bg-primary/10 text-primary cursor-default"
-                  : "hover:bg-muted text-foreground",
+                  : "hover:bg-muted text-foreground disabled:opacity-50",
               )}
             >
               <FolderSimple
@@ -93,10 +90,12 @@ export function SaveToCollectionModal({
                 style={{ color: col.color }}
               />
               <span className="flex-1 truncate">{col.name}</span>
-              <span className="text-xs text-muted-foreground">
-                {col.papers.length}
-              </span>
-              {saved && <Check weight="bold" className="size-4" />}
+              <span className="text-xs text-muted-foreground">{col.papers.length}</span>
+              {busy ? (
+                <SpinnerGap className="size-4 animate-spin" />
+              ) : saved ? (
+                <Check weight="bold" className="size-4" />
+              ) : null}
             </button>
           );
         })}
@@ -116,9 +115,10 @@ export function SaveToCollectionModal({
             <button
               type="button"
               onClick={handleCreate}
-              className="rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
+              disabled={!!saving}
+              className="rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:bg-primary/90 transition-colors disabled:opacity-50"
             >
-              Create
+              {saving === "new" ? <SpinnerGap className="size-4 animate-spin" /> : "Create"}
             </button>
           </div>
         ) : (

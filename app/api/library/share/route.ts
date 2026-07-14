@@ -1,14 +1,9 @@
-import { auth } from "@/lib/better-auth";
+import { getUser } from "@/lib/auth/get-user";
 import { db } from "@/lib/db";
 import { collections, savedPapers, sharedLinks } from "@/lib/db/schema";
 import { and, eq } from "drizzle-orm";
-import { headers } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
 
-async function getUser() {
-  const session = await auth.api.getSession({ headers: await headers() });
-  return session?.user ?? null;
-}
 
 // POST /api/library/share — create a share link for a collection
 export async function POST(req: NextRequest) {

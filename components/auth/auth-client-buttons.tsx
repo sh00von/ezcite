@@ -1,6 +1,6 @@
 "use client";
 
-import { signIn, signOut } from "@/lib/auth-client";
+import { signIn, signOut } from "@/lib/auth/client";
 import { SignIn, SignOut, UserCircle } from "@phosphor-icons/react";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";

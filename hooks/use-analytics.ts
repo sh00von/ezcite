@@ -15,7 +15,7 @@ function getSessionId() {
   return sessionId;
 }
 
-export function trackEvent(eventType: string, metadata: any = {}) {
+export function trackEvent(eventType: string, metadata: Record<string, unknown> = {}) {
   if (typeof window === "undefined") return;
   if (window.location.pathname.startsWith("/admin")) return; // Do not track admin path events
   fetch("/api/analytics", {

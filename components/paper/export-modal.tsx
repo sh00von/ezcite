@@ -9,7 +9,7 @@ import {
   generateBibTeX,
   generateRIS,
   generateMarkdown,
-} from "@/lib/storage";
+} from "@/lib/citation";
 import type { Work } from "@/lib/types";
 
 interface ExportModalProps {

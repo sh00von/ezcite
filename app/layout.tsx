@@ -20,16 +20,14 @@ import { ToastProvider } from "@/components/ui/toast";
 import { ThemeProvider, ThemeScript } from "@/components/layout/theme-provider";
 import { cn } from "@/lib/utils";
 
-// Both body text and headings use Roboto (PageSpeed Insights / Material Design).
+// Single Roboto instance covers all weights used by body and headings.
+// Two separate Roboto() calls would each produce their own <link> tag and download
+// duplicate subsets for the overlapping weights (400, 500, 700).
 const roboto = Roboto({
   subsets: ["latin"],
   weight: ["300", "400", "500", "700"],
   variable: "--font-sans",
-});
-const robotoHeading = Roboto({
-  subsets: ["latin"],
-  weight: ["400", "500", "700"],
-  variable: "--font-heading",
+  display: "swap",
 });
 
 const SITE_URL = process.env.NEXT_PUBLIC_APP_URL || "https://ezycite.app";
@@ -111,7 +109,7 @@ export default async function RootLayout({
   return (
     <html
       lang="en"
-      className={cn("h-full antialiased", roboto.variable, robotoHeading.variable)}
+      className={cn("h-full antialiased", roboto.variable)}
     >
       <head>
         <ThemeScript />

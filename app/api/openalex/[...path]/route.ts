@@ -41,12 +41,15 @@ export async function GET(
       headers: { Accept: "application/json" },
     });
     const body = await res.text();
-    return new Response(body, {
-      status: res.status,
-      headers: {
-        "content-type": res.headers.get("content-type") ?? "application/json",
-      },
-    });
+    const headers: Record<string, string> = {
+      "content-type": res.headers.get("content-type") ?? "application/json",
+    };
+    if (res.ok) {
+      // Cache successful responses for 5 minutes at the browser/CDN edge.
+      // OpenAlex data updates daily, so 5 min is safe and cuts repeat lookups.
+      headers["Cache-Control"] = "public, max-age=300, stale-while-revalidate=3600";
+    }
+    return new Response(body, { status: res.status, headers });
   } catch {
     return new Response(JSON.stringify({ error: "upstream_unreachable" }), {
       status: 502,

@@ -16,7 +16,7 @@ import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { PaperCard } from "@/components/paper/paper-card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Select } from "@/components/ui/select";
-import { expandQuery } from "@/lib/ai";
+import { expandSearchQuery } from "@/lib/ai/actions";
 import {
   getSearchFacets,
   getWork,
@@ -275,7 +275,7 @@ function SearchInner() {
       setLoading(true);
       setAiOriginalQuery(q);
       setAiExplanation("");
-      expandQuery(q)
+      expandSearchQuery(q)
         .then((res) => {
           if (!active) return;
           setAiExplanation(res.explanation);

@@ -28,7 +28,7 @@ import {
   openAlexIdToShort,
   reconstructAbstract,
 } from "@/lib/openalex";
-import { isPaperSaved } from "@/lib/storage";
+import { useList } from "@/components/list/list-context";
 import type { Work } from "@/lib/types";
 
 export default function PaperDetailPage({
@@ -46,17 +46,13 @@ export default function PaperDetailPage({
   const [error, setError] = useState("");
   const [exportOpen, setExportOpen] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [isSaved, setIsSaved] = useState(false);
+  const { collections } = useList();
 
-  function refreshSaved() {
-    if (work) {
-      setIsSaved(isPaperSaved(work.id).saved);
-    }
-  }
-
-  useEffect(() => {
-    refreshSaved();
-  }, [work]);
+  const isSaved = work
+    ? collections.some((c) =>
+        c.papers.some((p) => p.id === work.id.replace("https://openalex.org/", "")),
+      )
+    : false;
 
   useEffect(() => {
     async function load() {
@@ -393,10 +389,7 @@ export default function PaperDetailPage({
       {saving && (
         <SaveToCollectionModal
           work={work}
-          onClose={() => {
-            refreshSaved();
-            setSaving(false);
-          }}
+          onClose={() => setSaving(false)}
         />
       )}
     </PageShell>

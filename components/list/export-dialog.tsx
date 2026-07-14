@@ -9,7 +9,7 @@ import {
   generateBibTeX,
   generateCSV,
   generateRIS,
-} from "@/lib/storage";
+} from "@/lib/citation";
 import type { SavedPaper } from "@/lib/types";
 
 type Format = "apa" | "mla" | "chicago" | "bibtex" | "ris" | "csv";

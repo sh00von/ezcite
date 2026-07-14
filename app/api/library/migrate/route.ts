@@ -1,14 +1,9 @@
-import { auth } from "@/lib/better-auth";
+import { getUser } from "@/lib/auth/get-user";
 import { db } from "@/lib/db";
 import { collections, savedPapers } from "@/lib/db/schema";
 import type { LibraryStore } from "@/lib/types";
-import { headers } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
 
-async function getUser() {
-  const session = await auth.api.getSession({ headers: await headers() });
-  return session?.user ?? null;
-}
 
 export async function POST(req: NextRequest) {
   const user = await getUser();

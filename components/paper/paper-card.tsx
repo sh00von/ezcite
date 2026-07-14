@@ -12,7 +12,7 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useList } from "@/components/list/list-context";
 import { useToast } from "@/components/ui/toast";
-import { signIn, useSession } from "@/lib/auth-client";
+import { signIn, useSession } from "@/lib/auth/client";
 import { openAlexIdToShort } from "@/lib/openalex";
 import type { Work } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -77,12 +77,12 @@ export function PaperCard({ work, className, highlight }: PaperCardProps) {
     work.primary_location?.landing_page_url ||
     (work.doi ? `https://doi.org/${work.doi}` : undefined);
 
-  function handleToggle() {
+  async function handleToggle() {
     if (!session) {
-      toggle(work);
+      await toggle(work);
       return;
     }
-    const now = toggle(work);
+    const now = await toggle(work);
     toast(
       now ? "Added to your list" : "Removed from list",
       now ? "success" : "info",

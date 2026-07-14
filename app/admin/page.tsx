@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { AdminDashboard } from "@/components/admin-dashboard";
-import { auth } from "@/lib/better-auth";
+import { auth } from "@/lib/auth/server";
 import { db } from "@/lib/db";
 import { aiSummaries, aiSummaryUsage, collections, crossAnalysisCache, events, savedPapers, sharedLinks, user } from "@/lib/db/schema";
 

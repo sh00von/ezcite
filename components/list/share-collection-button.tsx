@@ -2,7 +2,7 @@
 
 import { Check, LinkSimple } from "@phosphor-icons/react";
 import { useState } from "react";
-import { useSession } from "@/lib/auth-client";
+import { useSession } from "@/lib/auth/client";
 import { useList } from "@/components/list/list-context";
 import { useToast } from "@/components/ui/toast";
 

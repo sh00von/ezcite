@@ -2,7 +2,7 @@
 
 import { SpinnerGap } from "@phosphor-icons/react";
 import { useState } from "react";
-import { signIn } from "@/lib/auth-client";
+import { signIn } from "@/lib/auth/client";
 
 export default function AdminLoginPage() {
   const [loading, setLoading] = useState(false);

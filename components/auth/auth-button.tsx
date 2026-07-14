@@ -1,4 +1,4 @@
-import { auth } from "@/lib/better-auth";
+import { auth } from "@/lib/auth/server";
 import { headers } from "next/headers";
 import { SignInButton, UserMenu } from "./auth-client-buttons";
 

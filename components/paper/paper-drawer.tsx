@@ -25,8 +25,8 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import { useList } from "@/components/list/list-context";
 import { ExportModal } from "@/components/paper/export-modal";
 import { useToast } from "@/components/ui/toast";
-import { signIn, useSession } from "@/lib/auth-client";
-import { trackEvent } from "@/hooks/useAnalytics";
+import { signIn, useSession } from "@/lib/auth/client";
+import { trackEvent } from "@/hooks/use-analytics";
 import {
   getCitingWorks,
   getWork,
@@ -389,8 +389,8 @@ function PaperDrawerContent() {
                   <button
                     type="button"
                     data-analytics="drawer_save_paper"
-                    onClick={() => {
-                      const now = toggle(work);
+                    onClick={async () => {
+                      const now = await toggle(work);
                       toast(
                         now ? "Saved to your list" : "Removed from list",
                         now ? "success" : "info",
@@ -709,9 +709,9 @@ function PaperDrawerContent() {
                               </div>
                               <button
                                 type="button"
-                                onClick={(e) => {
+                                onClick={async (e) => {
                                   e.preventDefault();
-                                  const now = toggle(ref);
+                                  const now = await toggle(ref);
                                   toast(
                                     now
                                       ? "Added to your list"
@@ -805,9 +805,9 @@ function PaperDrawerContent() {
                               </div>
                               <button
                                 type="button"
-                                onClick={(e) => {
+                                onClick={async (e) => {
                                   e.preventDefault();
-                                  const now = toggle(c);
+                                  const now = await toggle(c);
                                   toast(
                                     now
                                       ? "Added to your list"

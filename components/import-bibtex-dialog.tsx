@@ -10,7 +10,7 @@ import {
 import { useRef, useState } from "react";
 import { parseBibtex, type BibtexEntry } from "@/lib/bibtex";
 import { lookupByDoi, lookupByTitle } from "@/lib/openalex";
-import { addToList } from "@/lib/storage";
+import { useList } from "@/components/list/list-context";
 import type { Work } from "@/lib/types";
 
 type EntryStatus =
@@ -32,6 +32,7 @@ export function ImportBibtexDialog({
   onClose: () => void;
   onImported: (count: number) => void;
 }) {
+  const { activeCollectionId, add } = useList();
   const [raw, setRaw] = useState("");
   const [rows, setRows] = useState<ParsedRow[]>([]);
   const [step, setStep] = useState<"input" | "preview" | "done">("input");
@@ -80,7 +81,7 @@ export function ImportBibtexDialog({
       if (!work) {
         updated[i] = { ...updated[i], status: { state: "not_found" } };
       } else {
-        const wasAdded = addToList(work);
+        const wasAdded = await add(work);
         if (wasAdded) {
           added++;
           updated[i] = { ...updated[i], status: { state: "found", work } };

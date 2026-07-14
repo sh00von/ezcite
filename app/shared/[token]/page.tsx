@@ -17,14 +17,14 @@ import { use, useEffect, useState } from "react";
 import { PaperCard } from "@/components/paper/paper-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
-import { useSession } from "@/lib/auth-client";
-import { trackEvent } from "@/hooks/useAnalytics";
+import { useSession } from "@/lib/auth/client";
+import { trackEvent } from "@/hooks/use-analytics";
 import {
   formatCitation,
   generateBibTeX,
   generateMarkdown,
   generateRIS,
-} from "@/lib/storage";
+} from "@/lib/citation";
 import type { Collection, SavedPaper } from "@/lib/types";
 
 type SharedCollection = Omit<Collection, "papers"> & { papers: SavedPaper[] };
