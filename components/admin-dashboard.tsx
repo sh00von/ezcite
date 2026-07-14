@@ -18,7 +18,11 @@ import {
   Robot,
 } from "@phosphor-icons/react";
 import Link from "next/link";
-import { AnalyticsChart } from "@/components/analytics-chart";
+import dynamic from "next/dynamic";
+const AnalyticsChart = dynamic(
+  () => import("@/components/analytics-chart").then((m) => ({ default: m.AnalyticsChart })),
+  { ssr: false },
+);
 import { AppSidebar } from "@/components/app-sidebar";
 import { Badge } from "@/components/ui/badge";
 import {

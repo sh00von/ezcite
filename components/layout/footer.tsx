@@ -75,9 +75,9 @@ export function Footer() {
           <div className="md:col-span-7 lg:col-span-6 grid grid-cols-2 gap-8 sm:gap-12">
             {FOOTER_LINKS.map((col) => (
               <div key={col.heading}>
-                <h4 className="text-sm font-semibold text-foreground tracking-wider mb-6">
+                <p className="text-sm font-semibold text-foreground tracking-wider mb-6">
                   {col.heading}
-                </h4>
+                </p>
                 <ul className="flex flex-col gap-3">
                   {col.links.map((link) => (
                     <li key={link.label}>

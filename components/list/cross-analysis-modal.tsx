@@ -2,9 +2,10 @@
 
 import { ArrowCounterClockwise, Check, Copy, DownloadSimple, Sparkle, SpinnerGap, X } from "@phosphor-icons/react";
 import { useState, useEffect, useRef } from "react";
-import ReactMarkdown from "react-markdown";
+import dynamic from "next/dynamic";
+const ReactMarkdown = dynamic(() => import("react-markdown"));
 import type { SavedPaper, Work } from "@/lib/types";
-import { trackEvent } from "@/hooks/useAnalytics";
+import { trackEvent } from "@/hooks/use-analytics";
 
 interface Usage {
   used: number;

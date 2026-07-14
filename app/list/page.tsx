@@ -3,7 +3,6 @@
 import {
   BookmarkSimple,
   ChartBar,
-  DownloadSimple,
   Lightning,
   MagnifyingGlass,
   NotePencil,
@@ -17,18 +16,24 @@ import {
   X,
 } from "@phosphor-icons/react";
 
-
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { ImportBibtexDialog } from "@/components/import-bibtex-dialog";
 import { FolderSelector } from "@/components/list/folder-selector";
 import { CrossAnalysisModal } from "@/components/list/cross-analysis-modal";
-import { signIn, useSession } from "@/lib/auth-client";
-import { trackEvent } from "@/hooks/useAnalytics";
+import { ExportMenu } from "@/components/list/export-menu";
+import { Section } from "@/components/list/section";
+import { SimilarCard } from "@/components/list/similar-card";
+import { signIn, useSession } from "@/lib/auth/client";
+import { trackEvent } from "@/hooks/use-analytics";
 import { ShareCollectionButton } from "@/components/list/share-collection-button";
 import { ConceptMap } from "@/components/library/concept-map";
-import { PublicationTimeline } from "@/components/library/publication-timeline";
+import dynamic from "next/dynamic";
+const PublicationTimeline = dynamic(
+  () => import("@/components/library/publication-timeline").then((m) => ({ default: m.PublicationTimeline })),
+  { ssr: false },
+);
 import { useList } from "@/components/list/list-context";
 import { NetworkGraph } from "@/components/network/network-graph";
 import { Dialog } from "@/components/ui/dialog";
@@ -36,162 +41,10 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { useToast } from "@/components/ui/toast";
 import { buildNetwork, getCachedNetwork, type NetNode, type Network } from "@/lib/network";
 import { getWork, openAlexIdToShort } from "@/lib/openalex";
-import {
-  formatCitation,
-  generateBibTeX,
-  generateRIS,
-  generateMarkdown,
-} from "@/lib/storage";
+import { formatCitation } from "@/lib/citation";
 import type { SavedPaper, Work } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-/* ═══════════════════════════════════════════════════
-   Reusable citation export dropdown (BibTeX / RIS / APA / MLA / Chicago)
-   ═══════════════════════════════════════════════════ */
-function ExportMenu({
-  works,
-  filename = "papers",
-  compact = false,
-}: {
-  works: Work[];
-  filename?: string;
-  compact?: boolean;
-}) {
-  const toast = useToast();
-  const [open, setOpen] = useState(false);
-
-  function run(
-    format: "bibtex" | "ris" | "apa" | "mla" | "chicago" | "markdown",
-  ) {
-    if (!works.length) return;
-    let content: string;
-    let ext = "txt";
-    let mime = "text/plain";
-    if (format === "bibtex") {
-      content = works.map(generateBibTeX).join("\n\n");
-      ext = "bib";
-      mime = "text/x-bibtex";
-    } else if (format === "ris") {
-      content = works.map(generateRIS).join("\n\n");
-      ext = "ris";
-      mime = "application/x-research-info-systems";
-    } else if (format === "markdown") {
-      content = works.map(generateMarkdown).join("\n\n");
-      ext = "md";
-      mime = "text/markdown";
-    } else {
-      content = works.map((w) => formatCitation(w, format)).join("\n\n");
-    }
-    const blob = new Blob([content], { type: mime });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `${filename}.${ext}`;
-    a.click();
-    URL.revokeObjectURL(url);
-    setOpen(false);
-    toast(
-      `Exported ${works.length} papers as ${format.toUpperCase()}`,
-      "success",
-    );
-  }
-
-  if (!works.length) return null;
-
-  return (
-    <div className="relative">
-      <button
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        className={
-          compact
-            ? "flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1 text-[13px] font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition whitespace-nowrap"
-            : "flex items-center gap-1.5 rounded-lg bg-primary px-3.5 py-1.5 text-[13px] font-semibold text-primary-foreground hover:bg-primary/90 transition whitespace-nowrap"
-        }
-      >
-        <DownloadSimple className="size-3.5" /> Export
-      </button>
-      {open && (
-        <>
-          <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
-          <div className="absolute right-0 z-20 mt-1 w-44 overflow-hidden rounded-lg border border-border bg-card shadow-lg">
-            {(
-              [
-                { fmt: "bibtex", label: "BibTeX (.bib)" },
-                { fmt: "ris", label: "RIS (.ris)" },
-                { fmt: "markdown", label: "Markdown (.md)" },
-                { fmt: "apa", label: "APA" },
-                { fmt: "mla", label: "MLA" },
-                { fmt: "chicago", label: "Chicago" },
-              ] as const
-            ).map(({ fmt, label }) => (
-              <button
-                key={fmt}
-                type="button"
-                onClick={() => run(fmt)}
-                className="flex w-full items-center px-3.5 py-2 text-left text-[13px] text-foreground hover:bg-muted transition-colors"
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        </>
-      )}
-    </div>
-  );
-}
-
-/* ═══════════════════════════════════════════════════
-   Reusable section card wrapper
-   ═══════════════════════════════════════════════════ */
-function Section({
-  title,
-  subtitle,
-  icon: Icon,
-  badge,
-  action,
-  children,
-  className = "",
-}: {
-  title: string;
-  subtitle?: string;
-  icon?: React.ComponentType<{ className?: string }>;
-  badge?: React.ReactNode;
-  action?: React.ReactNode;
-  children: React.ReactNode;
-  className?: string;
-}) {
-  return (
-    <section className={className}>
-      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-3">
-        <div className="flex items-start gap-2.5 min-w-0">
-          {Icon && <Icon className="mt-0.5 size-5 shrink-0 text-primary" />}
-          <div className="min-w-0">
-            <h2 className="flex items-center gap-2 text-lg font-extrabold tracking-tight text-foreground">
-              {title}
-              {badge != null && (
-                <span className="text-[13px] font-semibold text-muted-foreground tabular-nums">
-                  ({badge})
-                </span>
-              )}
-            </h2>
-            {subtitle && (
-              <p className="text-[13px] text-muted-foreground mt-0.5 leading-relaxed">
-                {subtitle}
-              </p>
-            )}
-          </div>
-        </div>
-        {action && <div className="shrink-0 self-start">{action}</div>}
-      </div>
-      {children}
-    </section>
-  );
-}
-
-/* ═══════════════════════════════════════════════════
-   Year color — matches the network graph palette
-   ═══════════════════════════════════════════════════ */
 function yearDotColor(year: number): string {
   if (!year) return "#94a3b8";
   if (year >= 2020) return "#f43f5e";
@@ -200,91 +53,6 @@ function yearDotColor(year: number): string {
   if (year >= 2000) return "#22c55e";
   if (year >= 1990) return "#06b6d4";
   return "#8b5cf6";
-}
-
-/* ═══════════════════════════════════════════════════
-   Similar paper card (discovery-style, not table row)
-   ═══════════════════════════════════════════════════ */
-function SimilarCard({ node, onAdd }: { node: NetNode; onAdd: () => void }) {
-  const w = node.work;
-  const shortId = openAlexIdToShort(w.id);
-  const authors =
-    w.authorships?.slice(0, 2).map((a) => a.author.display_name) ?? [];
-  const moreAuthors = (w.authorships?.length ?? 0) - 2;
-  const journal = w.primary_location?.source?.display_name ?? "";
-  const year = w.publication_year ?? 0;
-  const dotColor = yearDotColor(year);
-
-  const currentYear = new Date().getFullYear();
-  const isFoundational =
-    !node.isSeed &&
-    (node.importance ?? 0) >= 0.65 &&
-    (w.cited_by_count ?? 0) >= 50;
-  const isRecent =
-    !node.isSeed && year >= currentYear - 2 && (node.sharedRefsCount ?? 0) >= 2;
-
-  return (
-    <div className="group flex items-start justify-between gap-4 py-4 border-b border-border/60 last:border-0">
-      <div className="flex items-start gap-3 min-w-0">
-        {/* Year dot */}
-        <span
-          className="mt-1.5 size-2 rounded-full shrink-0"
-          style={{ background: dotColor }}
-          title={year ? String(year) : "Unknown year"}
-        />
-        <div className="min-w-0">
-          <Link
-            href={`/list?v=${shortId}`}
-            scroll={false}
-            className="text-sm font-medium text-foreground hover:text-primary hover:underline line-clamp-2 leading-snug"
-          >
-            {w.display_name || w.title}
-          </Link>
-          <p className="mt-1 text-[12px] text-muted-foreground line-clamp-1">
-            {authors.join(", ")}
-            {moreAuthors > 0 && (
-              <span className="text-muted-foreground/60"> +{moreAuthors}</span>
-            )}
-            {year ? ` · ${year}` : ""}
-            {journal ? ` · ${journal}` : ""}
-          </p>
-          <div className="mt-1 flex flex-wrap items-center gap-1.5">
-            <span className="text-[12px] text-muted-foreground/75">
-              {(w.cited_by_count ?? 0).toLocaleString()} citations
-            </span>
-            {node.sharedRefsCount !== undefined && node.sharedRefsCount > 0 && (
-              <>
-                <span className="text-muted-foreground/30 text-[10px]">·</span>
-                <span className="text-[12px] text-primary/80 font-medium bg-primary/5 px-1.5 py-0.5 rounded">
-                  {node.sharedRefsCount} shared{" "}
-                  {node.sharedRefsCount === 1 ? "ref" : "refs"}
-                </span>
-              </>
-            )}
-            {isFoundational && (
-              <span className="inline-flex items-center gap-0.5 rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 border border-amber-200/50">
-                🏛️ Foundational
-              </span>
-            )}
-            {isRecent && (
-              <span className="inline-flex items-center gap-0.5 rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 border border-emerald-200/50">
-                ⚡ Recent
-              </span>
-            )}
-          </div>
-        </div>
-      </div>
-
-      <button
-        type="button"
-        onClick={onAdd}
-        className="shrink-0 flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 text-[12px] font-medium text-muted-foreground hover:border-primary/40 hover:bg-primary/5 hover:text-primary transition-colors"
-      >
-        <Plus className="size-3.5" />
-        Add
-      </button>
-    </div>
-  );
 }
 
 /* ═══════════════════════════════════════════════════
