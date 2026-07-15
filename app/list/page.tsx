@@ -32,7 +32,6 @@ import { signIn, useSession } from "@/lib/auth/client";
 import { trackEvent } from "@/hooks/use-analytics";
 import { ShareCollectionButton } from "@/components/list/share-collection-button";
 import { ReferencesPanel } from "@/components/list/references-panel";
-import { NotesView } from "@/components/list/notes-view";
 import { DeferredRender } from "@/components/deferred-render";
 import { useList } from "@/components/list/list-context";
 import { useToast } from "@/components/ui/toast";
@@ -93,7 +92,7 @@ function ListInner() {
   const [savingNote, setSavingNote] = useState(false);
   const [onboardingInput, setOnboardingInput] = useState("");
   const [onboardingLoading, setOnboardingLoading] = useState(false);
-  const [listTab, setListTab] = useState<"papers" | "notes" | "references" | "draft">("papers");
+  const [listTab, setListTab] = useState<"papers" | "references" | "draft">("papers");
 
   const { data: session, isPending } = useSession();
 
@@ -350,7 +349,7 @@ function ListInner() {
     if (doneCount + readingCount === 0)
       return { tab: "papers" as const, text: "Start reading — click a paper's Unread badge to mark it as in progress.", cta: null };
     if (notesCount === 0)
-      return { tab: "notes" as const, text: "As you read, jot a short note per paper — your draft will be written from these.", cta: "Open Notes" };
+      return { tab: "papers" as const, text: "As you read, jot a short note per paper using the pencil icon — your draft will be written from these.", cta: null };
     if (doneCount > 0)
       return { tab: "draft" as const, text: `You have notes on ${notesCount} paper${notesCount !== 1 ? "s" : ""} — group them into themes and write your related-work draft.`, cta: "Start drafting" };
     return null;
@@ -634,7 +633,6 @@ function ListInner() {
               <div className="flex items-center overflow-x-auto border-b border-border px-1">
                 {[
                   { key: "papers" as const, label: "Papers", icon: BookmarkSimple, count: activePapers.length },
-                  { key: "notes" as const, label: "Notes", icon: NotePencil, count: notesCount },
                   { key: "references" as const, label: "References", icon: Quotes, count: null },
                   ...(isUrlShared ? [] : [{ key: "draft" as const, label: "Draft", icon: PenNib, count: null }]),
                 ].map((t) => (
@@ -688,21 +686,6 @@ function ListInner() {
               {listTab === "draft" && !isUrlShared && activeCollection && (
                 <div className="p-4">
                   <DraftWorkspace papers={activePapers} collectionId={activeCollection.id} />
-                </div>
-              )}
-
-              {/* Notes tab */}
-              {listTab === "notes" && (
-                <div className="p-4">
-                  <NotesView
-                    papers={activePapers}
-                    onOpenPaper={openPaper}
-                    onEditNote={(sp) => {
-                      setInlineNoteId(sp.id);
-                      setInlineNoteText(sp.notes);
-                      setListTab("papers");
-                    }}
-                  />
                 </div>
               )}
 
