@@ -4,6 +4,7 @@ import {
   BookmarkSimple,
   BookOpen,
   ChartBar,
+  CheckCircle,
   Lightning,
   MagnifyingGlass,
   NotePencil,
@@ -302,6 +303,9 @@ function ListInner() {
 
   async function setReadingStatus(paperId: string, status: SavedPaper["readingStatus"]) {
     if (!activeCollection) return;
+    setPapers((prev) =>
+      prev.map((p) => (p.id === paperId ? { ...p, readingStatus: status } : p)),
+    );
     await fetch("/api/library/papers", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
@@ -709,15 +713,20 @@ function ListInner() {
                                   const next = readingStatus === "unread" ? "reading" : readingStatus === "reading" ? "done" : "unread";
                                   setReadingStatus(sp.id, next);
                                 }}
-                                title={`Reading: ${readingStatus}`}
+                                title={
+                                  readingStatus === "unread" ? "Mark as reading" :
+                                  readingStatus === "reading" ? "Mark as done" :
+                                  "Mark as unread"
+                                }
                                 className={cn(
-                                  "inline-flex h-6 items-center gap-1 rounded-full px-2 text-[10px] font-bold transition",
-                                  readingStatus === "done" && "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400",
-                                  readingStatus === "reading" && "bg-amber-500/15 text-amber-700 dark:text-amber-400",
-                                  readingStatus === "unread" && "bg-muted text-muted-foreground hover:text-foreground",
+                                  "inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-[10px] font-bold transition-colors duration-200",
+                                  readingStatus === "done" && "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/25 hover:text-emerald-800 dark:hover:text-emerald-300",
+                                  readingStatus === "reading" && "bg-amber-500/15 text-amber-700 dark:text-amber-400 hover:bg-amber-500/25 hover:text-amber-800 dark:hover:text-amber-300",
+                                  readingStatus === "unread" && "bg-muted text-muted-foreground hover:bg-muted/80 hover:text-foreground",
                                 )}
                               >
-                                {readingStatus === "done" ? "✓ Done" : readingStatus === "reading" ? "Reading" : "Unread"}
+                                {readingStatus === "done" ? <CheckCircle className="size-3" /> : readingStatus === "reading" ? <BookOpen className="size-3" /> : <BookmarkSimple className="size-3" />}
+                                {readingStatus === "done" ? "Done" : readingStatus === "reading" ? "Reading" : "Unread"}
                               </button>
                               <button
                                 type="button"
