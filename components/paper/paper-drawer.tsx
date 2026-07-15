@@ -45,7 +45,7 @@ function PaperDrawerContent() {
   const id = searchParams.get("v");
 
   const toast = useToast();
-  const { ids, toggle, activeCollection, updateNotes, updateTags } = useList();
+  const { ids, toggle, activeCollection, updateNotes } = useList();
   const [work, setWork] = useState<Work | null>(null);
   const [refs, setRefs] = useState<Work[]>([]);
   const [citing, setCiting] = useState<Work[]>([]);
@@ -65,12 +65,13 @@ function PaperDrawerContent() {
   const [summaryError, setSummaryError] = useState("");
   const [summaryUsage, setSummaryUsage] = useState<{ used: number; remaining: number; limit: number } | null>(null);
   const [loading, setLoading] = useState(true);
+  const [savingNote, setSavingNote] = useState(false);
+  const [noteSaved, setNoteSaved] = useState(false);
   const [loadingTab, setLoadingTab] = useState(false);
   const [error, setError] = useState("");
   const [exportOpen, setExportOpen] = useState(false);
   const [citeCopied, setCiteCopied] = useState(false);
   const [notesValue, setNotesValue] = useState("");
-  const [tagInput, setTagInput] = useState("");
 
   // Quick Breakdown cycling loader state
   const [summaryStatusIdx, setSummaryStatusIdx] = useState(0);
@@ -576,55 +577,35 @@ function PaperDrawerContent() {
                     </h2>
                     <textarea
                       value={notesValue}
-                      onChange={e => { if (e.target.value.length <= 2000) setNotesValue(e.target.value); }}
-                      onBlur={() => {
-                        if (notesValue !== (savedPaper?.notes ?? "")) {
-                          updateNotes(workShortId, notesValue);
-                        }
-                      }}
+                      onChange={e => { if (e.target.value.length <= 2000) { setNotesValue(e.target.value); setNoteSaved(false); } }}
                       placeholder="Add your notes about this paper…"
                       rows={3}
                       maxLength={2000}
                       className="w-full resize-none rounded-lg border border-border bg-muted/30 px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground outline-none focus:border-ring focus:ring-1 focus:ring-ring transition"
                     />
-                    {notesValue.length > 1800 && (
-                      <p className="mt-1 text-right text-xs text-muted-foreground">{notesValue.length}/2000</p>
-                    )}
-                  </div>
-                  <div>
-                    <h2 className="mb-2 flex items-center gap-1.5 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-                      <Tag className="size-3.5" /> Tags
-                    </h2>
-                    <div className="flex flex-wrap gap-1.5 mb-2">
-                      {(savedPaper?.tags ?? []).map(tag => (
-                        <span key={tag} className="flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">
-                          {tag}
-                          <button
-                            type="button"
-                            onClick={() => updateTags(workShortId, (savedPaper?.tags ?? []).filter(t => t !== tag))}
-                            className="ml-0.5 hover:text-primary/60 transition-colors"
-                          >
-                            <X className="size-2.5" />
-                          </button>
-                        </span>
-                      ))}
+                    <div className="mt-2 flex items-center justify-between">
+                      {notesValue.length > 1800 && (
+                        <p className="text-xs text-muted-foreground">{notesValue.length}/2000</p>
+                      )}
+                      <button
+                        type="button"
+                        disabled={savingNote || notesValue === (savedPaper?.notes ?? "")}
+                        onClick={async () => {
+                          setSavingNote(true);
+                          await updateNotes(workShortId, notesValue);
+                          setSavingNote(false);
+                          setNoteSaved(true);
+                        }}
+                        className="ml-auto inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition"
+                      >
+                        {savingNote ? (
+                          <SpinnerGap className="size-3 animate-spin" />
+                        ) : noteSaved ? (
+                          <Check className="size-3" weight="bold" />
+                        ) : null}
+                        {savingNote ? "Saving…" : noteSaved ? "Saved!" : "Save note"}
+                      </button>
                     </div>
-                    <input
-                      value={tagInput}
-                      onChange={e => setTagInput(e.target.value)}
-                      onKeyDown={e => {
-                        if ((e.key === "Enter" || e.key === ",") && tagInput.trim()) {
-                          e.preventDefault();
-                          const newTag = tagInput.trim().replace(/,$/, "").slice(0, 50);
-                          if (newTag && !(savedPaper?.tags ?? []).includes(newTag) && (savedPaper?.tags ?? []).length < 20) {
-                            updateTags(workShortId, [...(savedPaper?.tags ?? []), newTag]);
-                          }
-                          setTagInput("");
-                        }
-                      }}
-                      placeholder="Add tag and press Enter…"
-                      className="w-full rounded-lg border border-border bg-muted/30 px-3 py-1.5 text-sm text-foreground placeholder:text-muted-foreground outline-none focus:border-ring focus:ring-1 focus:ring-ring transition"
-                    />
                   </div>
                 </section>
               )}

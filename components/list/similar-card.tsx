@@ -1,8 +1,6 @@
 "use client";
 
 import { Plus } from "@phosphor-icons/react";
-import Link from "next/link";
-import { openAlexIdToShort } from "@/lib/openalex";
 import type { NetNode } from "@/lib/network";
 
 function yearDotColor(year: number): string {
@@ -19,11 +17,11 @@ function yearDotColor(year: number): string {
 interface SimilarCardProps {
   node: NetNode;
   onAdd: () => void;
+  onOpen: () => void;
 }
 
-export function SimilarCard({ node, onAdd }: SimilarCardProps) {
+export function SimilarCard({ node, onAdd, onOpen }: SimilarCardProps) {
   const w = node.work;
-  const shortId = openAlexIdToShort(w.id);
   const authors = w.authorships?.slice(0, 2).map((a) => a.author.display_name) ?? [];
   const moreAuthors = (w.authorships?.length ?? 0) - 2;
   const journal = w.primary_location?.source?.display_name ?? "";
@@ -45,13 +43,13 @@ export function SimilarCard({ node, onAdd }: SimilarCardProps) {
           title={year ? String(year) : "Unknown year"}
         />
         <div className="min-w-0">
-          <Link
-            href={`/list?v=${shortId}`}
-            scroll={false}
-            className="text-sm font-medium text-foreground hover:text-primary hover:underline line-clamp-2 leading-snug"
+          <button
+            type="button"
+            onClick={onOpen}
+            className="text-sm font-medium text-foreground hover:text-primary hover:underline line-clamp-2 leading-snug text-left"
           >
             {w.display_name || w.title}
-          </Link>
+          </button>
           <p className="mt-1 text-[12px] text-muted-foreground line-clamp-1">
             {authors.join(", ")}
             {moreAuthors > 0 && <span className="text-muted-foreground/60"> +{moreAuthors}</span>}

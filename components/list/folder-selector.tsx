@@ -18,6 +18,7 @@ export function FolderSelector() {
   const [newColor, setNewColor] = useState(COLORS[0]);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editColor, setEditColor] = useState("");
+  const [editName, setEditName] = useState("");
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -52,6 +53,13 @@ export function FolderSelector() {
               <div key={col.id}>
                 {editingId === col.id ? (
                   <div className="p-1.5 space-y-2">
+                    <input
+                      autoFocus
+                      value={editName}
+                      onChange={(e) => setEditName(e.target.value)}
+                      className="w-full rounded bg-background px-2 py-1 text-sm outline-none border border-border focus:border-primary transition-colors"
+                      placeholder="Folder name"
+                    />
                     <div className="flex gap-1 flex-wrap">
                       {COLORS.map(c => (
                         <button
@@ -65,7 +73,7 @@ export function FolderSelector() {
                     <div className="flex gap-1">
                       <button
                         onClick={() => {
-                          updateFolder(col.id, col.name, editColor);
+                          if (editName.trim()) updateFolder(col.id, editName.trim(), editColor);
                           setEditingId(null);
                         }}
                         className="flex-1 rounded bg-primary py-1 text-xs font-medium text-primary-foreground hover:bg-primary/90"
@@ -87,7 +95,7 @@ export function FolderSelector() {
                   >
                     <div className="flex items-center gap-2 min-w-0">
                       <button
-                        onClick={(e) => { e.stopPropagation(); setEditColor(col.color ?? "#6366f1"); setEditingId(col.id); }}
+                        onClick={(e) => { e.stopPropagation(); setEditColor(col.color ?? "#6366f1"); setEditName(col.name); setEditingId(col.id); }}
                         className="size-3 rounded-full shrink-0 hover:ring-2 hover:ring-offset-1 hover:ring-foreground transition-all"
                         style={{ background: col.color ?? "#6366f1" }}
                         title="Change color"

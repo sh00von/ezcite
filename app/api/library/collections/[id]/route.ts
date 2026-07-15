@@ -24,12 +24,14 @@ export async function PATCH(req: NextRequest, { params }: RouteCtx) {
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const { id } = await params;
-  const { name, description, color } = await req.json();
+  const { name, description, color, reviewQuestion, reviewMode } = await req.json();
 
-  const patch: { name?: string; description?: string; color?: string } = {};
+  const patch: { name?: string; description?: string; color?: string; reviewQuestion?: string; reviewMode?: boolean } = {};
   if (typeof name === "string") patch.name = name;
   if (typeof description === "string") patch.description = description;
   if (typeof color === "string") patch.color = color;
+  if (typeof reviewQuestion === "string") patch.reviewQuestion = reviewQuestion.slice(0, 1000);
+  if (typeof reviewMode === "boolean") patch.reviewMode = reviewMode;
 
   const row = await updateCollection(user.id, id, patch);
   if (!row) return NextResponse.json({ error: "Not found" }, { status: 404 });

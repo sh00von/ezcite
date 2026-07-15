@@ -34,6 +34,18 @@
       "when": 1752019400000,
       "tag": "0004_rate_limits",
       "breakpoints": true
+    },{
+      "idx": 5,
+      "version": "7",
+      "when": 1783510000000,
+      "tag": "0005_literature_review",
+      "breakpoints": true
+    },{
+      "idx": 6,
+      "version": "7",
+      "when": 1752710400000,
+      "tag": "0006_reading_status",
+      "breakpoints": true
     }
   ]
 }

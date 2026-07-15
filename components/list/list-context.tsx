@@ -68,19 +68,25 @@ async function apiFetch(path: string, method = "GET", body?: unknown) {
 }
 
 async function fetchAllCollections(): Promise<Collection[]> {
-  const cols: Array<{ id: string; name: string; description: string; color: string; createdAt: string; updatedAt: string }> =
+  const cols: Array<{ id: string; name: string; description: string; color: string; createdAt: string; updatedAt: string; reviewQuestion: string; reviewMode: boolean }> =
     await apiFetch("/api/library/collections");
 
   const full = await Promise.all(
     cols.map(async (col) => {
       const data = await apiFetch(`/api/library/collections/${col.id}`);
       const papers: SavedPaper[] = (data.papers ?? []).map(
-        (p: { id: string; work: Work; notes: string; tags: string[]; savedAt: string }) => ({
+        (p: { id: string; work: Work; notes: string; tags: string[]; savedAt: string; screeningStatus?: SavedPaper["screeningStatus"]; exclusionReason?: string; screeningNote?: string; screenedAt?: string | null; evidence?: SavedPaper["evidence"]; readingStatus?: SavedPaper["readingStatus"] }) => ({
           id: p.id.includes(":") ? p.id.split(":")[1] : p.id,
           work: p.work,
           notes: p.notes,
           tags: p.tags,
           savedAt: p.savedAt,
+          screeningStatus: p.screeningStatus ?? "to_review",
+          exclusionReason: p.exclusionReason ?? "",
+          screeningNote: p.screeningNote ?? "",
+          screenedAt: p.screenedAt ?? null,
+          evidence: p.evidence ?? {},
+          readingStatus: p.readingStatus ?? "unread",
         }),
       );
       return { ...col, papers };
@@ -241,6 +247,12 @@ export function ListProvider({ children }: { children: React.ReactNode }) {
       notes: row.notes ?? "",
       tags: row.tags ?? [],
       savedAt: row.savedAt ?? new Date().toISOString(),
+      screeningStatus: row.screeningStatus ?? "to_review",
+      exclusionReason: row.exclusionReason ?? "",
+      screeningNote: row.screeningNote ?? "",
+      screenedAt: row.screenedAt ?? null,
+      evidence: row.evidence ?? {},
+      readingStatus: row.readingStatus ?? "unread",
     };
     setCollections((prev) =>
       prev.map((c) =>
