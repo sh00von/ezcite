@@ -2,88 +2,28 @@
 
 import { Check, Copy, Quotes } from "@phosphor-icons/react";
 import { useMemo, useState } from "react";
-import { formatCitation, generateBibTeX } from "@/lib/citation";
-import type { Work } from "@/lib/types";
+import { formatReference, inTextCitation, sortForReferences } from "@/lib/citation";
+import type { CitationStyle, Work } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-const STYLES = [
+const STYLES: Array<{ key: CitationStyle; label: string }> = [
   { key: "apa", label: "APA 7" },
   { key: "mla", label: "MLA" },
   { key: "chicago", label: "Chicago" },
   { key: "harvard", label: "Harvard" },
   { key: "ieee", label: "IEEE" },
   { key: "bibtex", label: "BibTeX" },
-] as const;
-
-type Style = (typeof STYLES)[number]["key"];
-
-function formatHarvard(work: Work): string {
-  const authors = work.authorships?.map((a) => a.author.display_name) ?? [];
-  const year = work.publication_year;
-  const title = work.display_name || work.title;
-  const journal = work.primary_location?.source?.display_name ?? "";
-  const doi = work.doi ?? "";
-  const authorStr =
-    authors.length === 0
-      ? "Unknown"
-      : authors.length === 1
-        ? authors[0]
-        : authors.length <= 3
-          ? `${authors.slice(0, -1).join(", ")} and ${authors[authors.length - 1]}`
-          : `${authors[0]} et al.`;
-  return `${authorStr} (${year}) '${title}'${journal ? `, *${journal}*` : ""}${doi ? `, doi:${doi}` : ""}.`;
-}
-
-function formatIeee(work: Work, index: number): string {
-  const authors = work.authorships?.map((a) => {
-    const parts = a.author.display_name.split(" ");
-    const last = parts.pop() ?? "";
-    const initials = parts.map((p) => `${p[0]}.`).join(" ");
-    return initials ? `${initials} ${last}` : last;
-  }) ?? [];
-  const authorStr =
-    authors.length === 0 ? "Unknown" : authors.length <= 3 ? authors.join(", ") : `${authors[0]} et al.`;
-  const title = work.display_name || work.title;
-  const journal = work.primary_location?.source?.display_name ?? "";
-  const year = work.publication_year;
-  const doi = work.doi ?? "";
-  return `[${index}] ${authorStr}, "${title},"${journal ? ` *${journal}*,` : ""} ${year}${doi ? `, doi: ${doi}` : ""}.`;
-}
-
-function formatWork(work: Work, style: Style, index: number): string {
-  if (style === "bibtex") return generateBibTeX(work);
-  if (style === "harvard") return formatHarvard(work);
-  if (style === "ieee") return formatIeee(work, index);
-  return formatCitation(work, style);
-}
-
-function inTextCitation(work: Work, style: Style, index: number): string {
-  const authors = work.authorships?.map((a) => a.author.display_name) ?? [];
-  const year = work.publication_year ?? "n.d.";
-  const first = authors[0]?.split(" ").pop() ?? "Unknown";
-  const et = authors.length > 1 ? " et al." : "";
-  if (style === "ieee") return `[${index}]`;
-  if (style === "bibtex") return `\\cite{${(first + year).toLowerCase()}}`;
-  if (style === "mla") return `(${first}${et})`;
-  return `(${first}${et}, ${year})`;
-}
+];
 
 export function ReferencesPanel({ works }: { works: Work[] }) {
-  const [style, setStyle] = useState<Style>("apa");
+  const [style, setStyle] = useState<CitationStyle>("apa");
   const [copiedAll, setCopiedAll] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
-  const sorted = useMemo(() => {
-    if (style === "ieee") return works;
-    return [...works].sort((a, b) => {
-      const aName = a.authorships?.[0]?.author.display_name ?? "";
-      const bName = b.authorships?.[0]?.author.display_name ?? "";
-      return aName.localeCompare(bName);
-    });
-  }, [works, style]);
+  const sorted = useMemo(() => sortForReferences(works, style), [works, style]);
 
   const formatted = useMemo(
-    () => sorted.map((w, i) => ({ work: w, text: formatWork(w, style, i + 1) })),
+    () => sorted.map((w, i) => ({ work: w, text: formatReference(w, style, i + 1) })),
     [sorted, style],
   );
 

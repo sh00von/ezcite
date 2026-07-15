@@ -1,6 +1,7 @@
 ﻿"use client";
 
 import {
+  ArrowRight,
   BookmarkSimple,
   BookOpen,
   ChartBar,
@@ -8,6 +9,8 @@ import {
   Lightning,
   MagnifyingGlass,
   NotePencil,
+  PenNib,
+  Quotes,
   Sparkle,
   SpinnerGap,
   Tag,
@@ -30,6 +33,7 @@ import { trackEvent } from "@/hooks/use-analytics";
 import { ShareCollectionButton } from "@/components/list/share-collection-button";
 import { ReferencesPanel } from "@/components/list/references-panel";
 import { NotesView } from "@/components/list/notes-view";
+import { DeferredRender } from "@/components/deferred-render";
 import { useList } from "@/components/list/list-context";
 import { useToast } from "@/components/ui/toast";
 import { buildNetwork, getCachedNetwork, type NetNode, type Network } from "@/lib/network";
@@ -47,6 +51,10 @@ const PublicationTimeline = dynamic(
 );
 const NetworkGraph = dynamic(
   () => import("@/components/network/network-graph").then((m) => ({ default: m.NetworkGraph })),
+  { ssr: false },
+);
+const DraftWorkspace = dynamic(
+  () => import("@/components/list/draft-workspace").then((m) => ({ default: m.DraftWorkspace })),
   { ssr: false },
 );
 
@@ -79,12 +87,13 @@ function ListInner() {
   const [showImport, setShowImport] = useState(false);
   const [showAllPapers, setShowAllPapers] = useState(false);
   const [scope, setScope] = useState<"focused" | "broad">("focused");
+  const [graphWanted, setGraphWanted] = useState(false);
   const [inlineNoteId, setInlineNoteId] = useState<string | null>(null);
   const [inlineNoteText, setInlineNoteText] = useState("");
   const [savingNote, setSavingNote] = useState(false);
   const [onboardingInput, setOnboardingInput] = useState("");
   const [onboardingLoading, setOnboardingLoading] = useState(false);
-  const [listTab, setListTab] = useState<"papers" | "notes" | "references">("papers");
+  const [listTab, setListTab] = useState<"papers" | "notes" | "references" | "draft">("papers");
 
   const { data: session, isPending } = useSession();
 
@@ -157,8 +166,10 @@ function ListInner() {
     : activePapers;
   const isUrlShared = urlPapers.length > 0;
 
-  // Build citation graph automatically (debounced by 1.5s to avoid duplicate API calls when adding multiple papers)
+  // Build citation graph automatically (debounced by 1.5s to avoid duplicate API calls when adding multiple papers).
+  // Deferred until the network/similar sections scroll near the viewport, so the saved list paints first.
   useEffect(() => {
+    if (!graphWanted) return;
     if (!activePapers.length) {
       setNetwork(null);
       return;
@@ -184,7 +195,7 @@ function ListInner() {
     }, 1500);
 
     return () => clearTimeout(timer);
-  }, [activePapers, scope, toast]);
+  }, [activePapers, scope, toast, graphWanted]);
 
   // Reset similar limit when network changes
   useEffect(() => {
@@ -331,6 +342,19 @@ function ListInner() {
   const doneCount = activePapers.filter((p) => p.readingStatus === "done").length;
   const readingCount = activePapers.filter((p) => p.readingStatus === "reading").length;
   const readProgress = activePapers.length > 0 ? Math.round(((doneCount + readingCount * 0.5) / activePapers.length) * 100) : 0;
+  const notesCount = activePapers.filter((p) => p.notes?.trim()).length;
+
+  // Data-driven "what to do next" guidance: collect → read → note → draft.
+  const nextStep = (() => {
+    if (activePapers.length === 0 || isUrlShared) return null;
+    if (doneCount + readingCount === 0)
+      return { tab: "papers" as const, text: "Start reading — click a paper's Unread badge to mark it as in progress.", cta: null };
+    if (notesCount === 0)
+      return { tab: "notes" as const, text: "As you read, jot a short note per paper — your draft will be written from these.", cta: "Open Notes" };
+    if (doneCount > 0)
+      return { tab: "draft" as const, text: `You have notes on ${notesCount} paper${notesCount !== 1 ? "s" : ""} — group them into themes and write your related-work draft.`, cta: "Start drafting" };
+    return null;
+  })();
 
   const totalSimilarCount = network
     ? network.nodes.filter(
@@ -641,23 +665,65 @@ function ListInner() {
               </div>
 
               {/* Tab switcher */}
-              <div className="flex items-center border-b border-border px-1">
-                {(["papers", "notes", "references"] as const).map((tab) => (
+              <div className="flex items-center overflow-x-auto border-b border-border px-1">
+                {[
+                  { key: "papers" as const, label: "Papers", icon: BookmarkSimple, count: activePapers.length },
+                  { key: "notes" as const, label: "Notes", icon: NotePencil, count: notesCount },
+                  { key: "references" as const, label: "References", icon: Quotes, count: null },
+                  ...(isUrlShared ? [] : [{ key: "draft" as const, label: "Draft", icon: PenNib, count: null }]),
+                ].map((t) => (
                   <button
-                    key={tab}
+                    key={t.key}
                     type="button"
-                    onClick={() => setListTab(tab)}
+                    onClick={() => setListTab(t.key)}
                     className={cn(
-                      "border-b-2 px-4 py-2.5 text-xs font-semibold transition-colors",
-                      listTab === tab
+                      "flex shrink-0 items-center gap-1.5 border-b-2 px-3.5 py-2.5 text-xs font-semibold transition-colors",
+                      listTab === t.key
                         ? "border-primary text-foreground"
                         : "border-transparent text-muted-foreground hover:text-foreground",
                     )}
                   >
-                    {tab === "papers" ? "Papers" : tab === "notes" ? "Notes" : "References"}
+                    <t.icon className={cn("size-3.5", listTab === t.key && "text-primary")} />
+                    {t.label}
+                    {typeof t.count === "number" && t.count > 0 && (
+                      <span
+                        className={cn(
+                          "rounded-full px-1.5 py-px text-[10px] font-bold tabular-nums",
+                          listTab === t.key ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground",
+                        )}
+                      >
+                        {t.count}
+                      </span>
+                    )}
                   </button>
                 ))}
               </div>
+
+              {/* Next-step guidance — only when it points somewhere other than the current tab */}
+              {nextStep && nextStep.tab !== listTab && (
+                <button
+                  type="button"
+                  onClick={() => setListTab(nextStep.tab)}
+                  className="group flex w-full items-center justify-between gap-3 border-b border-border bg-primary/[0.04] px-4 py-2 text-left transition-colors hover:bg-primary/[0.08]"
+                >
+                  <span className="text-[12px] text-muted-foreground">
+                    <span className="font-semibold text-foreground">Next step:</span> {nextStep.text}
+                  </span>
+                  {nextStep.cta && (
+                    <span className="inline-flex shrink-0 items-center gap-1 text-[12px] font-semibold text-primary">
+                      {nextStep.cta}
+                      <ArrowRight className="size-3 transition-transform group-hover:translate-x-0.5" />
+                    </span>
+                  )}
+                </button>
+              )}
+
+              {/* Draft tab */}
+              {listTab === "draft" && !isUrlShared && activeCollection && (
+                <div className="p-4">
+                  <DraftWorkspace papers={activePapers} collectionId={activeCollection.id} />
+                </div>
+              )}
 
               {/* Notes tab */}
               {listTab === "notes" && (
@@ -866,7 +932,7 @@ function ListInner() {
               <CrossAnalysisModal papers={filteredPapers} open={crossAnalysisOpen} onClose={() => setCrossAnalysisOpen(false)} />
             )}
 
-            <div>
+            <DeferredRender minHeight={280}>
             <Section
               title="Collection Insights"
               icon={ChartBar}
@@ -881,10 +947,10 @@ function ListInner() {
                 </div>
               </div>
             </Section>
-            </div>
+            </DeferredRender>
 
-            {/* â"€â"€ Citation Network â"€â"€ */}
-            <div>
+            {/* Citation Network */}
+            <DeferredRender minHeight={520} onVisible={() => setGraphWanted(true)}>
             <Section
               title="Citation Network"
               icon={TreeStructure}
@@ -956,10 +1022,10 @@ function ListInner() {
                 ))}
               </div>
             </Section>
-            </div>
+            </DeferredRender>
 
-            {/* â"€â"€ Similar Papers â"€â"€ */}
-            <div>
+            {/* Similar Papers */}
+            <DeferredRender minHeight={320} onVisible={() => setGraphWanted(true)}>
             <Section
               title="Similar Papers"
               icon={Lightning}
@@ -1023,7 +1089,7 @@ function ListInner() {
                 </div>
               )}
             </Section>
-            </div>
+            </DeferredRender>
           </div>
         )}
       </div>

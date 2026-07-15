@@ -91,3 +91,13 @@ export interface LibraryStore {
   collections: Collection[];
   exportedAt?: string;
 }
+
+export type CitationStyle = "apa" | "mla" | "chicago" | "harvard" | "ieee" | "bibtex";
+
+/** A thematic group in the Notes → Draft workspace. */
+export interface DraftTheme {
+  id: string; // crypto.randomUUID()
+  name: string; // e.g. "CNN-based approaches"
+  paperIds: string[]; // OpenAlex short ids from the collection
+  text: string; // paragraph text; may contain [@Wxxx] citation tokens
+}

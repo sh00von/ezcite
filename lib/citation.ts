@@ -1,4 +1,84 @@
-import type { Work } from "@/lib/types";
+import type { CitationStyle, Work } from "@/lib/types";
+
+export function formatHarvard(work: Work): string {
+  const authors = work.authorships?.map((a) => a.author.display_name) ?? [];
+  const year = work.publication_year;
+  const title = work.display_name || work.title;
+  const journal = work.primary_location?.source?.display_name ?? "";
+  const doi = work.doi ?? "";
+  const authorStr =
+    authors.length === 0
+      ? "Unknown"
+      : authors.length === 1
+        ? authors[0]
+        : authors.length <= 3
+          ? `${authors.slice(0, -1).join(", ")} and ${authors[authors.length - 1]}`
+          : `${authors[0]} et al.`;
+  return `${authorStr} (${year}) '${title}'${journal ? `, *${journal}*` : ""}${doi ? `, doi:${doi}` : ""}.`;
+}
+
+export function formatIeee(work: Work, index: number): string {
+  const authors = work.authorships?.map((a) => {
+    const parts = a.author.display_name.split(" ");
+    const last = parts.pop() ?? "";
+    const initials = parts.map((p) => `${p[0]}.`).join(" ");
+    return initials ? `${initials} ${last}` : last;
+  }) ?? [];
+  const authorStr =
+    authors.length === 0 ? "Unknown" : authors.length <= 3 ? authors.join(", ") : `${authors[0]} et al.`;
+  const title = work.display_name || work.title;
+  const journal = work.primary_location?.source?.display_name ?? "";
+  const year = work.publication_year;
+  const doi = work.doi ?? "";
+  return `[${index}] ${authorStr}, "${title},"${journal ? ` *${journal}*,` : ""} ${year}${doi ? `, doi: ${doi}` : ""}.`;
+}
+
+/** Full reference in any supported style. `index` is only used by IEEE numbering. */
+export function formatReference(work: Work, style: CitationStyle, index: number): string {
+  if (style === "bibtex") return generateBibTeX(work);
+  if (style === "harvard") return formatHarvard(work);
+  if (style === "ieee") return formatIeee(work, index);
+  return formatCitation(work, style);
+}
+
+/** In-text citation, e.g. "(Vaswani et al., 2017)", "[3]", "\cite{vaswani2017}". */
+export function inTextCitation(work: Work, style: CitationStyle, index: number): string {
+  const authors = work.authorships?.map((a) => a.author.display_name) ?? [];
+  const year = work.publication_year ?? "n.d.";
+  const first = authors[0]?.split(" ").pop() ?? "Unknown";
+  const et = authors.length > 1 ? " et al." : "";
+  if (style === "ieee") return `[${index}]`;
+  if (style === "bibtex") return `\\cite{${(first + year).toLowerCase()}}`;
+  if (style === "mla") return `(${first}${et})`;
+  return `(${first}${et}, ${year})`;
+}
+
+/** Sort works for a reference list: alphabetical by first author, except IEEE (citation order). */
+export function sortForReferences(works: Work[], style: CitationStyle): Work[] {
+  if (style === "ieee") return works;
+  return [...works].sort((a, b) => {
+    const aName = a.authorships?.[0]?.author.display_name ?? "";
+    const bName = b.authorships?.[0]?.author.display_name ?? "";
+    return aName.localeCompare(bName);
+  });
+}
+
+/**
+ * Replace [@Wxxx] citation tokens in draft text with in-text citations.
+ * `indexOf` maps a paper short-id to its 1-based reference-list position (for IEEE).
+ */
+export function resolveCitationTokens(
+  text: string,
+  worksById: Map<string, Work>,
+  style: CitationStyle,
+  indexOf: Map<string, number>,
+): string {
+  return text.replace(/\[@(W\d+)\]/g, (_, id: string) => {
+    const work = worksById.get(id);
+    if (!work) return "[?]";
+    return inTextCitation(work, style, indexOf.get(id) ?? 0);
+  });
+}
 
 export function formatCitation(work: Work, style: "apa" | "mla" | "chicago"): string {
   const authors = work.authorships?.map((a) => a.author.display_name) ?? [];

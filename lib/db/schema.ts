@@ -109,6 +109,18 @@ export const savedPapers = pgTable("saved_papers", {
   index("saved_papers_collection_id_idx").on(t.collectionId),
 ]);
 
+export const drafts = pgTable("drafts", {
+  collectionId: text("collection_id")
+    .primaryKey()
+    .references(() => collections.id, { onDelete: "cascade" }),
+  userId: text("user_id")
+    .notNull()
+    .references(() => user.id, { onDelete: "cascade" }),
+  themes: jsonb("themes").notNull().default([]), // DraftTheme[]
+  citationStyle: text("citation_style").notNull().default("apa"),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+}, (t) => [index("drafts_user_id_idx").on(t.userId)]);
+
 export const aiSummaries = pgTable("ai_summaries", {
   paperId: text("paper_id").primaryKey(), // OpenAlex short id e.g. W1234
   contribution: text("contribution").notNull(),
