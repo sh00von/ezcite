@@ -383,41 +383,7 @@ function ListInner() {
     router.push(`/list?${next.toString()}`, { scroll: false });
   }
 
-  if (isPending) {
-    return (
-      <div className="mx-auto max-w-6xl px-6 py-6 animate-pulse">
-        {/* Header skeleton */}
-        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-8">
-          <div>
-            <div className="h-7 w-48 rounded bg-muted mb-2" />
-            <div className="h-4 w-96 rounded bg-muted" />
-          </div>
-          <div className="flex gap-2">
-            <div className="h-9 w-28 rounded-lg bg-muted" />
-            <div className="h-9 w-24 rounded-lg bg-muted" />
-          </div>
-        </div>
-
-        {/* Papers list skeleton */}
-        <div className="space-y-4">
-          {[1, 2, 3, 4, 5].map((i) => (
-            <div key={i} className="flex items-center justify-between gap-4 py-4 border-b border-border/60">
-              <div className="flex items-center gap-3 flex-1">
-                <div className="size-2 rounded-full bg-muted shrink-0" />
-                <div className="flex-1 space-y-2">
-                  <div className="h-4 w-3/4 rounded bg-muted" />
-                  <div className="h-3.5 w-1/2 rounded bg-muted" />
-                </div>
-              </div>
-              <div className="h-9 w-16 rounded-lg bg-muted shrink-0" />
-            </div>
-          ))}
-        </div>
-      </div>
-    );
-  }
-
-  if (!session) {
+  if (!isPending && !session) {
     return (
       <div className="min-h-[75vh] flex flex-col items-center justify-center px-6 text-center">
         <div className="flex size-14 items-center justify-center rounded-2xl bg-primary/10 text-primary mb-4">
@@ -465,8 +431,8 @@ function ListInner() {
               Loading shared paper list...
             </p>
           </div>
-        ) : session?.user && listLoading && activePapers.length === 0 ? (
-          /* Skeleton while logged-in user's papers are loading */
+        ) : (isPending || (session?.user && listLoading)) && activePapers.length === 0 ? (
+          /* Skeleton while auth check or DB fetch is in flight */
           <div className="flex flex-col gap-5">
             <div className="rounded-xl border border-border bg-card overflow-hidden">
               <div className="px-4 pt-4 pb-3 border-b border-border">
@@ -494,7 +460,7 @@ function ListInner() {
               </div>
             </div>
           </div>
-        ) : activePapers.length === 0 ? (
+        ) : !isPending && activePapers.length === 0 ? (
           <div className="py-10">
             {/* Empty state header — onboarding first */}
             <div className="text-center mb-10">
