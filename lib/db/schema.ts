@@ -85,8 +85,6 @@ export const collections = pgTable("collections", {
     .references(() => user.id, { onDelete: "cascade" }),
   name: text("name").notNull(),
   description: text("description").notNull().default(""),
-  reviewQuestion: text("review_question").notNull().default(""),
-  reviewMode: boolean("review_mode").notNull().default(false),
   color: text("color").notNull().default("#6366f1"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
@@ -103,11 +101,6 @@ export const savedPapers = pgTable("saved_papers", {
   work: jsonb("work").notNull(), // full Work object
   notes: text("notes").notNull().default(""),
   tags: text("tags").array().notNull().default([]),
-  screeningStatus: text("screening_status").notNull().default("to_review"),
-  exclusionReason: text("exclusion_reason").notNull().default(""),
-  screeningNote: text("screening_note").notNull().default(""),
-  screenedAt: timestamp("screened_at"),
-  evidence: jsonb("evidence").notNull().default({}),
   readingStatus: text("reading_status").notNull().default("unread"),
   savedAt: timestamp("saved_at").defaultNow().notNull(),
 });

@@ -1,6 +1,6 @@
 import { db } from "@/lib/db";
 import { collections, savedPapers } from "@/lib/db/schema";
-import type { EvidenceFields, ReadingStatus, ScreeningStatus, Work } from "@/lib/types";
+import type { ReadingStatus, Work } from "@/lib/types";
 import { and, eq } from "drizzle-orm";
 
 export async function getUserCollections(userId: string) {
@@ -32,8 +32,6 @@ export async function createCollection(
     color?: string;
     createdAt?: string;
     updatedAt?: string;
-    reviewQuestion?: string;
-    reviewMode?: boolean;
   },
 ) {
   const [row] = await db
@@ -46,8 +44,6 @@ export async function createCollection(
       color: data.color ?? "#6366f1",
       createdAt: data.createdAt ? new Date(data.createdAt) : new Date(),
       updatedAt: data.updatedAt ? new Date(data.updatedAt) : new Date(),
-      reviewQuestion: data.reviewQuestion ?? "",
-      reviewMode: data.reviewMode ?? false,
     })
     .returning();
   return row;
@@ -56,7 +52,7 @@ export async function createCollection(
 export async function updateCollection(
   userId: string,
   collectionId: string,
-  patch: { name?: string; description?: string; color?: string; reviewQuestion?: string; reviewMode?: boolean },
+  patch: { name?: string; description?: string; color?: string },
 ) {
   const [row] = await db
     .update(collections)
@@ -114,10 +110,6 @@ export async function addPaperToCollection(
       work,
       notes: opts.notes ?? "",
       tags: opts.tags ?? [],
-      screeningStatus: "to_review",
-      exclusionReason: "",
-      screeningNote: "",
-      evidence: {},
       readingStatus: "unread",
       savedAt: opts.savedAt ? new Date(opts.savedAt) : new Date(),
     })
@@ -138,11 +130,6 @@ export async function updatePaperMetadata(
   patch: {
     notes?: string;
     tags?: string[];
-    screeningStatus?: ScreeningStatus;
-    exclusionReason?: string;
-    screeningNote?: string;
-    screenedAt?: Date | null;
-    evidence?: Partial<EvidenceFields>;
     readingStatus?: ReadingStatus;
   },
 ) {

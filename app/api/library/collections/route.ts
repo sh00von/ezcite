@@ -15,7 +15,7 @@ export async function POST(req: NextRequest) {
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const body = await req.json();
-  const { id, name, description, color, createdAt, updatedAt, reviewQuestion, reviewMode } = body;
+  const { id, name, description, color, createdAt, updatedAt } = body;
 
   if (!name || typeof name !== "string" || name.trim().length === 0)
     return NextResponse.json({ error: "Collection name is required." }, { status: 400 });
@@ -24,6 +24,6 @@ export async function POST(req: NextRequest) {
   if (typeof description === "string" && description.length > 500)
     return NextResponse.json({ error: "Description must be 500 characters or fewer." }, { status: 400 });
 
-  const row = await createCollection(user.id, { id, name, description, color, createdAt, updatedAt, reviewQuestion, reviewMode });
+  const row = await createCollection(user.id, { id, name, description, color, createdAt, updatedAt });
   return NextResponse.json(row, { status: 201 });
 }

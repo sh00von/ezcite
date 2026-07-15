@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import {
   BookmarkSimple,
@@ -30,12 +30,11 @@ import { SimilarCard } from "@/components/list/similar-card";
 import { signIn, useSession } from "@/lib/auth/client";
 import { trackEvent } from "@/hooks/use-analytics";
 import { ShareCollectionButton } from "@/components/list/share-collection-button";
-import { ReviewWorkspace } from "@/components/list/review-workspace";
 import { useList } from "@/components/list/list-context";
 import { useToast } from "@/components/ui/toast";
 import { buildNetwork, getCachedNetwork, type NetNode, type Network } from "@/lib/network";
 import { getWork, openAlexIdToShort } from "@/lib/openalex";
-import type { SavedPaper, Work } from "@/lib/types";
+import type { SavedPaper } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const ConceptMap = dynamic(
@@ -61,9 +60,9 @@ function yearDotColor(year: number): string {
   return "#8b5cf6";
 }
 
-/* ═══════════════════════════════════════════════════
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
    Main list inner component
-   ═══════════════════════════════════════════════════ */
+   â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
 function ListInner() {
   const params = useSearchParams();
   const router = useRouter();
@@ -130,11 +129,6 @@ function ListInner() {
             notes: "",
             tags: [],
             savedAt: new Date().toISOString(),
-            screeningStatus: "to_review",
-            exclusionReason: "",
-            screeningNote: "",
-            screenedAt: null,
-            evidence: {},
             readingStatus: "unread",
           }));
           setUrlPapers(saved);
@@ -169,7 +163,7 @@ function ListInner() {
 
     const seedIds = activePapers.slice(0, 10).map((p) => p.id);
 
-    // Check cache synchronously — if hit, render immediately with no spinner/debounce
+    // Check cache synchronously â€” if hit, render immediately with no spinner/debounce
     const cached = getCachedNetwork(seedIds, scope);
     if (cached) {
       setNetwork(cached);
@@ -239,11 +233,6 @@ function ListInner() {
       notes: "",
       tags: [],
       savedAt: new Date().toISOString(),
-      screeningStatus: "to_review",
-      exclusionReason: "",
-      screeningNote: "",
-      screenedAt: null,
-      evidence: {},
       readingStatus: "unread",
       isOptimistic: true,
     };
@@ -265,11 +254,6 @@ function ListInner() {
         notes: "",
         tags: [],
         savedAt: new Date().toISOString(),
-        screeningStatus: "to_review",
-        exclusionReason: "",
-        screeningNote: "",
-        screenedAt: null,
-        evidence: {},
         readingStatus: "unread",
       };
 
@@ -427,13 +411,13 @@ function ListInner() {
           }}
         />
       )}
-      {/* ── Content ── */}
+      {/* â”€â”€ Content â”€â”€ */}
       <div className="mx-auto max-w-6xl px-6 py-6">
         {loadingUrlPapers ? (
           <div className="flex flex-col items-center justify-center py-20 gap-3">
             <SpinnerGap className="size-6 animate-spin text-primary" />
             <p className="text-sm text-muted-foreground">
-              Loading shared paper list…
+              Loading shared paper listâ€¦
             </p>
           </div>
         ) : activePapers.length === 0 ? (
@@ -489,7 +473,7 @@ function ListInner() {
                   },
                   {
                     title:
-                      "A Programmable Dual-RNA–Guided DNA Endonuclease in Adaptive Bacterial Immunity",
+                      "A Programmable Dual-RNAâ€“Guided DNA Endonuclease in Adaptive Bacterial Immunity",
                     authors: "Jinek et al.",
                     year: 2012,
                     field: "Genetics",
@@ -522,7 +506,7 @@ function ListInner() {
                         {paper.title}
                       </p>
                       <p className="text-[12px] text-muted-foreground mt-0.5">
-                        {paper.authors} · {paper.year}
+                        {paper.authors} Â· {paper.year}
                       </p>
                     </div>
                     <span className="shrink-0 text-[11px] font-medium text-muted-foreground bg-muted px-2 py-0.5 rounded-full">
@@ -535,34 +519,13 @@ function ListInner() {
                 href="/papers-that-changed-the-world"
                 className="mt-4 inline-flex text-[12px] text-primary hover:underline"
               >
-                See all landmark papers →
+                See all landmark papers â†’
               </Link>
             </div>
           </div>
         ) : (
           <div className="flex flex-col gap-6">
-            {activeCollection && !isUrlShared && (
-              activeCollection.reviewMode ? (
-                <ReviewWorkspace collection={activeCollection} onRefresh={refresh} />
-              ) : (
-                <button
-                  type="button"
-                  onClick={async () => {
-                    await fetch(`/api/library/collections/${activeCollection.id}`, {
-                      method: "PATCH",
-                      headers: { "Content-Type": "application/json" },
-                      body: JSON.stringify({ reviewMode: true }),
-                    });
-                    refresh();
-                  }}
-                  className="flex items-center gap-2 w-full rounded-xl border border-dashed border-border bg-muted/20 px-4 py-3 text-sm text-muted-foreground hover:border-primary/40 hover:text-foreground hover:bg-muted/40 transition-colors"
-                >
-                  <BookOpen className="size-4 shrink-0 text-primary/60" />
-                  <span>Enable literature review mode for this collection</span>
-                </button>
-              )
-            )}
-            {/* ── Guest sync banner ── */}
+            {/* â”€â”€ Guest sync banner â”€â”€ */}
             {!session?.user && activePapers.length > 0 && (
               <div className="flex items-center justify-between gap-3 rounded-xl border border-primary/20 bg-primary/5 px-4 py-3">
                 <p className="text-sm text-foreground">
@@ -581,13 +544,13 @@ function ListInner() {
 
 
 
-            {/* ── Saved Papers Table ── */}
+            {/* â”€â”€ Saved Papers Table â”€â”€ */}
             <div className="mt-2 sm:mt-0">
             <Section
               title="Saved Papers"
               icon={BookmarkSimple}
               badge={filteredPapers.length}
-              subtitle="The papers you saved — the graph is built from these."
+              subtitle="The papers you saved â€” the graph is built from these."
               action={
                 <div className="flex flex-wrap items-center gap-2">
                   {session?.user && filteredPapers.length > 0 && (
@@ -610,7 +573,7 @@ function ListInner() {
                   <input
                     value={listSearch}
                     onChange={e => setListSearch(e.target.value)}
-                    placeholder="Search saved papers…"
+                    placeholder="Search saved papersâ€¦"
                     className="w-full rounded-lg border border-border bg-card py-1.5 pl-8 pr-3 text-sm outline-none focus:border-ring focus:ring-1 focus:ring-ring transition"
                   />
                 </div>
@@ -672,15 +635,15 @@ function ListInner() {
                               </button>
                               <p className="mt-1 text-[12px] text-muted-foreground line-clamp-1">
                                 {sp.isOptimistic ? (
-                                  <span className="italic text-muted-foreground/60">Saving…</span>
+                                  <span className="italic text-muted-foreground/60">Savingâ€¦</span>
                                 ) : (
                                   <>
                                     {authors.join(", ")}
                                     {moreAuthors > 0 && (
                                       <span className="text-muted-foreground/60"> +{moreAuthors}</span>
                                     )}
-                                    {year ? ` · ${year}` : ""}
-                                    {journal ? ` · ${journal}` : ""}
+                                    {year ? ` Â· ${year}` : ""}
+                                    {journal ? ` Â· ${journal}` : ""}
                                   </>
                                 )}
                               </p>
@@ -766,7 +729,7 @@ function ListInner() {
                                 value={inlineNoteText}
                                 onChange={(e) => setInlineNoteText(e.target.value)}
                                 rows={3}
-                                placeholder="Write your notes…"
+                                placeholder="Write your notesâ€¦"
                                 className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm outline-none focus:border-primary/40 focus:ring-2 focus:ring-primary/10 resize-none transition"
                               />
                               <div className="flex gap-2 items-center">
@@ -779,7 +742,7 @@ function ListInner() {
                                   {savingNote ? (
                                     <SpinnerGap className="size-3 animate-spin" />
                                   ) : null}
-                                  {savingNote ? "Saving…" : "Save"}
+                                  {savingNote ? "Savingâ€¦" : "Save"}
                                 </button>
                                 <button
                                   type="button"
@@ -865,13 +828,13 @@ function ListInner() {
             </Section>
             </div>
 
-            {/* ── Citation Network ── */}
+            {/* â”€â”€ Citation Network â”€â”€ */}
             <div>
             <Section
               title="Citation Network"
               icon={TreeStructure}
               badge={network?.nodes.length ?? undefined}
-              subtitle="Saved papers and their neighbours — drag to pan, scroll to zoom, click a node to open it."
+              subtitle="Saved papers and their neighbours â€” drag to pan, scroll to zoom, click a node to open it."
               action={
                 <div className="flex items-center gap-1 rounded-lg border border-border p-1 bg-muted/40 shrink-0">
                   <button
@@ -907,7 +870,7 @@ function ListInner() {
                 {loadingNet ? (
                   <div className="flex flex-col items-center justify-center h-full gap-2 text-sm text-muted-foreground">
                     <SpinnerGap className="size-5 animate-spin text-primary" />
-                    Building network…
+                    Building networkâ€¦
                   </div>
                 ) : network ? (
                   <NetworkGraph
@@ -916,7 +879,7 @@ function ListInner() {
                   />
                 ) : (
                   <div className="flex items-center justify-center h-full text-sm text-muted-foreground">
-                    Loading…
+                    Loadingâ€¦
                   </div>
                 )}
               </div>
@@ -925,10 +888,10 @@ function ListInner() {
                 {[
                   { label: "Saved paper", color: "#6366f1" },
                   { label: "2020+", color: "#f43f5e" },
-                  { label: "2015–19", color: "#f97316" },
-                  { label: "2010–14", color: "#eab308" },
-                  { label: "2000–09", color: "#22c55e" },
-                  { label: "1990–99", color: "#06b6d4" },
+                  { label: "2015â€“19", color: "#f97316" },
+                  { label: "2010â€“14", color: "#eab308" },
+                  { label: "2000â€“09", color: "#22c55e" },
+                  { label: "1990â€“99", color: "#06b6d4" },
                   { label: "Pre-1990", color: "#8b5cf6" },
                 ].map(({ label, color }) => (
                   <span key={label} className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
@@ -940,7 +903,7 @@ function ListInner() {
             </Section>
             </div>
 
-            {/* ── Similar Papers ── */}
+            {/* â”€â”€ Similar Papers â”€â”€ */}
             <div>
             <Section
               title="Similar Papers"
@@ -950,7 +913,7 @@ function ListInner() {
               {loadingNet ? (
                 <div className="flex flex-col items-center justify-center py-16 gap-2 text-sm text-muted-foreground">
                   <SpinnerGap className="size-5 animate-spin text-primary" />
-                  Calculating recommendations…
+                  Calculating recommendationsâ€¦
                 </div>
               ) : similar.length === 0 ? (
                 <p className="py-8 text-center text-sm text-muted-foreground">
@@ -1019,7 +982,7 @@ export default function ListPage() {
     <Suspense
       fallback={
         <div className="flex items-center justify-center py-32 text-sm text-muted-foreground">
-          Loading list…
+          Loading listâ€¦
         </div>
       }
     >

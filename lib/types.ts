@@ -71,29 +71,11 @@ export interface SavedPaper {
   savedAt: string;
   notes: string;
   tags: string[];
-  screeningStatus: ScreeningStatus;
-  exclusionReason: string;
-  screeningNote: string;
-  screenedAt?: string | null;
-  evidence: Partial<EvidenceFields>;
   readingStatus: ReadingStatus;
   isOptimistic?: boolean;
 }
 
-export type ScreeningStatus = "to_review" | "included" | "maybe" | "excluded";
 export type ReadingStatus = "unread" | "reading" | "done";
-
-export interface EvidenceFields {
-  researchQuestion: string;
-  methodology: string;
-  sample: string;
-  dataset: string;
-  mainFindings: string;
-  limitations: string;
-  keyQuote: string;
-  relevance: number | null;
-  additionalNotes: string;
-}
 
 export interface Collection {
   id: string;
@@ -103,8 +85,6 @@ export interface Collection {
   updatedAt: string;
   papers: SavedPaper[];
   color: string;
-  reviewQuestion: string;
-  reviewMode: boolean;
 }
 
 export interface LibraryStore {
