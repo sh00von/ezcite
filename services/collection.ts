@@ -7,6 +7,26 @@ export async function getUserCollections(userId: string) {
   return db.select().from(collections).where(eq(collections.userId, userId));
 }
 
+/** All collections + all papers for a user in exactly 2 queries (no N+1). */
+export async function getUserCollectionsWithPapers(userId: string) {
+  const [cols, papers] = await Promise.all([
+    db.select().from(collections).where(eq(collections.userId, userId)),
+    db.select().from(savedPapers).where(eq(savedPapers.userId, userId)),
+  ]);
+
+  const byCollection = new Map<string, typeof papers>();
+  for (const p of papers) {
+    const list = byCollection.get(p.collectionId);
+    if (list) list.push(p);
+    else byCollection.set(p.collectionId, [p]);
+  }
+
+  return cols.map((col) => ({
+    ...col,
+    papers: byCollection.get(col.id) ?? [],
+  }));
+}
+
 export async function getCollectionWithPapers(userId: string, collectionId: string) {
   const [col] = await db
     .select()

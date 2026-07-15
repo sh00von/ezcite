@@ -15,8 +15,6 @@ import {
   Upload,
   X,
 } from "@phosphor-icons/react";
-import { CitationCopyButton } from "@/components/list/citation-copy-button";
-
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -30,6 +28,8 @@ import { SimilarCard } from "@/components/list/similar-card";
 import { signIn, useSession } from "@/lib/auth/client";
 import { trackEvent } from "@/hooks/use-analytics";
 import { ShareCollectionButton } from "@/components/list/share-collection-button";
+import { ReferencesPanel } from "@/components/list/references-panel";
+import { NotesView } from "@/components/list/notes-view";
 import { useList } from "@/components/list/list-context";
 import { useToast } from "@/components/ui/toast";
 import { buildNetwork, getCachedNetwork, type NetNode, type Network } from "@/lib/network";
@@ -67,7 +67,7 @@ function ListInner() {
   const params = useSearchParams();
   const router = useRouter();
   const toast = useToast();
-  const { refresh, toggle, add, activeCollection, collections, setActiveCollectionId, updateNotes, removePaper } = useList();
+  const { refresh, add, activeCollection, collections, setActiveCollectionId, updateNotes, removePaper, loading: listLoading } = useList();
   const [papers, setPapers] = useState<SavedPaper[]>([]);
   const [listSearch, setListSearch] = useState("");
   const [crossAnalysisOpen, setCrossAnalysisOpen] = useState(false);
@@ -82,6 +82,9 @@ function ListInner() {
   const [inlineNoteId, setInlineNoteId] = useState<string | null>(null);
   const [inlineNoteText, setInlineNoteText] = useState("");
   const [savingNote, setSavingNote] = useState(false);
+  const [onboardingInput, setOnboardingInput] = useState("");
+  const [onboardingLoading, setOnboardingLoading] = useState(false);
+  const [listTab, setListTab] = useState<"papers" | "notes" | "references">("papers");
 
   const { data: session, isPending } = useSession();
 
@@ -163,7 +166,7 @@ function ListInner() {
 
     const seedIds = activePapers.slice(0, 10).map((p) => p.id);
 
-    // Check cache synchronously â€” if hit, render immediately with no spinner/debounce
+    // Check cache synchronously – if hit, render immediately with no spinner/debounce
     const cached = getCachedNetwork(seedIds, scope);
     if (cached) {
       setNetwork(cached);
@@ -311,6 +314,24 @@ function ListInner() {
     toast("Note saved", "success");
   }
 
+  async function handleOnboardingAdd() {
+    const raw = onboardingInput.trim();
+    if (!raw) return;
+    setOnboardingLoading(true);
+    const id = raw.replace(/^https?:\/\/openalex\.org\//i, "").replace(/^https?:\/\/doi\.org\//i, "").trim();
+    try {
+      await handleAddPaper({ id, title: "Loading…" });
+      setOnboardingInput("");
+    } catch {
+      toast("Could not find that paper. Try an OpenAlex ID (W…) or DOI.", "error");
+    }
+    setOnboardingLoading(false);
+  }
+
+  const doneCount = activePapers.filter((p) => p.readingStatus === "done").length;
+  const readingCount = activePapers.filter((p) => p.readingStatus === "reading").length;
+  const readProgress = activePapers.length > 0 ? Math.round(((doneCount + readingCount * 0.5) / activePapers.length) * 100) : 0;
+
   const totalSimilarCount = network
     ? network.nodes.filter(
         (n) =>
@@ -411,41 +432,78 @@ function ListInner() {
           }}
         />
       )}
-      {/* â”€â”€ Content â”€â”€ */}
+      {/* â"€â"€ Content â"€â"€ */}
       <div className="mx-auto max-w-6xl px-6 py-6">
         {loadingUrlPapers ? (
           <div className="flex flex-col items-center justify-center py-20 gap-3">
             <SpinnerGap className="size-6 animate-spin text-primary" />
             <p className="text-sm text-muted-foreground">
-              Loading shared paper listâ€¦
+              Loading shared paper list...
             </p>
+          </div>
+        ) : session?.user && listLoading && activePapers.length === 0 ? (
+          /* Skeleton while logged-in user's papers are loading */
+          <div className="flex flex-col gap-5">
+            <div className="rounded-xl border border-border bg-card overflow-hidden">
+              <div className="px-4 pt-4 pb-3 border-b border-border">
+                <div className="h-5 w-36 rounded-md bg-muted animate-pulse mb-2" />
+                <div className="h-1.5 w-28 rounded-full bg-muted animate-pulse" />
+              </div>
+              <div className="flex border-b border-border px-1">
+                {[60, 48, 72].map((w, i) => (
+                  <div key={i} className="px-4 py-2.5">
+                    <div className={`h-3 rounded bg-muted animate-pulse`} style={{ width: w }} />
+                  </div>
+                ))}
+              </div>
+              <div className="px-4 py-3 space-y-4">
+                {[1, 2, 3, 4].map((i) => (
+                  <div key={i} className="flex items-start gap-3 py-1">
+                    <div className="mt-2 size-2 rounded-full bg-muted animate-pulse shrink-0" />
+                    <div className="flex-1 space-y-1.5">
+                      <div className="h-3.5 rounded bg-muted animate-pulse" style={{ width: `${70 + (i * 7) % 25}%` }} />
+                      <div className="h-3 rounded bg-muted animate-pulse w-40" />
+                    </div>
+                    <div className="h-7 w-20 rounded-full bg-muted animate-pulse shrink-0" />
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
         ) : activePapers.length === 0 ? (
           <div className="py-10">
-            {/* Empty state header */}
+            {/* Empty state header — onboarding first */}
             <div className="text-center mb-10">
               <BookmarkSimple className="size-8 text-muted-foreground/40 mx-auto mb-3" />
               <h2 className="text-[17px] font-bold text-foreground mb-1">
-                Your list is empty
+                Start your literature review
               </h2>
-              <p className="text-sm text-muted-foreground mb-5">
-                Search for papers and save them, or start with one of these
-                landmark works.
+              <p className="text-sm text-muted-foreground mb-5 max-w-sm mx-auto leading-relaxed">
+                Already have a paper from your supervisor or a key reference? Paste its DOI or OpenAlex link — we'll find it and build the field around it.
               </p>
-              <div className="flex items-center justify-center gap-2">
-                <Link
-                  href="/"
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition"
-                >
-                  <MagnifyingGlass className="size-4" /> Search papers
-                </Link>
+              <div className="flex items-center gap-2 max-w-md mx-auto mb-4">
+                <input
+                  value={onboardingInput}
+                  onChange={(e) => setOnboardingInput(e.target.value)}
+                  onKeyDown={(e) => e.key === "Enter" && handleOnboardingAdd()}
+                  placeholder="Paste a DOI or OpenAlex ID (e.g. W2741809807)"
+                  className="flex-1 rounded-lg border border-input bg-background px-3 py-2 text-sm outline-none focus:border-ring focus:ring-1 focus:ring-ring transition"
+                />
                 <button
                   type="button"
-                  onClick={() => setShowImport(true)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-border px-4 py-2 text-sm font-medium text-foreground hover:bg-muted transition"
+                  onClick={handleOnboardingAdd}
+                  disabled={!onboardingInput.trim() || onboardingLoading}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-60 transition"
                 >
-                  <Upload className="size-4" /> Import BibTeX
+                  {onboardingLoading ? <SpinnerGap className="size-4 animate-spin" /> : <MagnifyingGlass className="size-4" />}
+                  Add
                 </button>
+              </div>
+              <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
+                <span>or</span>
+                <Link href="/" className="text-primary hover:underline">search by topic</Link>
+                <span>·</span>
+                <button type="button" onClick={() => setShowImport(true)} className="text-primary hover:underline">import BibTeX</button>
               </div>
             </div>
 
@@ -473,7 +531,7 @@ function ListInner() {
                   },
                   {
                     title:
-                      "A Programmable Dual-RNAâ€“Guided DNA Endonuclease in Adaptive Bacterial Immunity",
+                      "A Programmable Dual-RNA–Guided DNA Endonuclease in Adaptive Bacterial Immunity",
                     authors: "Jinek et al.",
                     year: 2012,
                     field: "Genetics",
@@ -506,7 +564,7 @@ function ListInner() {
                         {paper.title}
                       </p>
                       <p className="text-[12px] text-muted-foreground mt-0.5">
-                        {paper.authors} Â· {paper.year}
+                        {paper.authors} · {paper.year}
                       </p>
                     </div>
                     <span className="shrink-0 text-[11px] font-medium text-muted-foreground bg-muted px-2 py-0.5 rounded-full">
@@ -519,44 +577,59 @@ function ListInner() {
                 href="/papers-that-changed-the-world"
                 className="mt-4 inline-flex text-[12px] text-primary hover:underline"
               >
-                See all landmark papers â†’
+                See all landmark papers â†'
               </Link>
             </div>
           </div>
         ) : (
-          <div className="flex flex-col gap-6">
-            {/* â”€â”€ Guest sync banner â”€â”€ */}
+          <div className="flex flex-col gap-5">
+            {/* Guest sync banner */}
             {!session?.user && activePapers.length > 0 && (
               <div className="flex items-center justify-between gap-3 rounded-xl border border-primary/20 bg-primary/5 px-4 py-3">
                 <p className="text-sm text-foreground">
-                  <span className="font-semibold">Your papers are saved locally.</span>{" "}
-                  <span className="text-muted-foreground">Sign in to sync to cloud and never lose them.</span>
+                  <span className="font-semibold">Papers saved locally.</span>{" "}
+                  <span className="text-muted-foreground">Sign in to sync to the cloud.</span>
                 </p>
                 <button
                   type="button"
                   onClick={() => signIn.social({ provider: "google", callbackURL: "/list" })}
-                  className="shrink-0 rounded-lg bg-primary px-3 py-2.5 text-[13px] font-bold text-primary-foreground hover:bg-primary/90 transition-colors"
+                  className="shrink-0 rounded-lg bg-primary px-3 py-2 text-[13px] font-bold text-primary-foreground hover:bg-primary/90 transition-colors"
                 >
                   Sign in
                 </button>
               </div>
             )}
 
-
-
-            {/* â”€â”€ Saved Papers Table â”€â”€ */}
-            <div className="mt-2 sm:mt-0">
-            <Section
-              title="Saved Papers"
-              icon={BookmarkSimple}
-              badge={filteredPapers.length}
-              subtitle="The papers you saved â€” the graph is built from these."
-              action={
+            {/* Saved Papers card */}
+            <div className="rounded-xl border border-border bg-card overflow-hidden">
+              {/* Card header */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 pt-4 pb-3 border-b border-border">
+                <div>
+                  <h2 className="text-base font-bold text-foreground flex items-center gap-2">
+                    <BookmarkSimple className="size-4 text-primary" />
+                    Saved Papers
+                    <span className="text-[13px] font-normal text-muted-foreground">({activePapers.length})</span>
+                  </h2>
+                  {/* Reading progress inline */}
+                  {activePapers.length > 0 && (
+                    <div className="mt-2 flex items-center gap-2">
+                      <div className="h-1.5 w-28 rounded-full bg-muted overflow-hidden">
+                        <div
+                          className="h-full rounded-full bg-emerald-500 transition-all duration-500"
+                          style={{ width: `${readProgress}%` }}
+                        />
+                      </div>
+                      <span className="text-[11px] text-muted-foreground">
+                        {doneCount} done · {readingCount} reading · {activePapers.length - doneCount - readingCount} unread
+                      </span>
+                    </div>
+                  )}
+                </div>
                 <div className="flex flex-wrap items-center gap-2">
                   {session?.user && filteredPapers.length > 0 && (
                     <button
                       onClick={() => { setCrossAnalysisOpen(true); trackEvent("cross_analysis_open", { paperCount: filteredPapers.length }); }}
-                      className="flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-sm font-medium text-foreground hover:bg-muted transition-colors whitespace-nowrap"
+                      className="flex items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs font-medium text-foreground hover:bg-muted transition-colors whitespace-nowrap"
                     >
                       <Sparkle className="size-3.5 text-primary" weight="fill" />
                       Cross-Analysis
@@ -565,251 +638,233 @@ function ListInner() {
                   <ShareCollectionButton />
                   <FolderSelector />
                 </div>
-              }
-            >
-              {activePapers.length > 3 && (
-                <div className="relative mb-3">
-                  <MagnifyingGlass className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
-                  <input
-                    value={listSearch}
-                    onChange={e => setListSearch(e.target.value)}
-                    placeholder="Search saved papersâ€¦"
-                    className="w-full rounded-lg border border-border bg-card py-1.5 pl-8 pr-3 text-sm outline-none focus:border-ring focus:ring-1 focus:ring-ring transition"
+              </div>
+
+              {/* Tab switcher */}
+              <div className="flex items-center border-b border-border px-1">
+                {(["papers", "notes", "references"] as const).map((tab) => (
+                  <button
+                    key={tab}
+                    type="button"
+                    onClick={() => setListTab(tab)}
+                    className={cn(
+                      "border-b-2 px-4 py-2.5 text-xs font-semibold transition-colors",
+                      listTab === tab
+                        ? "border-primary text-foreground"
+                        : "border-transparent text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    {tab === "papers" ? "Papers" : tab === "notes" ? "Notes" : "References"}
+                  </button>
+                ))}
+              </div>
+
+              {/* Notes tab */}
+              {listTab === "notes" && (
+                <div className="p-4">
+                  <NotesView
+                    papers={activePapers}
+                    onOpenPaper={openPaper}
+                    onEditNote={(sp) => {
+                      setInlineNoteId(sp.id);
+                      setInlineNoteText(sp.notes);
+                      setListTab("papers");
+                    }}
                   />
                 </div>
               )}
-              <div className="relative">
-                <div
-                  className={cn(
-                    "divide-y divide-border/0 relative overflow-hidden transition-all duration-500",
-                    !showAllPapers && filteredPapers.length > 3 ? "max-h-[260px]" : "max-h-[10000px]"
-                  )}
-                >
-                  {filteredPapers.length === 0 && listSearch ? (
-                    <p className="py-6 text-center text-sm text-muted-foreground">No papers match "{listSearch}"</p>
-                  ) : null}
-                  {filteredPapers.map((sp) => {
-                    const w = sp.work;
-                    const shortId = openAlexIdToShort(w.id);
-                    const authors =
-                      w.authorships
-                        ?.slice(0, 2)
-                        .map((a) => a.author.display_name) ?? [];
-                    const moreAuthors = (w.authorships?.length ?? 0) - 2;
-                    const journal =
-                      w.primary_location?.source?.display_name ?? "";
-                    const year = w.publication_year ?? 0;
-                    const dotColor = yearDotColor(year);
 
-                    const readingStatus = sp.readingStatus ?? "unread";
-
-                    return (
-                      <div
-                        key={sp.id}
-                        className={cn(
-                          "group flex flex-col gap-0 border-b border-border/60 last:border-0",
-                          sp.isOptimistic && "opacity-60",
-                        )}
-                      >
-                        <div className="flex items-start justify-between gap-4 py-4">
-                          <div className="flex items-start gap-3 min-w-0">
-                            {sp.isOptimistic ? (
-                              <SpinnerGap className="size-2 animate-spin text-primary shrink-0 mt-2" />
-                            ) : (
-                              <span
-                                className="mt-1.5 size-2 rounded-full shrink-0"
-                                style={{ background: dotColor }}
-                                title={year ? String(year) : "Unknown year"}
-                              />
-                            )}
-                            <div className="min-w-0">
-                              <button
-                                type="button"
-                                onClick={() => !sp.isOptimistic && openPaper(sp.id)}
-                                className={cn(
-                                  "text-sm font-medium text-foreground hover:text-primary hover:underline line-clamp-2 leading-snug text-left",
-                                  sp.isOptimistic && "pointer-events-none",
-                                )}
-                              >
-                                {w.display_name || w.title}
-                              </button>
-                              <p className="mt-1 text-[12px] text-muted-foreground line-clamp-1">
-                                {sp.isOptimistic ? (
-                                  <span className="italic text-muted-foreground/60">Savingâ€¦</span>
-                                ) : (
-                                  <>
-                                    {authors.join(", ")}
-                                    {moreAuthors > 0 && (
-                                      <span className="text-muted-foreground/60"> +{moreAuthors}</span>
-                                    )}
-                                    {year ? ` Â· ${year}` : ""}
-                                    {journal ? ` Â· ${journal}` : ""}
-                                  </>
-                                )}
-                              </p>
-                              <p className="mt-0.5 text-[12px] text-muted-foreground/70">
-                                {(w.cited_by_count ?? 0).toLocaleString()} citations
-                              </p>
-                              {sp.tags && sp.tags.length > 0 && (
-                                <div className="flex flex-wrap gap-1 mt-1.5">
-                                  {sp.tags.map((tag) => (
-                                    <span
-                                      key={tag}
-                                      className="inline-flex items-center gap-0.5 rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary"
-                                    >
-                                      <Tag className="size-2.5" />
-                                      {tag}
-                                    </span>
-                                  ))}
-                                </div>
-                              )}
-                            </div>
-                          </div>
-
-                          {/* Actions */}
-                          {!sp.isOptimistic && (
-                            <div className="flex shrink-0 items-center gap-0.5">
-                              {/* Reading status cycle button */}
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  const next = readingStatus === "unread" ? "reading" : readingStatus === "reading" ? "done" : "unread";
-                                  setReadingStatus(sp.id, next);
-                                }}
-                                title={
-                                  readingStatus === "unread" ? "Mark as reading" :
-                                  readingStatus === "reading" ? "Mark as done" :
-                                  "Mark as unread"
-                                }
-                                className={cn(
-                                  "inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-[10px] font-bold transition-colors duration-200",
-                                  readingStatus === "done" && "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/25 hover:text-emerald-800 dark:hover:text-emerald-300",
-                                  readingStatus === "reading" && "bg-amber-500/15 text-amber-700 dark:text-amber-400 hover:bg-amber-500/25 hover:text-amber-800 dark:hover:text-amber-300",
-                                  readingStatus === "unread" && "bg-muted text-muted-foreground hover:bg-muted/80 hover:text-foreground",
-                                )}
-                              >
-                                {readingStatus === "done" ? <CheckCircle className="size-3" /> : readingStatus === "reading" ? <BookOpen className="size-3" /> : <BookmarkSimple className="size-3" />}
-                                {readingStatus === "done" ? "Done" : readingStatus === "reading" ? "Reading" : "Unread"}
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  if (inlineNoteId === sp.id) {
-                                    setInlineNoteId(null);
-                                  } else {
-                                    openInlineNote(sp);
-                                  }
-                                }}
-                                title={sp.notes ? "Edit note" : "Add note"}
-                                className={cn(
-                                  "inline-flex size-9 items-center justify-center rounded-md transition",
-                                  sp.notes ? "text-primary hover:bg-primary/10" : "text-muted-foreground hover:text-foreground hover:bg-muted",
-                                )}
-                              >
-                                <NotePencil className="size-3.5" />
-                              </button>
-                              <CitationCopyButton work={w} />
-                              <button
-                                type="button"
-                                onClick={() => handleDeleteSeed(sp.id)}
-                                className="inline-flex size-9 items-center justify-center rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition"
-                              >
-                                <X className="size-3.5" />
-                              </button>
-                            </div>
-                          )}
-                        </div>
-
-                        {/* Inline note editor / preview */}
-                        {!sp.isOptimistic && (
-                          inlineNoteId === sp.id ? (
-                            <div className="ml-5 mb-3 flex flex-col gap-1.5">
-                              <textarea
-                                autoFocus
-                                value={inlineNoteText}
-                                onChange={(e) => setInlineNoteText(e.target.value)}
-                                rows={3}
-                                placeholder="Write your notesâ€¦"
-                                className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm outline-none focus:border-primary/40 focus:ring-2 focus:ring-primary/10 resize-none transition"
-                              />
-                              <div className="flex gap-2 items-center">
-                                <button
-                                  type="button"
-                                  onClick={() => saveInlineNote(sp.id)}
-                                  disabled={savingNote}
-                                  className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-70 transition"
-                                >
-                                  {savingNote ? (
-                                    <SpinnerGap className="size-3 animate-spin" />
-                                  ) : null}
-                                  {savingNote ? "Savingâ€¦" : "Save"}
-                                </button>
-                                <button
-                                  type="button"
-                                  disabled={savingNote}
-                                  onClick={() => setInlineNoteId(null)}
-                                  className="rounded-lg border border-border px-3 py-1 text-xs font-medium text-muted-foreground hover:bg-muted disabled:opacity-50 transition"
-                                >
-                                  Cancel
-                                </button>
-                              </div>
-                            </div>
-                          ) : sp.notes ? (
-                            <button
-                              type="button"
-                              onClick={() => openInlineNote(sp)}
-                              className="ml-5 mb-3 text-left text-[11px] text-muted-foreground/80 italic border-l-2 border-primary/30 pl-2 hover:text-foreground transition line-clamp-2"
-                            >
-                              {sp.notes}
-                            </button>
-                          ) : null
-                        )}
-                      </div>
-                    );
-                  })}
-                  
-                  {!showAllPapers && activePapers.length > 3 && (
-                    <div className="absolute bottom-0 left-0 right-0 h-24 bg-gradient-to-t from-card to-transparent pointer-events-none" />
-                  )}
-                </div>
-              </div>
-              
-              {activePapers.length > 3 && (
-                <div className="flex justify-center -mt-3 mb-2 relative z-10">
-                  <button 
-                    onClick={() => setShowAllPapers(!showAllPapers)}
-                    className="text-[12px] font-medium text-foreground hover:bg-muted bg-card px-4 py-2 rounded-full border border-border shadow-sm transition-colors flex items-center gap-1.5"
-                  >
-                    {showAllPapers ? "Show less" : `View all ${activePapers.length} papers`}
-                  </button>
+              {/* References tab */}
+              {listTab === "references" && (
+                <div className="p-4">
+                  <ReferencesPanel works={activePapers.map((p) => p.work)} />
                 </div>
               )}
 
-              <div className="flex justify-end items-center gap-2 border-t border-border pt-3 mt-1">
-                {!isUrlShared && (
-                  <button
-                    type="button"
-                    onClick={() => setShowImport(true)}
-                    className="flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 text-[13px] font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition"
-                  >
-                    <Upload className="size-3.5" /> Import BibTeX
-                  </button>
-                )}
-                <ExportMenu
-                  works={activePapers.map((p) => p.work)}
-                  filename="saved-papers"
-                />
-              </div>
-            </Section>
+              {/* Papers tab */}
+              {listTab === "papers" && (
+                <div className="px-4 pt-3 pb-2">
+                  {/* Search */}
+                  {activePapers.length > 3 && (
+                    <div className="relative mb-3">
+                      <MagnifyingGlass className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
+                      <input
+                        value={listSearch}
+                        onChange={e => setListSearch(e.target.value)}
+                        placeholder="Search saved papers..."
+                        className="w-full rounded-lg border border-border bg-background py-1.5 pl-8 pr-3 text-sm outline-none focus:border-ring focus:ring-1 focus:ring-ring transition"
+                      />
+                    </div>
+                  )}
+
+                  {/* Paper rows */}
+                  <div className="relative">
+                    <div className={cn(
+                      "divide-y divide-border/60 relative overflow-hidden transition-all duration-500",
+                      !showAllPapers && filteredPapers.length > 3 ? "max-h-[260px]" : "max-h-[10000px]"
+                    )}>
+                      {filteredPapers.length === 0 && listSearch && (
+                        <p className="py-6 text-center text-sm text-muted-foreground">No papers match &ldquo;{listSearch}&rdquo;</p>
+                      )}
+                      {filteredPapers.map((sp) => {
+                        const w = sp.work;
+                        const authors = w.authorships?.slice(0, 2).map((a) => a.author.display_name) ?? [];
+                        const moreAuthors = (w.authorships?.length ?? 0) - 2;
+                        const journal = w.primary_location?.source?.display_name ?? "";
+                        const year = w.publication_year ?? 0;
+                        const readingStatus = sp.readingStatus ?? "unread";
+
+                        return (
+                          <div
+                            key={sp.id}
+                            className={cn("group flex flex-col border-border/60", sp.isOptimistic && "opacity-60")}
+                          >
+                            <div className="flex items-start justify-between gap-3 py-3">
+                              {/* Year dot */}
+                              <div className="mt-1.5 shrink-0">
+                                {sp.isOptimistic
+                                  ? <SpinnerGap className="size-2 animate-spin text-primary" />
+                                  : <span className="block size-2 rounded-full" style={{ background: yearDotColor(year) }} title={year ? String(year) : "Unknown year"} />
+                                }
+                              </div>
+
+                              {/* Title + meta */}
+                              <div className="min-w-0 flex-1">
+                                <button
+                                  type="button"
+                                  onClick={() => !sp.isOptimistic && openPaper(sp.id)}
+                                  className={cn("text-sm font-medium text-foreground hover:text-primary hover:underline line-clamp-2 leading-snug text-left transition-colors", sp.isOptimistic && "pointer-events-none")}
+                                >
+                                  {w.display_name || w.title}
+                                </button>
+                                <p className="mt-0.5 text-[12px] text-muted-foreground line-clamp-1">
+                                  {sp.isOptimistic
+                                    ? <span className="italic opacity-60">Saving...</span>
+                                    : <>{authors.join(", ")}{moreAuthors > 0 && <span className="opacity-60"> +{moreAuthors}</span>}{year ? ` · ${year}` : ""}{journal ? ` · ${journal}` : ""}</>
+                                  }
+                                </p>
+                                {!sp.isOptimistic && (w.cited_by_count ?? 0) > 0 && (
+                                  <p className="text-[11px] text-muted-foreground/60">{(w.cited_by_count ?? 0).toLocaleString()} citations</p>
+                                )}
+                                {sp.tags && sp.tags.length > 0 && (
+                                  <div className="flex flex-wrap gap-1 mt-1">
+                                    {sp.tags.map((tag) => (
+                                      <span key={tag} className="inline-flex items-center gap-0.5 rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary">
+                                        <Tag className="size-2.5" />{tag}
+                                      </span>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
+
+                              {/* Actions */}
+                              {!sp.isOptimistic && (
+                                <div className="flex shrink-0 items-center gap-0.5">
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      const next = readingStatus === "unread" ? "reading" : readingStatus === "reading" ? "done" : "unread";
+                                      setReadingStatus(sp.id, next);
+                                    }}
+                                    title={readingStatus === "unread" ? "Mark as reading" : readingStatus === "reading" ? "Mark as done" : "Mark as unread"}
+                                    className={cn(
+                                      "inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-[10px] font-bold transition-colors duration-200",
+                                      readingStatus === "done" && "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/25",
+                                      readingStatus === "reading" && "bg-amber-500/15 text-amber-700 dark:text-amber-400 hover:bg-amber-500/25",
+                                      readingStatus === "unread" && "bg-muted text-muted-foreground hover:bg-muted/80 hover:text-foreground",
+                                    )}
+                                  >
+                                    {readingStatus === "done" ? <CheckCircle className="size-3" /> : readingStatus === "reading" ? <BookOpen className="size-3" /> : <BookmarkSimple className="size-3" />}
+                                    {readingStatus === "done" ? "Done" : readingStatus === "reading" ? "Reading" : "Unread"}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => inlineNoteId === sp.id ? setInlineNoteId(null) : openInlineNote(sp)}
+                                    title={sp.notes ? "Edit note" : "Add note"}
+                                    className={cn("inline-flex size-8 items-center justify-center rounded-md transition", sp.notes ? "text-primary hover:bg-primary/10" : "text-muted-foreground hover:text-foreground hover:bg-muted")}
+                                  >
+                                    <NotePencil className="size-3.5" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDeleteSeed(sp.id)}
+                                    className="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition"
+                                    title="Remove paper"
+                                  >
+                                    <X className="size-3.5" />
+                                  </button>
+                                </div>
+                              )}
+                            </div>
+
+                            {/* Inline note */}
+                            {!sp.isOptimistic && (
+                              inlineNoteId === sp.id ? (
+                                <div className="ml-5 mb-3 flex flex-col gap-1.5">
+                                  <textarea
+                                    autoFocus
+                                    value={inlineNoteText}
+                                    onChange={(e) => setInlineNoteText(e.target.value)}
+                                    rows={3}
+                                    placeholder="What did they do? What did they find? Why does it matter?"
+                                    className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm outline-none focus:border-primary/40 focus:ring-2 focus:ring-primary/10 resize-none transition"
+                                  />
+                                  <div className="flex gap-2">
+                                    <button type="button" onClick={() => saveInlineNote(sp.id)} disabled={savingNote}
+                                      className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-70 transition">
+                                      {savingNote && <SpinnerGap className="size-3 animate-spin" />}
+                                      {savingNote ? "Saving..." : "Save"}
+                                    </button>
+                                    <button type="button" onClick={() => setInlineNoteId(null)} disabled={savingNote}
+                                      className="rounded-lg border border-border px-3 py-1 text-xs font-medium text-muted-foreground hover:bg-muted transition">
+                                      Cancel
+                                    </button>
+                                  </div>
+                                </div>
+                              ) : sp.notes ? (
+                                <button type="button" onClick={() => openInlineNote(sp)}
+                                  className="ml-5 mb-3 text-left text-[11px] text-muted-foreground/80 italic border-l-2 border-primary/30 pl-2 hover:text-foreground transition line-clamp-2">
+                                  {sp.notes}
+                                </button>
+                              ) : null
+                            )}
+                          </div>
+                        );
+                      })}
+
+                      {!showAllPapers && activePapers.length > 3 && (
+                        <div className="absolute bottom-0 left-0 right-0 h-20 bg-gradient-to-t from-card to-transparent pointer-events-none" />
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Show more */}
+                  {activePapers.length > 3 && (
+                    <div className="flex justify-center mt-1 mb-1 relative z-10">
+                      <button onClick={() => setShowAllPapers(!showAllPapers)}
+                        className="text-[12px] font-medium text-foreground hover:bg-muted bg-card px-4 py-1.5 rounded-full border border-border shadow-sm transition-colors">
+                        {showAllPapers ? "Show less" : `View all ${activePapers.length} papers`}
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Footer actions */}
+                  <div className="flex justify-end items-center gap-2 border-t border-border pt-3 mt-2">
+                    {!isUrlShared && (
+                      <button type="button" onClick={() => setShowImport(true)}
+                        className="flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition">
+                        <Upload className="size-3.5" /> Import BibTeX
+                      </button>
+                    )}
+                    <ExportMenu works={activePapers.map((p) => p.work)} filename="saved-papers" />
+                  </div>
+                </div>
+              )}
+            </div>
 
             {crossAnalysisOpen && (
-              <CrossAnalysisModal
-                papers={filteredPapers}
-                open={crossAnalysisOpen}
-                onClose={() => setCrossAnalysisOpen(false)}
-              />
+              <CrossAnalysisModal papers={filteredPapers} open={crossAnalysisOpen} onClose={() => setCrossAnalysisOpen(false)} />
             )}
-            </div>
 
             <div>
             <Section
@@ -828,13 +883,13 @@ function ListInner() {
             </Section>
             </div>
 
-            {/* â”€â”€ Citation Network â”€â”€ */}
+            {/* â"€â"€ Citation Network â"€â"€ */}
             <div>
             <Section
               title="Citation Network"
               icon={TreeStructure}
               badge={network?.nodes.length ?? undefined}
-              subtitle="Saved papers and their neighbours â€” drag to pan, scroll to zoom, click a node to open it."
+              subtitle="Saved papers and their neighbours – drag to pan, scroll to zoom, click a node to open it."
               action={
                 <div className="flex items-center gap-1 rounded-lg border border-border p-1 bg-muted/40 shrink-0">
                   <button
@@ -870,7 +925,7 @@ function ListInner() {
                 {loadingNet ? (
                   <div className="flex flex-col items-center justify-center h-full gap-2 text-sm text-muted-foreground">
                     <SpinnerGap className="size-5 animate-spin text-primary" />
-                    Building networkâ€¦
+                    Building network...
                   </div>
                 ) : network ? (
                   <NetworkGraph
@@ -879,7 +934,7 @@ function ListInner() {
                   />
                 ) : (
                   <div className="flex items-center justify-center h-full text-sm text-muted-foreground">
-                    Loadingâ€¦
+                    Loading...
                   </div>
                 )}
               </div>
@@ -888,10 +943,10 @@ function ListInner() {
                 {[
                   { label: "Saved paper", color: "#6366f1" },
                   { label: "2020+", color: "#f43f5e" },
-                  { label: "2015â€“19", color: "#f97316" },
-                  { label: "2010â€“14", color: "#eab308" },
-                  { label: "2000â€“09", color: "#22c55e" },
-                  { label: "1990â€“99", color: "#06b6d4" },
+                  { label: "2015–19", color: "#f97316" },
+                  { label: "2010–14", color: "#eab308" },
+                  { label: "2000–09", color: "#22c55e" },
+                  { label: "1990–99", color: "#06b6d4" },
                   { label: "Pre-1990", color: "#8b5cf6" },
                 ].map(({ label, color }) => (
                   <span key={label} className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
@@ -903,7 +958,7 @@ function ListInner() {
             </Section>
             </div>
 
-            {/* â”€â”€ Similar Papers â”€â”€ */}
+            {/* â"€â"€ Similar Papers â"€â"€ */}
             <div>
             <Section
               title="Similar Papers"
@@ -913,7 +968,7 @@ function ListInner() {
               {loadingNet ? (
                 <div className="flex flex-col items-center justify-center py-16 gap-2 text-sm text-muted-foreground">
                   <SpinnerGap className="size-5 animate-spin text-primary" />
-                  Calculating recommendationsâ€¦
+                  Calculating recommendations...
                 </div>
               ) : similar.length === 0 ? (
                 <p className="py-8 text-center text-sm text-muted-foreground">
@@ -982,7 +1037,7 @@ export default function ListPage() {
     <Suspense
       fallback={
         <div className="flex items-center justify-center py-32 text-sm text-muted-foreground">
-          Loading listâ€¦
+          Loading list...
         </div>
       }
     >

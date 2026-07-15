@@ -1,5 +1,6 @@
 import {
   boolean,
+  index,
   integer,
   jsonb,
   pgTable,
@@ -88,7 +89,7 @@ export const collections = pgTable("collections", {
   color: text("color").notNull().default("#6366f1"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
-});
+}, (t) => [index("collections_user_id_idx").on(t.userId)]);
 
 export const savedPapers = pgTable("saved_papers", {
   id: text("id").primaryKey(), // OpenAlex short id e.g. W1234
@@ -103,7 +104,10 @@ export const savedPapers = pgTable("saved_papers", {
   tags: text("tags").array().notNull().default([]),
   readingStatus: text("reading_status").notNull().default("unread"),
   savedAt: timestamp("saved_at").defaultNow().notNull(),
-});
+}, (t) => [
+  index("saved_papers_user_id_idx").on(t.userId),
+  index("saved_papers_collection_id_idx").on(t.collectionId),
+]);
 
 export const aiSummaries = pgTable("ai_summaries", {
   paperId: text("paper_id").primaryKey(), // OpenAlex short id e.g. W1234

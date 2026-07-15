@@ -68,27 +68,55 @@ async function apiFetch(path: string, method = "GET", body?: unknown) {
 }
 
 async function fetchAllCollections(): Promise<Collection[]> {
-  const cols: Array<{ id: string; name: string; description: string; color: string; createdAt: string; updatedAt: string }> =
-    await apiFetch("/api/library/collections");
+  // Single round trip: all collections + their papers in one response (2 DB queries server-side)
+  const cols: Array<
+    Collection & {
+      papers: Array<{ id: string; work: Work; notes: string; tags: string[]; savedAt: string; readingStatus?: SavedPaper["readingStatus"] }>;
+    }
+  > = await apiFetch("/api/library/collections?include=papers");
 
-  const full = await Promise.all(
-    cols.map(async (col) => {
-      const data = await apiFetch(`/api/library/collections/${col.id}`);
-      const papers: SavedPaper[] = (data.papers ?? []).map(
-        (p: { id: string; work: Work; notes: string; tags: string[]; savedAt: string; readingStatus?: SavedPaper["readingStatus"] }) => ({
-          id: p.id.includes(":") ? p.id.split(":")[1] : p.id,
-          work: p.work,
-          notes: p.notes,
-          tags: p.tags,
-          savedAt: p.savedAt,
-          readingStatus: p.readingStatus ?? "unread",
-        }),
-      );
-      return { ...col, papers };
-    }),
-  );
+  return cols.map((col) => ({
+    ...col,
+    papers: (col.papers ?? []).map((p) => ({
+      id: p.id.includes(":") ? p.id.split(":")[1] : p.id,
+      work: p.work,
+      notes: p.notes,
+      tags: p.tags,
+      savedAt: p.savedAt,
+      readingStatus: p.readingStatus ?? "unread",
+    })),
+  }));
+}
 
-  return full;
+/* ── localStorage stale-while-revalidate cache ──
+   Paint the saved list instantly from the last known snapshot,
+   then replace it with fresh data when the fetch completes. */
+const CACHE_KEY = "ezcite:collections:v1";
+
+function readCache(userId: string): Collection[] | null {
+  try {
+    const raw = localStorage.getItem(CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed.userId !== userId || !Array.isArray(parsed.collections)) return null;
+    return parsed.collections;
+  } catch {
+    return null;
+  }
+}
+
+function writeCache(userId: string, cols: Collection[]) {
+  try {
+    localStorage.setItem(CACHE_KEY, JSON.stringify({ userId, collections: cols, at: Date.now() }));
+  } catch {
+    // quota exceeded (very large libraries) — cache is best-effort, skip silently
+  }
+}
+
+function clearCache() {
+  try {
+    localStorage.removeItem(CACHE_KEY);
+  } catch {}
 }
 
 export function ListProvider({ children }: { children: React.ReactNode }) {
@@ -102,12 +130,14 @@ export function ListProvider({ children }: { children: React.ReactNode }) {
     if (!session) {
       setCollections([]);
       setActiveCollectionIdState("");
+      clearCache();
       return;
     }
     setLoading(true);
     try {
       const cols = await fetchAllCollections();
       setCollections(cols);
+      writeCache(session.user.id, cols);
       setActiveCollectionIdState((prev) => {
         if (prev && cols.find((c) => c.id === prev)) return prev;
         return cols[0]?.id ?? "";
@@ -119,9 +149,23 @@ export function ListProvider({ children }: { children: React.ReactNode }) {
     }
   }, [session]);
 
+  // Instant paint from cache, then revalidate over the network
   useEffect(() => {
+    if (session) {
+      const cached = readCache(session.user.id);
+      if (cached && cached.length > 0) {
+        setCollections((prev) => (prev.length === 0 ? cached : prev));
+        setActiveCollectionIdState((prev) => prev || (cached[0]?.id ?? ""));
+      }
+    }
     refresh();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [refresh]);
+
+  // Keep the cache in sync with local mutations (add/remove/notes/status)
+  useEffect(() => {
+    if (session && collections.length > 0) writeCache(session.user.id, collections);
+  }, [collections, session]);
 
   const setActiveCollectionId = useCallback((id: string) => {
     setActiveCollectionIdState(id);

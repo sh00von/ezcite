@@ -1,12 +1,15 @@
 import { getUser } from "@/lib/auth/get-user";
 import { NextRequest, NextResponse } from "next/server";
-import { getUserCollections, createCollection } from "@/services/collection";
+import { getUserCollections, getUserCollectionsWithPapers, createCollection } from "@/services/collection";
 
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   const user = await getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
+  if (req.nextUrl.searchParams.get("include") === "papers") {
+    return NextResponse.json(await getUserCollectionsWithPapers(user.id));
+  }
   return NextResponse.json(await getUserCollections(user.id));
 }
 

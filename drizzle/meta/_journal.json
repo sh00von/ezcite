@@ -40,6 +40,12 @@
       "when": 1752710400000,
       "tag": "0006_reading_status",
       "breakpoints": true
+    },{
+      "idx": 6,
+      "version": "7",
+      "when": 1752710500000,
+      "tag": "0006_library_indexes",
+      "breakpoints": true
     }
   ]
 }
