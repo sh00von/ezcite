@@ -13,7 +13,7 @@ export function ListFab() {
   const { collapsed } = useSidebar();
 
   // Hide when empty or already on the list page
-  if (count === 0 || pathname === "/list" || pathname.startsWith("/admin")) return null;
+  if (count === 0 || pathname === "/library" || pathname.startsWith("/admin")) return null;
 
   return (
     <div className={cn(
@@ -28,10 +28,10 @@ export function ListFab() {
           </span>
         </div>
         <Link
-          href="/list"
+          href="/library"
           className="shrink-0 flex items-center justify-center rounded-md bg-primary-foreground text-primary px-4 py-1.5 text-[14px] font-bold hover:bg-white/90 transition-colors shadow-sm"
         >
-          View List
+          View Library
         </Link>
       </div>
     </div>

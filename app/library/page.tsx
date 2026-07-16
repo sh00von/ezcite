@@ -112,7 +112,7 @@ function ListInner() {
     if (current !== activeCollection.id) {
       const next = new URLSearchParams(params.toString());
       next.set("col", activeCollection.id);
-      router.replace(`/list?${next.toString()}`, { scroll: false });
+      router.replace(`/library?${next.toString()}`, { scroll: false });
     }
   }, [activeCollection, params, router]);
 
@@ -222,7 +222,7 @@ function ListInner() {
       : papers.some((p) => p.id === shortId);
 
     if (exists) {
-      toast("Paper is already in your list", "info");
+      toast("Paper is already in your library", "info");
       return;
     }
 
@@ -379,7 +379,7 @@ function ListInner() {
   function openPaper(id: string) {
     const next = new URLSearchParams(params.toString());
     next.set("v", id);
-    router.push(`/list?${next.toString()}`, { scroll: false });
+    router.push(`/library??${next.toString()}`, { scroll: false });
   }
 
   if (!isPending && !session) {
@@ -396,8 +396,8 @@ function ListInner() {
         </p>
         <button
           type="button"
-          onClick={() => signIn.social({ provider: "google", callbackURL: "/list" })}
-          className="flex items-center gap-2 rounded-xl bg-primary px-6 py-3 text-sm font-bold text-primary-foreground hover:bg-primary/90 transition-colors shadow-sm"
+          onClick={() => signIn.social({ provider: "google", callbackURL: "/library" })}
+          className="press flex items-center gap-2 rounded-xl bg-primary px-6 py-3 text-sm font-bold text-primary-foreground hover:bg-primary/90 transition-colors shadow-sm"
         >
           Sign in with Google
         </button>
@@ -406,7 +406,7 @@ function ListInner() {
   }
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-dvh bg-background">
       {showImport && (
         <ImportBibtexDialog
           onClose={() => setShowImport(false)}
@@ -414,7 +414,7 @@ function ListInner() {
             refresh();
             if (count > 0)
               toast(
-                `Imported ${count} paper${count !== 1 ? "s" : ""} to your list`,
+                `Imported ${count} paper${count !== 1 ? "s" : ""} to your library`,
                 "success",
               );
             setShowImport(false);
@@ -422,12 +422,12 @@ function ListInner() {
         />
       )}
       {/* â"€â"€ Content â"€â"€ */}
-      <div className="mx-auto max-w-6xl px-6 py-6">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 py-6">
         {loadingUrlPapers ? (
           <div className="flex flex-col items-center justify-center py-20 gap-3">
             <SpinnerGap className="size-6 animate-spin text-primary" />
             <p className="text-sm text-muted-foreground">
-              Loading shared paper list...
+              Loading shared paper library...
             </p>
           </div>
         ) : (isPending || (session?.user && listLoading)) && activePapers.length === 0 ? (
@@ -476,13 +476,13 @@ function ListInner() {
                   onChange={(e) => setOnboardingInput(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && handleOnboardingAdd()}
                   placeholder="Paste a DOI or OpenAlex ID (e.g. W2741809807)"
-                  className="flex-1 rounded-lg border border-input bg-background px-3 py-2 text-sm outline-none focus:border-ring focus:ring-1 focus:ring-ring transition"
+                  className="min-w-0 flex-1 rounded-lg border border-input bg-background px-3 py-2.5 text-base sm:text-sm outline-none focus:border-ring focus:ring-1 focus:ring-ring transition"
                 />
                 <button
                   type="button"
                   onClick={handleOnboardingAdd}
                   disabled={!onboardingInput.trim() || onboardingLoading}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-60 transition"
+                  className="press inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-60 transition"
                 >
                   {onboardingLoading ? <SpinnerGap className="size-4 animate-spin" /> : <MagnifyingGlass className="size-4" />}
                   Add
@@ -581,8 +581,8 @@ function ListInner() {
                 </p>
                 <button
                   type="button"
-                  onClick={() => signIn.social({ provider: "google", callbackURL: "/list" })}
-                  className="shrink-0 rounded-lg bg-primary px-3 py-2 text-[13px] font-bold text-primary-foreground hover:bg-primary/90 transition-colors"
+                  onClick={() => signIn.social({ provider: "google", callbackURL: "/library" })}
+                  className="press shrink-0 rounded-lg bg-primary px-3 py-2 text-[13px] font-bold text-primary-foreground hover:bg-primary/90 transition-colors"
                 >
                   Sign in
                 </button>
@@ -707,7 +707,7 @@ function ListInner() {
                         value={listSearch}
                         onChange={e => setListSearch(e.target.value)}
                         placeholder="Search saved papers..."
-                        className="w-full rounded-lg border border-border bg-background py-1.5 pl-8 pr-3 text-sm outline-none focus:border-ring focus:ring-1 focus:ring-ring transition"
+                        className="w-full rounded-lg border border-border bg-background py-2 sm:py-1.5 pl-8 pr-3 text-base sm:text-sm outline-none focus:border-ring focus:ring-1 focus:ring-ring transition"
                       />
                     </div>
                   )}
@@ -774,7 +774,7 @@ function ListInner() {
 
                               {/* Actions */}
                               {!sp.isOptimistic && (
-                                <div className="flex shrink-0 items-center gap-0.5">
+                                <div className="flex shrink-0 items-center gap-1 sm:gap-0.5">
                                   <button
                                     type="button"
                                     onClick={() => {
@@ -783,30 +783,30 @@ function ListInner() {
                                     }}
                                     title={readingStatus === "unread" ? "Mark as reading" : readingStatus === "reading" ? "Mark as done" : "Mark as unread"}
                                     className={cn(
-                                      "inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-[10px] font-bold transition-colors duration-200",
+                                      "press inline-flex h-9 sm:h-7 items-center gap-1 rounded-full px-3 sm:px-2.5 text-[11px] sm:text-[10px] font-bold transition-colors duration-200",
                                       readingStatus === "done" && "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/25",
                                       readingStatus === "reading" && "bg-amber-500/15 text-amber-700 dark:text-amber-400 hover:bg-amber-500/25",
                                       readingStatus === "unread" && "bg-muted text-muted-foreground hover:bg-muted/80 hover:text-foreground",
                                     )}
                                   >
-                                    {readingStatus === "done" ? <CheckCircle className="size-3" /> : readingStatus === "reading" ? <BookOpen className="size-3" /> : <BookmarkSimple className="size-3" />}
+                                    {readingStatus === "done" ? <CheckCircle className="size-3.5 sm:size-3" /> : readingStatus === "reading" ? <BookOpen className="size-3.5 sm:size-3" /> : <BookmarkSimple className="size-3.5 sm:size-3" />}
                                     {readingStatus === "done" ? "Done" : readingStatus === "reading" ? "Reading" : "Unread"}
                                   </button>
                                   <button
                                     type="button"
                                     onClick={() => inlineNoteId === sp.id ? setInlineNoteId(null) : openInlineNote(sp)}
                                     title={sp.notes ? "Edit note" : "Add note"}
-                                    className={cn("inline-flex size-8 items-center justify-center rounded-md transition", sp.notes ? "text-primary hover:bg-primary/10" : "text-muted-foreground hover:text-foreground hover:bg-muted")}
+                                    className={cn("press inline-flex size-9 sm:size-8 items-center justify-center rounded-md transition", sp.notes ? "text-primary hover:bg-primary/10" : "text-muted-foreground hover:text-foreground hover:bg-muted")}
                                   >
-                                    <NotePencil className="size-3.5" />
+                                    <NotePencil className="size-4 sm:size-3.5" />
                                   </button>
                                   <button
                                     type="button"
                                     onClick={() => handleDeleteSeed(sp.id)}
-                                    className="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition"
+                                    className="press inline-flex size-9 sm:size-8 items-center justify-center rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition"
                                     title="Remove paper"
                                   >
-                                    <X className="size-3.5" />
+                                    <X className="size-4 sm:size-3.5" />
                                   </button>
                                 </div>
                               )}
@@ -822,7 +822,7 @@ function ListInner() {
                                     onChange={(e) => setInlineNoteText(e.target.value)}
                                     rows={3}
                                     placeholder="What did they do? What did they find? Why does it matter?"
-                                    className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm outline-none focus:border-primary/40 focus:ring-2 focus:ring-primary/10 resize-none transition"
+                                    className="w-full rounded-lg border border-input bg-background px-3 py-2 text-base sm:text-sm outline-none focus:border-primary/40 focus:ring-2 focus:ring-primary/10 resize-none transition"
                                   />
                                   <div className="flex gap-2">
                                     <button type="button" onClick={() => saveInlineNote(sp.id)} disabled={savingNote}
@@ -857,7 +857,7 @@ function ListInner() {
                   {activePapers.length > 3 && (
                     <div className="flex justify-center mt-1 mb-1 relative z-10">
                       <button onClick={() => setShowAllPapers(!showAllPapers)}
-                        className="text-[12px] font-medium text-foreground hover:bg-muted bg-card px-4 py-1.5 rounded-full border border-border shadow-sm transition-colors">
+                        className="press text-[12px] font-medium text-foreground hover:bg-muted bg-card px-4 py-2 rounded-full border border-border shadow-sm transition-colors">
                         {showAllPapers ? "Show less" : `View all ${activePapers.length} papers`}
                       </button>
                     </div>
@@ -1052,7 +1052,7 @@ export default function ListPage() {
     <Suspense
       fallback={
         <div className="flex items-center justify-center py-32 text-sm text-muted-foreground">
-          Loading list...
+          Loading library...
         </div>
       }
     >

@@ -35,7 +35,7 @@ export default function HomePage() {
             Three steps from a topic idea to a fully mapped literature review.
           </p>
 
-          <div className="mt-12 sm:mt-16 grid grid-cols-1 sm:grid-cols-3 gap-8 relative">
+          <div className="stagger mt-12 sm:mt-16 grid grid-cols-1 sm:grid-cols-3 gap-8 relative">
             <div className="hidden sm:block absolute top-5 left-[calc(33%+1rem)] right-[calc(33%+1rem)] h-px bg-border" />
 
             {[
@@ -46,13 +46,13 @@ export default function HomePage() {
               },
               {
                 step: "2",
-                title: "Save papers to your list",
-                desc: "Click the bookmark on any result to add it to your personal list. Add tags and notes to stay organized. Your list is saved automatically in your browser — no account needed.",
+                title: "Save papers to your library",
+                desc: "Click the bookmark on any result to add it to your personal library. Add tags and notes to stay organized. Your library is saved automatically in your browser — no account needed.",
               },
               {
                 step: "3",
                 title: "Explore the citation network",
-                desc: "Go to your List page. EzyCite builds an interactive graph of how your saved papers reference each other. Larger nodes = more influential papers. Click any node to read it. Export your citations when ready.",
+                desc: "Go to your Library. EzyCite builds an interactive graph of how your saved papers reference each other. Larger nodes = more influential papers. Click any node to read it. Export your citations when ready.",
               },
             ].map(({ step, title, desc }) => (
               <div key={step} className="relative flex flex-col gap-3">

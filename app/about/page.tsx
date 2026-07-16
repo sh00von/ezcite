@@ -52,7 +52,7 @@ const SECTIONS = [
   {
     icon: Graph,
     title: "Citation network graph",
-    body: "Save papers to your list and EzyCite automatically builds an interactive citation graph — a visual map showing how your papers reference each other. Node size reflects influence score calculated using PageRank. The bigger the node, the more central that paper is to your research area.",
+    body: "Save papers to your library and EzyCite automatically builds an interactive citation graph — a visual map showing how your papers reference each other. Node size reflects influence score calculated using PageRank. The bigger the node, the more central that paper is to your research area.",
   },
   {
     icon: Sparkle,
@@ -62,12 +62,12 @@ const SECTIONS = [
   {
     icon: UploadSimple,
     title: "Export & import references",
-    body: "Export your saved papers in APA, MLA, Chicago, BibTeX, or RIS format — ready to paste into Word, LaTeX, Zotero, or Mendeley. Already have a .bib file? Import it directly and EzyCite will look up each paper and add it to your list.",
+    body: "Export your saved papers in APA, MLA, Chicago, BibTeX, or RIS format — ready to paste into Word, LaTeX, Zotero, or Mendeley. Already have a .bib file? Import it directly and EzyCite will look up each paper and add it to your library.",
   },
   {
     icon: UserCircle,
     title: "No account needed",
-    body: "Your saved paper list lives in your browser's local storage. Nothing is sent to a server. No login, no tracking, no paywall. Just open EzyCite and start researching.",
+    body: "Your saved paper library lives in your browser's local storage. Nothing is sent to a server. No login, no tracking, no paywall. Just open EzyCite and start researching.",
   },
 ];
 

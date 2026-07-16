@@ -125,7 +125,7 @@ export function ImportBibtexDialog({
             </h2>
             <p className="text-[13px] text-muted-foreground mt-0.5">
               Paste .bib content or upload a file — we&apos;ll look up each
-              paper on OpenAlex and add it to your list.
+              paper on OpenAlex and add it to your library.
             </p>
           </div>
           <button
@@ -197,7 +197,7 @@ export function ImportBibtexDialog({
                   <strong>
                     {importedCount} of {rows.length}
                   </strong>{" "}
-                  papers to your list.
+                  papers to your library.
                 </p>
               </div>
               {rows.map((row, idx) => (
@@ -256,7 +256,7 @@ export function ImportBibtexDialog({
               onClick={() => onImported(importedCount)}
               className="ml-auto rounded-lg bg-primary px-4 py-2 text-[13px] font-semibold text-primary-foreground hover:bg-primary/90 transition"
             >
-              Done — go to list
+              Done — go to Library
             </button>
           )}
         </div>

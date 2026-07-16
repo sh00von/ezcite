@@ -84,7 +84,7 @@ export function PaperCard({ work, className, highlight }: PaperCardProps) {
     }
     const now = await toggle(work);
     toast(
-      now ? "Added to your list" : "Removed from list",
+      now ? "Added to your library" : "Removed from library",
       now ? "success" : "info",
     );
   }
@@ -156,7 +156,7 @@ export function PaperCard({ work, className, highlight }: PaperCardProps) {
                 href={externalUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex size-9 items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+                className="press inline-flex size-10 sm:size-9 items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
                 title="Open paper"
                 data-analytics="open_external_paper"
               >
@@ -169,7 +169,7 @@ export function PaperCard({ work, className, highlight }: PaperCardProps) {
               onClick={handleToggle}
               data-analytics="toggle_paper_list"
               className={cn(
-                "flex items-center gap-1.5 rounded-lg px-3 py-2 text-[13px] font-medium transition-colors",
+                "press flex min-h-10 sm:min-h-0 items-center gap-1.5 rounded-lg px-3 py-2 text-[13px] font-medium transition-colors",
                 added
                   ? "bg-primary text-primary-foreground hover:bg-primary/90"
                   : "border border-border text-muted-foreground hover:border-primary/40 hover:bg-primary/5 hover:text-primary",

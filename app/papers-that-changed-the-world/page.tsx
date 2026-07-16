@@ -290,7 +290,7 @@ export default function PapersThatChangedTheWorldPage() {
             </a>{" "}
             and reflect data at time of publication. Click "Open in EzyCite" on
             any paper to explore its full citation network, find similar papers,
-            and save references to your list.
+            and save references to your library.
           </p>
         </div>
       </div>

@@ -179,6 +179,20 @@
     scroll-behavior: smooth;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    /* Prevent iOS text-size auto-adjust on orientation change */
+    -webkit-text-size-adjust: 100%;
+  }
+
+  /* Kill the grey flash + 300ms delay on tap for interactive elements */
+  a,
+  button,
+  [role="button"],
+  input,
+  select,
+  textarea,
+  label {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
   }
 
   /* All text uses Roboto (Material Design / PageSpeed Insights style). */
@@ -278,5 +292,69 @@
     -webkit-text-fill-color: transparent;
     animation: sweepRightToLeft 2s cubic-bezier(0.16, 1, 0.3, 1) infinite alternate;
     animation-delay: 0.4s;
+  }
+
+  /* ── Reusable entrance: fade + rise, starts hidden ── */
+  .reveal {
+    opacity: 0;
+    animation: fadeInUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+
+  /* Stagger children — apply to a parent, each child eases in later */
+  .stagger > * {
+    opacity: 0;
+    animation: fadeInUp 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+  .stagger > *:nth-child(1) { animation-delay: 0.05s; }
+  .stagger > *:nth-child(2) { animation-delay: 0.10s; }
+  .stagger > *:nth-child(3) { animation-delay: 0.15s; }
+  .stagger > *:nth-child(4) { animation-delay: 0.20s; }
+  .stagger > *:nth-child(5) { animation-delay: 0.25s; }
+  .stagger > *:nth-child(6) { animation-delay: 0.30s; }
+  .stagger > *:nth-child(7) { animation-delay: 0.35s; }
+  .stagger > *:nth-child(8) { animation-delay: 0.40s; }
+
+  /* ── Interaction feedback ── */
+  /* Subtle press-down on tap/click — transform only, no layout shift */
+  .press {
+    transition: transform 0.12s ease-out;
+  }
+  .press:active {
+    transform: scale(0.97);
+  }
+
+  /* Card lift on hover (pointer devices only, so it never sticks on touch) */
+  @media (hover: hover) and (pointer: fine) {
+    .lift {
+      transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+        box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+        border-color 0.2s ease;
+    }
+    .lift:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 10px 24px -8px rgba(0, 0, 0, 0.16);
+    }
+  }
+}
+
+/* ═══════════════════════════════════════════
+   Respect the user's reduced-motion preference.
+   Neutralises decorative motion site-wide while
+   keeping content visible (opacity reset to 1).
+   ═══════════════════════════════════════════ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .reveal,
+  .stagger > *,
+  .animate-fade-in-up {
+    opacity: 1 !important;
   }
 }

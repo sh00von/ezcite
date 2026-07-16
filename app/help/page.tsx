@@ -35,26 +35,26 @@ const STEPS = [
   },
   {
     number: "03",
-    title: "Save papers to your list",
-    body: "Click the bookmark icon on any result or in the paper drawer to add it to your list. The counter in the top nav updates instantly.",
+    title: "Save papers to your library",
+    body: "Click the bookmark icon on any result or in the paper drawer to add it to your library. The counter in the top nav updates instantly.",
     tip: "Tip: Save at least 3–5 papers before building the graph — the more you add, the richer the citation network.",
   },
   {
     number: "04",
     title: "Explore the citation network graph",
-    body: "Go to My List. EzyCite automatically builds a force-directed graph from your saved papers. Each node is a paper — lines between nodes are citation links. Node size = influence (PageRank score).",
+    body: "Go to Library. EzyCite automatically builds a force-directed graph from your saved papers. Each node is a paper — lines between nodes are citation links. Node size = influence (PageRank score).",
     tip: "Tip: Scroll to zoom, drag to pan, click any node to open that paper. Use Fit to reset the view.",
   },
   {
     number: "05",
     title: "Discover similar papers",
-    body: "Below the graph, EzyCite lists suggested papers discovered through bibliographic coupling — papers that share many of the same references as your saved ones. Add them to your list with one click.",
+    body: "Below the graph, EzyCite lists suggested papers discovered through bibliographic coupling — papers that share many of the same references as your saved ones. Add them to your library with one click.",
     tip: "Tip: Adding suggested papers and rebuilding the graph iteratively is the best way to find every important paper in a field.",
   },
   {
     number: "06",
     title: "Export your references",
-    body: "When you're ready, click Export at the bottom of your list. Choose APA, MLA, Chicago, BibTeX, or RIS. Copy to clipboard or download as a file.",
+    body: "When you're ready, click Export at the bottom of your library. Choose APA, MLA, Chicago, BibTeX, or RIS. Copy to clipboard or download as a file.",
     tip: "Tip: Use BibTeX or RIS for LaTeX / Zotero / Mendeley. Use APA or MLA for Word documents.",
   },
 ];
@@ -62,15 +62,15 @@ const STEPS = [
 const FAQS = [
   {
     q: "Can I import papers I already have in Zotero or Mendeley?",
-    a: 'Export your library from Zotero or Mendeley as a .bib file, then click "or import BibTeX" on the home page or the Import BibTeX button on My List. EzyCite will look up each paper by DOI and add it automatically.',
+    a: 'Export your library from Zotero or Mendeley as a .bib file, then click "or import BibTeX" on the home page or the Import BibTeX button in Library. EzyCite will look up each paper by DOI and add it automatically.',
   },
   {
     q: "Why is a paper missing from the graph?",
     a: "The graph uses up to 10 of your saved papers to build the network. If a paper has very few citation links in OpenAlex (common for very new or niche papers), it may appear as an isolated node with no connections.",
   },
   {
-    q: "My list disappeared — what happened?",
-    a: "Your list is stored in your browser's local storage. Clearing browser data, switching browsers, or using private/incognito mode will lose the list. Use the Export button to keep a backup file.",
+    q: "My library disappeared — what happened?",
+    a: "Your library is stored in your browser's local storage. Clearing browser data, switching browsers, or using private/incognito mode will lose the library. Use the Export button to keep a backup file.",
   },
   {
     q: "How do I search by DOI?",

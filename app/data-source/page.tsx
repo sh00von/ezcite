@@ -195,7 +195,7 @@ export default function DataSourcePage() {
             {[
               "Full paper text or PDF files",
               "User accounts or personal information",
-              "Your saved paper list (stored locally in your browser only)",
+              "Your saved paper library (stored locally in your browser only)",
               "Any data beyond what OpenAlex makes publicly available",
             ].map((item) => (
               <li key={item} className="flex items-start gap-2">

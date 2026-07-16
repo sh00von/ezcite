@@ -13,7 +13,7 @@ const FOOTER_LINKS = [
     heading: "Product",
     links: [
       { label: "Search", href: "/" },
-      { label: "My List", href: "/list" },
+      { label: "Library", href: "/library" },
     ],
   },
   {

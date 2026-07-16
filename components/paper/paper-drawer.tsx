@@ -393,7 +393,7 @@ function PaperDrawerContent() {
                     onClick={async () => {
                       const now = await toggle(work);
                       toast(
-                        now ? "Saved to your list" : "Removed from list",
+                        now ? "Saved to your library" : "Removed from library",
                         now ? "success" : "info",
                       );
                     }}
@@ -695,8 +695,8 @@ function PaperDrawerContent() {
                                   const now = await toggle(ref);
                                   toast(
                                     now
-                                      ? "Added to your list"
-                                      : "Removed from list",
+                                      ? "Added to your library"
+                                      : "Removed from library",
                                     now ? "success" : "info",
                                   );
                                 }}
@@ -791,8 +791,8 @@ function PaperDrawerContent() {
                                   const now = await toggle(c);
                                   toast(
                                     now
-                                      ? "Added to your list"
-                                      : "Removed from list",
+                                      ? "Added to your library"
+                                      : "Removed from library",
                                     now ? "success" : "info",
                                   );
                                 }}

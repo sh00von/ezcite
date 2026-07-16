@@ -16,7 +16,7 @@ export function MainWrapper({ children }: { children: React.ReactNode }) {
   return (
     <main
       className={cn(
-        "min-h-screen",
+        "min-h-dvh",
         "pt-16",
         "lg:pt-0",
         collapsed ? "lg:ml-[56px]" : "lg:ml-[220px]",

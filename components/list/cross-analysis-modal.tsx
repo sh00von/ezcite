@@ -121,7 +121,7 @@ export function CrossAnalysisModal({
 
   async function fetchUsage() {
     try {
-      const r = await fetch("/api/list/cross-analysis");
+      const r = await fetch("/api/library/cross-analysis");
       if (r.ok) setUsage(await r.json());
     } catch {
       // ignore
@@ -154,7 +154,7 @@ export function CrossAnalysisModal({
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch("/api/list/cross-analysis", {
+      const res = await fetch("/api/library/cross-analysis", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ papers: payload }),

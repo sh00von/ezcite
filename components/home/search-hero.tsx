@@ -34,7 +34,12 @@ export function SearchHero() {
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    inputRef.current?.focus();
+    // Only autofocus on pointer/large screens. On touch devices this would
+    // pop the on-screen keyboard and scroll the hero off-view on page load.
+    const isTouch =
+      typeof window !== "undefined" &&
+      (window.matchMedia("(pointer: coarse)").matches || window.innerWidth < 1024);
+    if (!isTouch) inputRef.current?.focus();
   }, []);
 
   function handleSearch(e: React.FormEvent) {
@@ -57,7 +62,7 @@ export function SearchHero() {
           onClose={() => setShowImport(false)}
           onImported={() => {
             setShowImport(false);
-            router.push("/list");
+            router.push("/library");
           }}
         />
       )}
@@ -77,7 +82,7 @@ export function SearchHero() {
               <button
                 type="submit"
                 disabled={!query.trim()}
-                className="mr-2 flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2.5 text-[13px] font-semibold text-primary-foreground hover:bg-primary/90 transition disabled:opacity-40"
+                className="press mr-2 flex min-h-11 items-center gap-1.5 rounded-lg bg-primary px-4 py-2.5 text-[13px] font-semibold text-primary-foreground hover:bg-primary/90 transition disabled:opacity-40"
               >
                 <MagnifyingGlass className="size-3.5" />
                 Search
@@ -188,7 +193,7 @@ export function SearchHero() {
             key={suggestion}
             type="button"
             onClick={() => setQuery(suggestion)}
-            className="rounded-full border border-border px-3 py-2 text-[13px] text-muted-foreground hover:border-foreground/30 hover:text-foreground transition"
+            className="press rounded-full border border-border px-3 py-2 text-[13px] text-muted-foreground hover:border-foreground/30 hover:text-foreground transition"
           >
             {suggestion}
           </button>

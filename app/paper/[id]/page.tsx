@@ -123,7 +123,7 @@ export default function PaperDetailPage({
       actions={
         <>
           <Link
-            href={`/list?ids=${openAlexIdToShort(work.id)}`}
+            href={`/library?ids=${openAlexIdToShort(work.id)}`}
             className="flex items-center gap-1.5 rounded-lg border border-border px-3.5 py-2 text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
           >
             <Graph className="size-4" />

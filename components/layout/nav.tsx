@@ -24,7 +24,7 @@ import { trackEvent } from "@/hooks/use-analytics";
 
 const NAV_ITEMS = [
   { href: "/", label: "Home", icon: House },
-  { href: "/list", label: "My List", icon: ListBullets },
+  { href: "/library", label: "Library", icon: ListBullets },
 ];
 
 // ─── Sidebar row — consistent icon+label layout ───────────────────────────────
@@ -150,7 +150,7 @@ function MobileNav({
                 >
                   <Icon weight={iconWeight} className="size-4" />
                   <span className="hidden sm:inline">{label}</span>
-                  {href === "/list" && mounted && (
+                  {href === "/library" && mounted && (
                     <span className={cn(
                       "ml-0.5 flex items-center justify-center rounded-full text-[9px] font-bold transition-colors",
                       count === 0
@@ -216,7 +216,7 @@ function DesktopSidebar({ authButton }: { authButton?: React.ReactNode }) {
               {/* Icon with badge overlay */}
               <span className="relative shrink-0">
                 <Icon weight={iconWeight} className="size-4" />
-                {href === "/list" && mounted && (
+                {href === "/library" && mounted && (
                   <span className={cn(
                     "absolute -top-1.5 -right-1.5 flex items-center justify-center rounded-full text-[8px] font-bold leading-none",
                     count === 0
@@ -236,7 +236,7 @@ function DesktopSidebar({ authButton }: { authButton?: React.ReactNode }) {
                 {label}
               </span>
               {/* Inline count badge (expanded only, complements icon badge) */}
-              {href === "/list" && !collapsed && mounted && count > 0 && (
+              {href === "/library" && !collapsed && mounted && count > 0 && (
                 <span className="ml-auto flex size-4 items-center justify-center rounded-full bg-primary text-[9px] font-bold text-primary-foreground shrink-0">
                   {count}
                 </span>

@@ -77,7 +77,7 @@ export function ExportDialog({
     <Dialog
       open={open}
       onClose={onClose}
-      title="Export list"
+      title="Export library"
       description={`${papers.length} paper${papers.length !== 1 ? "s" : ""}`}
       className="max-w-lg"
     >

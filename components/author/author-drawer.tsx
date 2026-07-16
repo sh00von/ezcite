@@ -173,7 +173,7 @@ function AuthorDrawerContent() {
                               ? "bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm"
                               : "bg-muted text-muted-foreground hover:bg-primary/10 hover:text-primary"
                           )}
-                          title={isSaved ? "Remove from list" : "Save paper"}
+                          title={isSaved ? "Remove from library" : "Save paper"}
                         >
                           <BookmarkSimple className="size-4" weight={isSaved ? "fill" : "regular"} />
                         </button>

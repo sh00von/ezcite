@@ -29,8 +29,8 @@ const FAQS = [
     a: "Yes, completely free. EzyCite is powered by OpenAlex, the world's largest open scholarly database with 250M+ works. No paywalls, no sign-up required to search.",
   },
   {
-    q: "Where is my saved paper list stored?",
-    a: "Your list is saved in your browser automatically — no account needed to get started. Sign in with Google to sync your library to the cloud, access it from any device, and share collections with others via a link.",
+    q: "Where is my saved paper library stored?",
+    a: "Your library is saved in your browser automatically — no account needed to get started. Sign in with Google to sync it to the cloud, access it from any device, and share collections with others via a link.",
   },
 ];
 
