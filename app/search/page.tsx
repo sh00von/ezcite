@@ -305,7 +305,7 @@ function SearchInner() {
       active = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [router, doSearch, searchParams.toString()]);
+  }, [router, doSearch, (() => { const p = new URLSearchParams(searchParams.toString()); p.delete("v"); return p.toString(); })()]);
 
   function runSearch(q: string) {
     const f = buildFilters(q);

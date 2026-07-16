@@ -1,7 +1,16 @@
 "use client";
 
-import { BookOpen, BookmarkSimple, CheckCircle, NotePencil } from "@phosphor-icons/react";
-import type { SavedPaper } from "@/lib/types";
+import {
+  BookmarkSimple,
+  BookOpen,
+  CheckCircle,
+  DownloadSimple,
+  NotePencil,
+  SpinnerGap,
+} from "@phosphor-icons/react";
+import { useCallback, useRef, useState } from "react";
+import { notesToDocx, notesToMarkdown, notesToText, downloadBlob } from "@/lib/notes-export";
+import type { CitationStyle, SavedPaper } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const STATUS_STYLES = {
@@ -10,112 +19,189 @@ const STATUS_STYLES = {
   unread: { label: "Unread", icon: BookmarkSimple, className: "bg-muted text-muted-foreground" },
 };
 
-export function NotesView({
-  papers,
-  onOpenPaper,
-  onEditNote,
-}: {
-  papers: SavedPaper[];
-  onOpenPaper: (id: string) => void;
-  onEditNote: (paper: SavedPaper) => void;
-}) {
-  if (papers.length === 0) return null;
+const CITATION_STYLES: CitationStyle[] = ["apa", "mla", "chicago", "harvard", "ieee"];
 
-  const withNotes = papers.filter((p) => p.notes?.trim());
-  const withoutNotes = papers.filter((p) => !p.notes?.trim());
+function NoteCard({
+  paper,
+  onSave,
+  onOpenPaper,
+}: {
+  paper: SavedPaper;
+  onSave: (paperId: string, notes: string) => Promise<void>;
+  onOpenPaper: (id: string) => void;
+}) {
+  const [value, setValue] = useState(paper.notes ?? "");
+  const [saving, setSaving] = useState(false);
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastSaved = useRef(paper.notes ?? "");
+
+  const status = STATUS_STYLES[paper.readingStatus ?? "unread"];
+  const Icon = status.icon;
+  const year = paper.work.publication_year;
+  const authors = paper.work.authorships?.slice(0, 3).map((a) => a.author.display_name) ?? [];
+  const moreAuthors = (paper.work.authorships?.length ?? 0) - 3;
+
+  const save = useCallback(async (text: string) => {
+    if (text === lastSaved.current) return;
+    setSaving(true);
+    await onSave(paper.id, text);
+    lastSaved.current = text;
+    setSaving(false);
+  }, [paper.id, onSave]);
+
+  const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    const text = e.target.value;
+    setValue(text);
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    debounceRef.current = setTimeout(() => save(text), 1500);
+  };
+
+  const handleBlur = () => {
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    save(value);
+  };
 
   return (
-    <div>
-      <div className="flex items-center gap-2 mb-3">
-        <NotePencil className="size-4 text-primary shrink-0" />
-        <div>
-          <p className="text-sm font-semibold text-foreground">Notes overview</p>
-          <p className="text-[11px] text-muted-foreground">
-            {withNotes.length} of {papers.length} papers have notes · click to open or edit
+    <div className="rounded-xl border border-border bg-card p-4 flex flex-col gap-3">
+      {/* Header */}
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex-1 min-w-0">
+          <button
+            type="button"
+            onClick={() => onOpenPaper(paper.id)}
+            className="text-sm font-semibold text-foreground hover:text-primary hover:underline text-left leading-snug transition-colors line-clamp-2"
+          >
+            {paper.work.display_name || paper.work.title}
+          </button>
+          <p className="mt-0.5 text-[11px] text-muted-foreground">
+            {authors.join(", ")}
+            {moreAuthors > 0 && <span className="opacity-60"> +{moreAuthors}</span>}
+            {year ? ` · ${year}` : ""}
           </p>
         </div>
+        <span className={cn("shrink-0 inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-bold", status.className)}>
+          <Icon className="size-2.5" />
+          {status.label}
+        </span>
       </div>
 
-      <div className="rounded-lg border border-border overflow-hidden">
-      <table className="w-full text-left">
-        <thead>
-          <tr className="border-b border-border bg-muted/30">
-            <th className="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-muted-foreground w-[30%]">Paper</th>
-            <th className="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-muted-foreground w-[14%]">Status</th>
-            <th className="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-muted-foreground w-[56%]">Your notes</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-border/60">
-          {papers.map((sp) => {
-            const status = STATUS_STYLES[sp.readingStatus ?? "unread"];
-            const Icon = status.icon;
-            const year = sp.work.publication_year;
-            const firstAuthor = sp.work.authorships?.[0]?.author.display_name ?? "";
+      {/* Note textarea */}
+      <div className="relative">
+        <textarea
+          value={value}
+          onChange={handleChange}
+          onBlur={handleBlur}
+          placeholder="What did they do? What did they find? Why does it matter?"
+          rows={4}
+          className="w-full resize-none rounded-lg border border-border bg-muted/30 px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground/60 outline-none focus:border-primary/40 focus:ring-1 focus:ring-primary/10 transition"
+        />
+        {saving && (
+          <span className="absolute bottom-2 right-2 flex items-center gap-1 text-[10px] text-muted-foreground">
+            <SpinnerGap className="size-2.5 animate-spin" /> Saving…
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
 
-            return (
-              <tr key={sp.id} className="group hover:bg-muted/20 transition-colors">
-                {/* Title + meta */}
-                <td className="px-4 py-3 align-top">
-                  <button
-                    type="button"
-                    onClick={() => onOpenPaper(sp.id)}
-                    className="text-[12px] font-semibold text-foreground hover:text-primary text-left leading-snug line-clamp-2 transition-colors"
-                  >
-                    {sp.work.display_name || sp.work.title}
-                  </button>
-                  {(firstAuthor || year) && (
-                    <p className="mt-0.5 text-[11px] text-muted-foreground">
-                      {firstAuthor}
-                      {firstAuthor && year ? " · " : ""}
-                      {year}
-                    </p>
+export function NotesView({
+  papers,
+  onSave,
+  onOpenPaper,
+}: {
+  papers: SavedPaper[];
+  onSave: (paperId: string, notes: string) => Promise<void>;
+  onOpenPaper: (id: string) => void;
+}) {
+  const [citationStyle, setCitationStyle] = useState<CitationStyle>("apa");
+  const [exporting, setExporting] = useState(false);
+
+  const withNotes = papers.filter((p) => p.notes?.trim());
+
+  async function handleExport(format: "md" | "txt" | "docx") {
+    setExporting(true);
+    try {
+      const name = `research-notes`;
+      if (format === "md") {
+        const text = notesToMarkdown(papers, citationStyle);
+        downloadBlob(new Blob([text], { type: "text/markdown" }), `${name}.md`);
+      } else if (format === "txt") {
+        const text = notesToText(papers, citationStyle);
+        downloadBlob(new Blob([text], { type: "text/plain" }), `${name}.txt`);
+      } else {
+        const blob = await notesToDocx(papers, citationStyle);
+        downloadBlob(blob, `${name}.docx`);
+      }
+    } finally {
+      setExporting(false);
+    }
+  }
+
+  if (papers.length === 0) return null;
+
+  return (
+    <div className="flex flex-col gap-4">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <NotePencil className="size-4 text-primary shrink-0" />
+          <div>
+            <p className="text-sm font-semibold text-foreground">Notes</p>
+            <p className="text-[11px] text-muted-foreground">
+              {withNotes.length} of {papers.length} papers have notes
+            </p>
+          </div>
+        </div>
+
+        {/* Export controls */}
+        {withNotes.length > 0 && (
+          <div className="flex items-center gap-2 flex-wrap">
+            <div className="flex items-center gap-1 rounded-lg border border-border p-0.5">
+              {CITATION_STYLES.map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  onClick={() => setCitationStyle(s)}
+                  className={cn(
+                    "rounded-md px-2 py-1 text-[11px] font-semibold uppercase transition-colors",
+                    citationStyle === s
+                      ? "bg-primary text-primary-foreground"
+                      : "text-muted-foreground hover:text-foreground",
                   )}
-                </td>
+                >
+                  {s}
+                </button>
+              ))}
+            </div>
+            <div className="flex items-center gap-1">
+              {(["docx", "md", "txt"] as const).map((fmt) => (
+                <button
+                  key={fmt}
+                  type="button"
+                  disabled={exporting}
+                  onClick={() => handleExport(fmt)}
+                  className="inline-flex items-center gap-1 rounded-lg border border-border bg-background px-2.5 py-1.5 text-[11px] font-medium text-foreground hover:bg-muted transition-colors disabled:opacity-50"
+                >
+                  {exporting ? <SpinnerGap className="size-3 animate-spin" /> : <DownloadSimple className="size-3" />}
+                  {fmt === "docx" ? "Word" : fmt === "md" ? "Markdown" : "Text"}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
 
-                {/* Reading status */}
-                <td className="px-4 py-3 align-top">
-                  <span className={cn("inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-bold", status.className)}>
-                    <Icon className="size-2.5" />
-                    {status.label}
-                  </span>
-                </td>
-
-                {/* Note */}
-                <td className="px-4 py-3 align-top">
-                  {sp.notes?.trim() ? (
-                    <button
-                      type="button"
-                      onClick={() => onEditNote(sp)}
-                      className="text-[12px] text-foreground/80 leading-relaxed text-left hover:text-foreground line-clamp-4 transition-colors"
-                    >
-                      {sp.notes}
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => onEditNote(sp)}
-                      className="text-[11px] text-muted-foreground/50 italic hover:text-muted-foreground transition-colors"
-                    >
-                      + add note
-                    </button>
-                  )}
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-
-      {withoutNotes.length > 0 && withNotes.length > 0 && (
-        <p className="border-t border-border px-4 py-2 text-[11px] text-muted-foreground/70">
-          Tip: click &ldquo;+&rdquo; to add notes for the remaining {withoutNotes.length} paper{withoutNotes.length !== 1 ? "s" : ""} — your notes are what you&rsquo;ll write from.
-        </p>
-      )}
-      {withNotes.length === 0 && (
-        <p className="border-t border-border px-4 py-2 text-[11px] text-muted-foreground/70">
-          No notes yet. After reading each paper, add a note: what did they do? What did they find? Why does it matter?
-        </p>
-      )}
+      {/* Cards */}
+      <div className="grid grid-cols-1 gap-3">
+        {papers.map((paper) => (
+          <NoteCard
+            key={paper.id}
+            paper={paper}
+            onSave={onSave}
+            onOpenPaper={onOpenPaper}
+          />
+        ))}
       </div>
     </div>
   );

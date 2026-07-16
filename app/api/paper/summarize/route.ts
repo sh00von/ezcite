@@ -13,7 +13,7 @@ export async function GET() {
   const user = await getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  return NextResponse.json(await getSummaryUsage(user.id));
+  return NextResponse.json(await getSummaryUsage(user.id, user.email));
 }
 
 export async function POST(req: NextRequest) {
@@ -43,7 +43,7 @@ export async function POST(req: NextRequest) {
   const cached = await getCachedSummary(input.paperId);
   if (cached) return NextResponse.json(cached);
 
-  const result = await generateSummary(user.id, input);
+  const result = await generateSummary(user.id, input, user.email);
   if ("error" in result) {
     const status = result.error.includes("Daily limit") ? 429 : 502;
     return NextResponse.json({ error: result.error }, { status });

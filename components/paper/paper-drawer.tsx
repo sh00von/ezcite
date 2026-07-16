@@ -72,12 +72,15 @@ function PaperDrawerContent() {
   const [exportOpen, setExportOpen] = useState(false);
   const [citeCopied, setCiteCopied] = useState(false);
   const [notesValue, setNotesValue] = useState("");
+  const [manualAbstract, setManualAbstract] = useState("");
+  const [showAbstractInput, setShowAbstractInput] = useState(false);
 
   // Quick Breakdown cycling loader state
   const [summaryStatusIdx, setSummaryStatusIdx] = useState(0);
   const [summaryProgress, setSummaryProgress] = useState(0);
   const summaryStatusTimer = useRef<ReturnType<typeof setInterval> | null>(null);
   const summaryProgressTimer = useRef<ReturnType<typeof setInterval> | null>(null);
+  const summaryRef = useRef<HTMLElement>(null);
 
   const BREAKDOWN_STEPS = [
     { icon: "📄", text: "Reading the paper abstract…" },
@@ -154,6 +157,8 @@ function PaperDrawerContent() {
       setSummary(null);
       setSummaryError("");
       setSummaryPanelOpen(false);
+      setManualAbstract("");
+      setShowAbstractInput(false);
       setRefsPage(1);
       setCitingPage(1);
       try {
@@ -233,7 +238,7 @@ function PaperDrawerContent() {
     setSummaryLoading(true);
     setSummaryError("");
     try {
-      const abstract = reconstructAbstract(work.abstract_inverted_index);
+      const abstract = reconstructAbstract(work.abstract_inverted_index) || manualAbstract.trim();
       if (!abstract) {
         setSummaryError("This paper does not have an abstract available for AI summarization.");
         setSummaryLoading(false);
@@ -530,18 +535,63 @@ function PaperDrawerContent() {
 
               {/* Abstract */}
               {(() => {
-                const abstract = reconstructAbstract(
-                  work.abstract_inverted_index,
-                );
-                if (!abstract) return null;
+                const abstract = reconstructAbstract(work.abstract_inverted_index);
+                if (abstract) {
+                  return (
+                    <section>
+                      <h2 className="mb-2 flex items-center gap-1.5 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+                        <Article className="size-3.5" /> Abstract
+                      </h2>
+                      <p className="text-sm leading-relaxed text-foreground/80">{abstract}</p>
+                    </section>
+                  );
+                }
                 return (
                   <section>
                     <h2 className="mb-2 flex items-center gap-1.5 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
                       <Article className="size-3.5" /> Abstract
                     </h2>
-                    <p className="text-sm leading-relaxed text-foreground/80">
-                      {abstract}
-                    </p>
+                    {manualAbstract && !showAbstractInput ? (
+                      <div className="flex flex-col gap-2">
+                        <p className="text-sm leading-relaxed text-foreground/80">{manualAbstract}</p>
+                        <button
+                          type="button"
+                          onClick={() => setShowAbstractInput(true)}
+                          className="self-start text-xs text-muted-foreground hover:text-foreground underline transition-colors"
+                        >
+                          Edit
+                        </button>
+                      </div>
+                    ) : showAbstractInput ? (
+                      <div className="flex flex-col gap-2">
+                        <textarea
+                          autoFocus
+                          value={manualAbstract}
+                          onChange={(e) => setManualAbstract(e.target.value)}
+                          placeholder="Paste the abstract here to enable Quick Breakdown…"
+                          rows={5}
+                          className="w-full resize-none rounded-lg border border-border bg-muted/30 px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground outline-none focus:border-ring focus:ring-1 focus:ring-ring transition"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowAbstractInput(false)}
+                          className="self-start rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:bg-primary/90 transition"
+                        >
+                          Save
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="flex items-center gap-2">
+                        <p className="text-sm text-muted-foreground italic">No abstract available.</p>
+                        <button
+                          type="button"
+                          onClick={() => setShowAbstractInput(true)}
+                          className="text-xs font-medium text-primary hover:underline transition-colors"
+                        >
+                          + Add manually
+                        </button>
+                      </div>
+                    )}
                   </section>
                 );
               })()}
@@ -568,22 +618,22 @@ function PaperDrawerContent() {
                 </section>
               )}
 
-              {/* Notes & Tags — only when saved */}
-              {isSaved && (
-                <section className="flex flex-col gap-4">
-                  <div>
-                    <h2 className="mb-2 flex items-center gap-1.5 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-                      <Article className="size-3.5" /> Notes
-                    </h2>
+              {/* Notes — always visible */}
+              <section className="flex flex-col gap-2">
+                <h2 className="flex items-center gap-1.5 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+                  <Article className="size-3.5" /> Notes
+                </h2>
+                {isSaved ? (
+                  <>
                     <textarea
                       value={notesValue}
                       onChange={e => { if (e.target.value.length <= 2000) { setNotesValue(e.target.value); setNoteSaved(false); } }}
-                      placeholder="Add your notes about this paper…"
-                      rows={3}
+                      placeholder="What did they do? What did they find? Why does it matter?"
+                      rows={4}
                       maxLength={2000}
                       className="w-full resize-none rounded-lg border border-border bg-muted/30 px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground outline-none focus:border-ring focus:ring-1 focus:ring-ring transition"
                     />
-                    <div className="mt-2 flex items-center justify-between">
+                    <div className="flex items-center justify-between">
                       {notesValue.length > 1800 && (
                         <p className="text-xs text-muted-foreground">{notesValue.length}/2000</p>
                       )}
@@ -598,14 +648,125 @@ function PaperDrawerContent() {
                         }}
                         className="ml-auto inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition"
                       >
-                        {savingNote ? (
-                          <SpinnerGap className="size-3 animate-spin" />
-                        ) : noteSaved ? (
-                          <Check className="size-3" weight="bold" />
-                        ) : null}
+                        {savingNote ? <SpinnerGap className="size-3 animate-spin" /> : noteSaved ? <Check className="size-3" weight="bold" /> : null}
                         {savingNote ? "Saving…" : noteSaved ? "Saved!" : "Save note"}
                       </button>
                     </div>
+                  </>
+                ) : (
+                  <p className="text-sm text-muted-foreground italic">
+                    Save this paper to your library to add notes.
+                  </p>
+                )}
+              </section>
+
+              {/* Inline Quick Breakdown panel */}
+              {summaryPanelOpen && (
+                <section ref={summaryRef} className="rounded-xl border border-border bg-muted/30 overflow-hidden">
+                  <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-muted/40">
+                    <div className="flex items-center gap-2">
+                      <Sparkle className="size-4 text-primary" weight="fill" />
+                      <span className="text-sm font-bold">Quick Breakdown</span>
+                      <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-amber-600 dark:text-amber-400">Beta</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setSummaryPanelOpen(false)}
+                      className="flex size-7 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+                    >
+                      <X className="size-4" />
+                    </button>
+                  </div>
+
+                  <div className="p-4">
+                    {summaryLoading ? (
+                      <div className="flex flex-col items-center justify-center py-8 gap-4 px-2">
+                        <div className="relative flex size-10 items-center justify-center rounded-xl bg-primary/10">
+                          <Sparkle className="size-5 text-primary animate-pulse" weight="fill" />
+                          <span className="absolute inset-0 rounded-xl ring-2 ring-primary/30 animate-ping" />
+                        </div>
+                        <div className="text-center flex flex-col items-center gap-1">
+                          <p key={summaryStatusIdx} className="text-sm font-medium text-foreground animate-fade-in-up">
+                            <span className="mr-1.5">{BREAKDOWN_STEPS[summaryStatusIdx].icon}</span>
+                            {BREAKDOWN_STEPS[summaryStatusIdx].text}
+                          </p>
+                          <p className="text-xs text-muted-foreground">may take ~10 s</p>
+                        </div>
+                        <div className="w-full max-w-[200px]">
+                          <div className="h-1 w-full rounded-full bg-muted overflow-hidden">
+                            <div className="h-full rounded-full bg-primary transition-all duration-100 ease-out" style={{ width: `${summaryProgress}%` }} />
+                          </div>
+                          <div className="mt-1 flex justify-between text-[10px] text-muted-foreground">
+                            <span>Step {Math.min(summaryStatusIdx + 1, BREAKDOWN_STEPS.length)}/{BREAKDOWN_STEPS.length}</span>
+                            <span>{Math.round(summaryProgress)}%</span>
+                          </div>
+                        </div>
+                      </div>
+                    ) : summaryError ? (
+                      <div className="flex flex-col items-center py-6 gap-3 text-center">
+                        <p className="text-sm text-destructive">{summaryError}</p>
+                        {!summaryError.includes("Daily limit") && (
+                          <button type="button" onClick={handleSummarize} className="rounded-lg border border-border px-4 py-2 text-sm font-semibold hover:bg-muted transition-colors">
+                            Try again
+                          </button>
+                        )}
+                      </div>
+                    ) : summary ? (
+                      <div className="flex flex-col gap-2">
+                        {([
+                          { key: "contribution", label: "Contribution", color: "bg-blue-500/10 text-blue-700 dark:text-blue-400" },
+                          { key: "method", label: "Method", color: "bg-violet-500/10 text-violet-700 dark:text-violet-400" },
+                          { key: "result", label: "Result", color: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400" },
+                          { key: "limitation", label: "Limitation", color: "bg-amber-500/10 text-amber-700 dark:text-amber-400" },
+                        ] as const).map(({ key, label, color }) => (
+                          <div key={key} className="py-2.5 border-b border-border last:border-0">
+                            <span className={`inline-block text-[11px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-full mb-1.5 ${color}`}>{label}</span>
+                            <p className="text-sm text-foreground leading-relaxed">{summary[key]}</p>
+                          </div>
+                        ))}
+                      </div>
+                    ) : !session?.user ? (
+                      <div className="flex flex-col items-center py-8 gap-4 text-center">
+                        <div className="flex size-10 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+                          <Sparkle className="size-5" weight="fill" />
+                        </div>
+                        <div>
+                          <p className="text-sm font-semibold text-foreground mb-1">Sign in to use Quick Breakdown</p>
+                          <p className="text-[13px] text-muted-foreground max-w-[240px]">Free — 10 breakdowns/day.</p>
+                        </div>
+                        <button type="button" onClick={() => signIn.social({ provider: "google", callbackURL: pathname })} className="flex items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground hover:bg-primary/90 transition-colors">
+                          Sign in with Google
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="flex flex-col items-center py-6 gap-4 text-center">
+                        <p className="text-[13px] text-muted-foreground max-w-[260px]">
+                          Get a structured breakdown of this paper's contribution, method, result, and limitations.
+                        </p>
+                        <button
+                          type="button"
+                          onClick={handleSummarize}
+                          disabled={summaryUsage?.remaining === 0}
+                          className="flex items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                        >
+                          <Sparkle className="size-4" />
+                          {summaryUsage?.remaining === 0 ? "Daily limit reached" : "Generate Breakdown"}
+                        </button>
+                        {summaryUsage && (
+                          <div className="w-full max-w-[200px] space-y-1.5">
+                            <div className="h-1.5 w-full rounded-full bg-muted overflow-hidden">
+                              <div
+                                className={`h-full rounded-full transition-all ${summaryUsage.remaining === 0 ? "bg-destructive" : summaryUsage.remaining <= 3 ? "bg-amber-500" : "bg-primary"}`}
+                                style={{ width: `${Math.min((summaryUsage.used / (summaryUsage.limit === Infinity ? 1 : summaryUsage.limit)) * 100, 100)}%` }}
+                              />
+                            </div>
+                            <p className="text-[11px] text-muted-foreground">
+                              {summaryUsage.limit === Infinity ? "Unlimited breakdowns" : `${summaryUsage.used}/${summaryUsage.limit} breakdowns used today`}
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
                 </section>
               )}
@@ -838,169 +999,28 @@ function PaperDrawerContent() {
         </div>
 
         {/* Floating Quick Breakdown button */}
-        {work && (
+        {work && !summaryPanelOpen && (
           <button
             type="button"
             onClick={() => {
-              const next = !summaryPanelOpen;
-              setSummaryPanelOpen(next);
-              if (next) {
-                trackEvent("ai_breakdown_open", { paperId: workShortId });
-                if (session?.user) {
-                  fetch("/api/paper/summarize")
-                    .then((r) => r.json())
-                    .then((d) => setSummaryUsage(d))
-                    .catch(() => {});
-                }
+              setSummaryPanelOpen(true);
+              trackEvent("ai_breakdown_open", { paperId: workShortId });
+              if (session?.user) {
+                fetch("/api/paper/summarize")
+                  .then((r) => r.json())
+                  .then((d) => {
+                    setSummaryUsage(d);
+                    if (!summary && !summaryLoading) handleSummarize();
+                  })
+                  .catch(() => { if (!summary && !summaryLoading) handleSummarize(); });
               }
+              setTimeout(() => summaryRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
             }}
             className="absolute bottom-6 right-6 z-20 flex items-center gap-2 rounded-full bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground shadow-lg hover:bg-primary/90 transition-all hover:scale-105 hover:shadow-xl"
           >
             <Sparkle className="size-4" weight="fill" />
             Quick Breakdown
           </button>
-        )}
-
-        {/* Slide-up AI summary panel */}
-        {work && summaryPanelOpen && (
-          <div className="absolute inset-x-0 bottom-0 z-30 flex flex-col border-t border-border bg-card shadow-[0_-12px_40px_-10px_rgba(0,0,0,0.15)] dark:shadow-[0_-12px_40px_-10px_rgba(0,0,0,0.4)] animate-in slide-in-from-bottom duration-200">
-            {/* Panel header */}
-            <div className="flex items-center justify-between px-6 py-4 border-b border-border bg-muted/40">
-              <div className="flex items-center gap-2">
-                <Sparkle className="size-4 text-primary" weight="fill" />
-                <span className="text-sm font-bold">Quick Breakdown</span>
-                <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-amber-600 dark:text-amber-400">Beta</span>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSummaryPanelOpen(false)}
-                className="flex size-7 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
-              >
-                <X className="size-4" />
-              </button>
-            </div>
-
-            {/* Panel content */}
-            <div className="overflow-y-auto max-h-[60vh] p-6">
-              {summaryLoading ? (
-                <div className="flex flex-col items-center justify-center py-10 gap-5 px-2">
-                  {/* Animated icon */}
-                  <div className="relative flex size-12 items-center justify-center rounded-xl bg-primary/10">
-                    <Sparkle className="size-6 text-primary animate-pulse" weight="fill" />
-                    <span className="absolute inset-0 rounded-xl ring-2 ring-primary/30 animate-ping" />
-                  </div>
-
-                  {/* Cycling status */}
-                  <div className="text-center min-h-[40px] flex flex-col items-center gap-1">
-                    <p
-                      key={summaryStatusIdx}
-                      className="text-sm font-medium text-foreground animate-fade-in-up"
-                    >
-                      <span className="mr-1.5">{BREAKDOWN_STEPS[summaryStatusIdx].icon}</span>
-                      {BREAKDOWN_STEPS[summaryStatusIdx].text}
-                    </p>
-                    <p className="text-xs text-muted-foreground">Quick Breakdown · may take ~10 s</p>
-                  </div>
-
-                  {/* Progress bar */}
-                  <div className="w-full max-w-[220px]">
-                    <div className="h-1 w-full rounded-full bg-muted overflow-hidden">
-                      <div
-                        className="h-full rounded-full bg-primary transition-all duration-100 ease-out"
-                        style={{ width: `${summaryProgress}%` }}
-                      />
-                    </div>
-                    <div className="mt-1.5 flex justify-between text-[10px] text-muted-foreground">
-                      <span>Step {Math.min(summaryStatusIdx + 1, BREAKDOWN_STEPS.length)}/{BREAKDOWN_STEPS.length}</span>
-                      <span>{Math.round(summaryProgress)}%</span>
-                    </div>
-                  </div>
-                </div>
-              ) : summaryError ? (
-                <div className="flex flex-col items-center justify-center py-8 gap-4 text-center">
-                  <p className="text-sm text-destructive">{summaryError}</p>
-                  {!summaryError.includes("Daily limit") && (
-                    <button
-                      type="button"
-                      onClick={handleSummarize}
-                      className="rounded-lg border border-border px-4 py-2 text-sm font-semibold hover:bg-muted transition-colors"
-                    >
-                      Try again
-                    </button>
-                  )}
-                </div>
-              ) : summary ? (
-                <div className="flex flex-col gap-3">
-                  {(
-                    [
-                      { key: "contribution", label: "Contribution", color: "bg-blue-500/10 text-blue-700 dark:text-blue-400" },
-                      { key: "method", label: "Method", color: "bg-violet-500/10 text-violet-700 dark:text-violet-400" },
-                      { key: "result", label: "Result", color: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400" },
-                      { key: "limitation", label: "Limitation", color: "bg-amber-500/10 text-amber-700 dark:text-amber-400" },
-                    ] as const
-                  ).map(({ key, label, color }) => (
-                    <div key={key} className="py-3 border-b border-border last:border-0">
-                      <span className={`inline-block text-[11px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-full mb-2 ${color}`}>
-                        {label}
-                      </span>
-                      <p className="text-sm text-foreground leading-relaxed">{summary[key]}</p>
-                    </div>
-                  ))}
-                </div>
-              ) : !session?.user ? (
-
-                <div className="flex flex-col items-center justify-center py-10 gap-4 text-center">
-                  <div className="flex size-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-                    <Sparkle className="size-6" weight="fill" />
-                  </div>
-                  <div>
-                    <p className="text-sm font-semibold text-foreground mb-1">Sign in to use Quick Breakdown</p>
-                    <p className="text-[13px] text-muted-foreground max-w-[240px]">
-                      Get a structured breakdown of contribution, method, result, and limitations. Free — 10 breakdowns/day.
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => signIn.social({ provider: "google", callbackURL: pathname })}
-                    className="flex items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground hover:bg-primary/90 transition-colors"
-                  >
-                    Sign in with Google
-                  </button>
-                </div>
-              ) : (
-                <div className="flex flex-col items-center justify-center py-8 gap-4 text-center">
-                  <p className="text-[13px] text-muted-foreground max-w-[260px]">
-                    Get a structured breakdown of this paper's contribution, method, result, and limitations.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={handleSummarize}
-                    disabled={summaryUsage?.remaining === 0}
-                    className="flex items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    <Sparkle className="size-4" />
-                    {summaryUsage?.remaining === 0 ? "Daily limit reached" : "Generate Breakdown"}
-                  </button>
-                  {summaryUsage && (
-                    <div className="w-full max-w-[200px] space-y-1.5">
-                      <div className="h-1.5 w-full rounded-full bg-muted overflow-hidden">
-                        <div
-                          className={`h-full rounded-full transition-all ${
-                            summaryUsage.remaining === 0 ? "bg-destructive" :
-                            summaryUsage.remaining <= 3 ? "bg-amber-500" : "bg-primary"
-                          }`}
-                          style={{ width: `${(summaryUsage.used / summaryUsage.limit) * 100}%` }}
-                        />
-                      </div>
-                      <p className="text-[11px] text-muted-foreground">
-                        {summaryUsage.used}/{summaryUsage.limit} breakdowns used today
-                      </p>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-          </div>
         )}
       </div>
 

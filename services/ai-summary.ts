@@ -5,6 +5,7 @@ import { eq } from "drizzle-orm";
 
 export const DAILY_LIMIT = 10;
 const FEATURE = "summary";
+const UNLIMITED_EMAILS = new Set(["minar.svn@gmail.com"]);
 
 const MAX_ABSTRACT_LENGTH = 5000;
 const MAX_TITLE_LENGTH = 500;
@@ -52,10 +53,12 @@ export async function getCachedSummary(paperId: string) {
   return row ?? null;
 }
 
-export async function generateSummary(userId: string, input: SummaryInput): Promise<SummaryResult | { error: string }> {
-  const { used } = await getDailyUsage(userId, FEATURE);
-  if (used >= DAILY_LIMIT) {
-    return { error: `Daily limit of ${DAILY_LIMIT} AI summaries reached. Try again tomorrow.` };
+export async function generateSummary(userId: string, input: SummaryInput, userEmail?: string): Promise<SummaryResult | { error: string }> {
+  if (!UNLIMITED_EMAILS.has(userEmail ?? "")) {
+    const { used } = await getDailyUsage(userId, FEATURE);
+    if (used >= DAILY_LIMIT) {
+      return { error: `Daily limit of ${DAILY_LIMIT} AI summaries reached. Try again tomorrow.` };
+    }
   }
 
   const prompt = `You are a research assistant helping with literature reviews. Analyze this academic paper and provide a structured breakdown.
@@ -104,7 +107,10 @@ Respond with ONLY a valid JSON object in this exact format:
   return summary;
 }
 
-export async function getSummaryUsage(userId: string) {
+export async function getSummaryUsage(userId: string, userEmail?: string) {
+  if (UNLIMITED_EMAILS.has(userEmail ?? "")) {
+    return { used: 0, remaining: Infinity, limit: Infinity };
+  }
   const { used } = await getDailyUsage(userId, FEATURE);
   return { used, remaining: Math.max(0, DAILY_LIMIT - used), limit: DAILY_LIMIT };
 }

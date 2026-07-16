@@ -1,0 +1,102 @@
+import { getUser } from "@/lib/auth/get-user";
+import { NextRequest, NextResponse } from "next/server";
+import { aiGenerate, trackAIUsage } from "@/lib/ai/index";
+import { getCollectionWithPapers } from "@/services/collection";
+import type { Work } from "@/lib/types";
+
+const MAX_CONCEPTS = 10;
+
+interface PaperInput {
+  id: string;
+  title: string;
+  concepts: string[];
+}
+
+function buildBatchPrompt(papers: PaperInput[]): string {
+  const items = papers
+    .map((p) => {
+      const hint = p.concepts.length > 0 ? ` Concepts: ${p.concepts.join(", ")}.` : "";
+      return `- id: "${p.id}", title: "${p.title}".${hint}`;
+    })
+    .join("\n");
+
+  return `Tag each academic paper below with up to 5 short lowercase tags (1-3 words each).
+Return ONLY a JSON object mapping each id to its tags array, no markdown.
+Example: {"W123": ["nlp", "transformers"], "W456": ["computer vision"]}
+
+Papers:
+${items}`;
+}
+
+function stripFences(text: string): string {
+  return text.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "").trim();
+}
+
+function extractConcepts(work: Work): string[] {
+  return (work.concepts ?? [])
+    .sort((a, b) => (b.score ?? 0) - (a.score ?? 0))
+    .slice(0, MAX_CONCEPTS)
+    .map((c) => c.display_name)
+    .filter(Boolean);
+}
+
+// POST /api/library/auto-tag
+// Body: { collectionId: string, paperIds: string[] }
+// Returns: { results: { paperId: string, tags: string[] }[] }
+export async function POST(req: NextRequest) {
+  const user = await getUser();
+  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const body = await req.json();
+  const { collectionId, paperIds } = body as { collectionId: string; paperIds: string[] };
+
+  if (!collectionId || !Array.isArray(paperIds) || paperIds.length === 0) {
+    return NextResponse.json({ error: "collectionId and paperIds are required." }, { status: 400 });
+  }
+  if (paperIds.length > 50) {
+    return NextResponse.json({ error: "Maximum 50 papers per request." }, { status: 400 });
+  }
+
+  const collection = await getCollectionWithPapers(user.id, collectionId);
+  if (!collection) return NextResponse.json({ error: "Collection not found." }, { status: 404 });
+
+  const paperMap = new Map(collection.papers.map((p) => [p.id.includes(":") ? p.id.split(":")[1] : p.id, p]));
+
+  const inputs: PaperInput[] = paperIds.flatMap((paperId) => {
+    const paper = paperMap.get(paperId);
+    if (!paper) return [];
+    const work = paper.work as Work;
+    const title = work.display_name || work.title || "";
+    const concepts = extractConcepts(work);
+    if (!title && concepts.length === 0) return [];
+    return [{ id: paperId, title, concepts }];
+  });
+
+  if (inputs.length === 0) return NextResponse.json({ results: paperIds.map((id) => ({ paperId: id, tags: [] })) });
+
+  const prompt = buildBatchPrompt(inputs);
+
+  let tagMap: Record<string, string[]> = {};
+  try {
+    const result = await aiGenerate(prompt, { temperature: 0.2, responseFormat: "json" });
+    const cleaned = stripFences(result.text);
+    const parsed = JSON.parse(cleaned) as Record<string, unknown>;
+
+    for (const [id, raw] of Object.entries(parsed)) {
+      if (Array.isArray(raw)) {
+        tagMap[id] = raw
+          .filter((t): t is string => typeof t === "string")
+          .map((t) => t.toLowerCase().trim())
+          .filter((t) => t.length > 0 && t.length <= 40)
+          .slice(0, 5);
+      }
+    }
+
+    trackAIUsage(user.id, result.model, result.inputTokens, result.outputTokens, "auto-tag").catch(console.error);
+  } catch {
+    // return empty tags on AI failure
+  }
+
+  const results = paperIds.map((paperId) => ({ paperId, tags: tagMap[paperId] ?? [] }));
+  return NextResponse.json({ results });
+}

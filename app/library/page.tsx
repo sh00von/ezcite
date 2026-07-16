@@ -9,7 +9,6 @@ import {
   Lightning,
   MagnifyingGlass,
   NotePencil,
-  PenNib,
   Quotes,
   Sparkle,
   SpinnerGap,
@@ -18,6 +17,7 @@ import {
   Upload,
   X,
 } from "@phosphor-icons/react";
+import { AutoTagPreview, type AutoTagResult } from "@/components/list/auto-tag-preview";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -52,10 +52,7 @@ const NetworkGraph = dynamic(
   () => import("@/components/network/network-graph").then((m) => ({ default: m.NetworkGraph })),
   { ssr: false },
 );
-const DraftWorkspace = dynamic(
-  () => import("@/components/list/draft-workspace").then((m) => ({ default: m.DraftWorkspace })),
-  { ssr: false },
-);
+import { notesToMarkdown, notesToText, notesToDocx, downloadBlob } from "@/lib/notes-export";
 
 function yearDotColor(year: number): string {
   if (!year) return "#94a3b8";
@@ -74,7 +71,7 @@ function ListInner() {
   const params = useSearchParams();
   const router = useRouter();
   const toast = useToast();
-  const { refresh, add, activeCollection, collections, setActiveCollectionId, updateNotes, removePaper, loading: listLoading } = useList();
+  const { refresh, add, activeCollection, collections, setActiveCollectionId, updateNotes, updateTags, removePaper, loading: listLoading } = useList();
   const [papers, setPapers] = useState<SavedPaper[]>([]);
   const [listSearch, setListSearch] = useState("");
   const [crossAnalysisOpen, setCrossAnalysisOpen] = useState(false);
@@ -92,7 +89,11 @@ function ListInner() {
   const [savingNote, setSavingNote] = useState(false);
   const [onboardingInput, setOnboardingInput] = useState("");
   const [onboardingLoading, setOnboardingLoading] = useState(false);
-  const [listTab, setListTab] = useState<"papers" | "references" | "draft">("papers");
+  const [listTab, setListTab] = useState<"papers" | "references">("papers");
+  const [exportingNotes, setExportingNotes] = useState(false);
+  const [exportNotesOpen, setExportNotesOpen] = useState(false);
+  const [autoTagging, setAutoTagging] = useState<string | null>(null); // paperId or "batch"
+  const [autoTagResults, setAutoTagResults] = useState<AutoTagResult[] | null>(null);
 
   const { data: session, isPending } = useSession();
 
@@ -164,6 +165,45 @@ function ListInner() {
       })
     : activePapers;
   const isUrlShared = urlPapers.length > 0;
+
+  const runAutoTag = async (paperIds: string[]) => {
+    if (!activeCollection) return;
+    const key = paperIds.length === 1 ? paperIds[0] : "batch";
+    setAutoTagging(key);
+    try {
+      const res = await fetch("/api/library/auto-tag", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ collectionId: activeCollection.id, paperIds }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        toast(err.error ?? "Auto-tag failed", "error");
+        return;
+      }
+      const { results } = await res.json() as { results: { paperId: string; tags: string[] }[] };
+      const previewResults: AutoTagResult[] = results.map((r) => {
+        const paper = activeCollection.papers.find((p) => p.id === r.paperId);
+        return { paperId: r.paperId, suggestedTags: r.tags, existingTags: paper?.tags ?? [] };
+      }).filter((r) => r.suggestedTags.length > 0);
+
+      if (previewResults.length === 0) {
+        toast("No tags could be generated for these papers.", "info");
+        return;
+      }
+      setAutoTagResults(previewResults);
+    } catch {
+      toast("Auto-tag failed", "error");
+    } finally {
+      setAutoTagging(null);
+    }
+  };
+
+  const applyAutoTags = async (updates: { paperId: string; tags: string[] }[]) => {
+    await Promise.all(updates.map(({ paperId, tags }) => updateTags(paperId, tags)));
+    setAutoTagResults(null);
+    toast(`Tags applied to ${updates.length} paper${updates.length !== 1 ? "s" : ""}.`, "success");
+  };
 
   // Build citation graph automatically (debounced by 1.5s to avoid duplicate API calls when adding multiple papers).
   // Deferred until the network/similar sections scroll near the viewport, so the saved list paints first.
@@ -349,9 +389,9 @@ function ListInner() {
     if (doneCount + readingCount === 0)
       return { tab: "papers" as const, text: "Start reading — click a paper's Unread badge to mark it as in progress.", cta: null };
     if (notesCount === 0)
-      return { tab: "papers" as const, text: "As you read, jot a short note per paper using the pencil icon — your draft will be written from these.", cta: null };
+      return { tab: "papers" as const, text: "As you read, jot a short note per paper using the pencil icon.", cta: null };
     if (doneCount > 0)
-      return { tab: "draft" as const, text: `You have notes on ${notesCount} paper${notesCount !== 1 ? "s" : ""} — group them into themes and write your related-work draft.`, cta: "Start drafting" };
+      return null;
     return null;
   })();
 
@@ -616,13 +656,65 @@ function ListInner() {
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   {session?.user && filteredPapers.length > 0 && (
-                    <button
-                      onClick={() => { setCrossAnalysisOpen(true); trackEvent("cross_analysis_open", { paperCount: filteredPapers.length }); }}
-                      className="flex items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs font-medium text-foreground hover:bg-muted transition-colors whitespace-nowrap"
-                    >
-                      <Sparkle className="size-3.5 text-primary" weight="fill" />
-                      Cross-Analysis
-                    </button>
+                    <>
+                      <button
+                        onClick={() => { setCrossAnalysisOpen(true); trackEvent("cross_analysis_open", { paperCount: filteredPapers.length }); }}
+                        className="flex items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs font-medium text-foreground hover:bg-muted transition-colors whitespace-nowrap"
+                      >
+                        <Sparkle className="size-3.5 text-primary" weight="fill" />
+                        Cross-Analysis
+                      </button>
+                      <button
+                        type="button"
+                        disabled={autoTagging === "batch"}
+                        onClick={() => runAutoTag(filteredPapers.map((p) => p.id))}
+                        className="flex items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs font-medium text-foreground hover:bg-muted transition-colors whitespace-nowrap disabled:opacity-60"
+                      >
+                        {autoTagging === "batch"
+                          ? <SpinnerGap className="size-3.5 animate-spin text-primary" />
+                          : <Tag className="size-3.5 text-primary" />
+                        }
+                        Auto-tag All
+                      </button>
+                    </>
+                  )}
+                  {session?.user && notesCount > 0 && !isUrlShared && (
+                    <div className="relative">
+                      <button
+                        type="button"
+                        disabled={exportingNotes}
+                        onClick={() => setExportNotesOpen((o) => !o)}
+                        className="flex items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs font-medium text-foreground hover:bg-muted transition-colors whitespace-nowrap disabled:opacity-60"
+                      >
+                        {exportingNotes ? <SpinnerGap className="size-3.5 animate-spin text-primary" /> : <NotePencil className="size-3.5 text-primary" />}
+                        Export Notes
+                      </button>
+                      {exportNotesOpen && (
+                        <>
+                          <div className="fixed inset-0 z-10" onClick={() => setExportNotesOpen(false)} />
+                          <div className="absolute right-0 top-full mt-1 z-20 flex flex-col min-w-[140px] rounded-lg border border-border bg-background shadow-lg py-1">
+                            {([["docx", "Word (.docx)"], ["md", "Markdown"], ["txt", "Plain text"]] as const).map(([fmt, label]) => (
+                              <button
+                                key={fmt}
+                                type="button"
+                                onClick={async () => {
+                                  setExportNotesOpen(false);
+                                  setExportingNotes(true);
+                                  try {
+                                    if (fmt === "docx") downloadBlob(await notesToDocx(activePapers, "apa"), "notes.docx");
+                                    else if (fmt === "md") downloadBlob(new Blob([notesToMarkdown(activePapers, "apa")], { type: "text/markdown" }), "notes.md");
+                                    else downloadBlob(new Blob([notesToText(activePapers, "apa")], { type: "text/plain" }), "notes.txt");
+                                  } finally { setExportingNotes(false); }
+                                }}
+                                className="px-3 py-2 text-xs text-left text-foreground hover:bg-muted transition-colors"
+                              >
+                                {label}
+                              </button>
+                            ))}
+                          </div>
+                        </>
+                      )}
+                    </div>
                   )}
                   <ShareCollectionButton />
                   <FolderSelector />
@@ -634,7 +726,6 @@ function ListInner() {
                 {[
                   { key: "papers" as const, label: "Papers", icon: BookmarkSimple, count: activePapers.length },
                   { key: "references" as const, label: "References", icon: Quotes, count: null },
-                  ...(isUrlShared ? [] : [{ key: "draft" as const, label: "Draft", icon: PenNib, count: null }]),
                 ].map((t) => (
                   <button
                     key={t.key}
@@ -682,12 +773,6 @@ function ListInner() {
                 </button>
               )}
 
-              {/* Draft tab */}
-              {listTab === "draft" && !isUrlShared && activeCollection && (
-                <div className="p-4">
-                  <DraftWorkspace papers={activePapers} collectionId={activeCollection.id} />
-                </div>
-              )}
 
               {/* References tab */}
               {listTab === "references" && (
@@ -802,6 +887,18 @@ function ListInner() {
                                   </button>
                                   <button
                                     type="button"
+                                    disabled={autoTagging === sp.id}
+                                    onClick={() => runAutoTag([sp.id])}
+                                    title="Auto-tag with AI"
+                                    className="press inline-flex size-9 sm:size-8 items-center justify-center rounded-md text-muted-foreground hover:text-primary hover:bg-primary/10 transition disabled:opacity-60"
+                                  >
+                                    {autoTagging === sp.id
+                                      ? <SpinnerGap className="size-4 sm:size-3.5 animate-spin" />
+                                      : <Tag className="size-4 sm:size-3.5" />
+                                    }
+                                  </button>
+                                  <button
+                                    type="button"
                                     onClick={() => handleDeleteSeed(sp.id)}
                                     className="press inline-flex size-9 sm:size-8 items-center justify-center rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition"
                                     title="Remove paper"
@@ -879,6 +976,14 @@ function ListInner() {
 
             {crossAnalysisOpen && (
               <CrossAnalysisModal papers={filteredPapers} open={crossAnalysisOpen} onClose={() => setCrossAnalysisOpen(false)} />
+            )}
+
+            {autoTagResults && (
+              <AutoTagPreview
+                results={autoTagResults}
+                onConfirm={applyAutoTags}
+                onClose={() => setAutoTagResults(null)}
+              />
             )}
 
             <DeferredRender minHeight={280}>

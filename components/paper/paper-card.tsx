@@ -7,9 +7,11 @@ import {
   LockOpen,
   Plus,
   Quotes,
+  SpinnerGap,
 } from "@phosphor-icons/react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
+import { useState } from "react";
 import { useList } from "@/components/list/list-context";
 import { useToast } from "@/components/ui/toast";
 import { signIn, useSession } from "@/lib/auth/client";
@@ -64,6 +66,9 @@ export function PaperCard({ work, className, highlight }: PaperCardProps) {
   const { data: session } = useSession();
   const shortId = openAlexIdToShort(work.id);
   const added = ids.has(shortId);
+  const [pending, setPending] = useState(false);
+  const [optimistic, setOptimistic] = useState<boolean | null>(null);
+  const displayAdded = optimistic ?? added;
 
   const authors =
     work.authorships?.slice(0, 3).map((a) => a.author.display_name) ?? [];
@@ -78,15 +83,17 @@ export function PaperCard({ work, className, highlight }: PaperCardProps) {
     (work.doi ? `https://doi.org/${work.doi}` : undefined);
 
   async function handleToggle() {
-    if (!session) {
-      await toggle(work);
-      return;
+    if (pending) return;
+    const next = !added;
+    setOptimistic(next);
+    setPending(true);
+    try {
+      const now = await toggle(work);
+      if (session) toast(now ? "Added to your library" : "Removed from library", now ? "success" : "info");
+    } finally {
+      setOptimistic(null);
+      setPending(false);
     }
-    const now = await toggle(work);
-    toast(
-      now ? "Added to your library" : "Removed from library",
-      now ? "success" : "info",
-    );
   }
 
   const drawerUrl = (() => {
@@ -99,7 +106,7 @@ export function PaperCard({ work, className, highlight }: PaperCardProps) {
     <article
       className={cn(
         "group flex items-start gap-3 py-4 border-b border-border/60 last:border-0 transition-all",
-        added && "bg-primary/5 -mx-4 px-4 rounded-xl border-transparent",
+        displayAdded && "bg-primary/5 -mx-4 px-4 rounded-xl border-transparent",
         className,
       )}
     >
@@ -167,20 +174,23 @@ export function PaperCard({ work, className, highlight }: PaperCardProps) {
             <button
               type="button"
               onClick={handleToggle}
+              disabled={pending}
               data-analytics="toggle_paper_list"
               className={cn(
                 "press flex min-h-10 sm:min-h-0 items-center gap-1.5 rounded-lg px-3 py-2 text-[13px] font-medium transition-colors",
-                added
+                displayAdded
                   ? "bg-primary text-primary-foreground hover:bg-primary/90"
                   : "border border-border text-muted-foreground hover:border-primary/40 hover:bg-primary/5 hover:text-primary",
               )}
             >
-              {added ? (
+              {pending ? (
+                <SpinnerGap className="size-3 animate-spin" />
+              ) : displayAdded ? (
                 <Check weight="bold" className="size-3" />
               ) : (
                 <Plus className="size-3" />
               )}
-              {added ? "Added" : "Add"}
+              {displayAdded ? "Added" : "Add"}
             </button>
           </div>
         </div>

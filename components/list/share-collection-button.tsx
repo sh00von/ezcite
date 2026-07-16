@@ -40,16 +40,16 @@ export function ShareCollectionButton() {
     <button
       onClick={handleShare}
       disabled={loading}
-      className="flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-sm font-medium text-foreground hover:bg-muted transition-colors whitespace-nowrap disabled:opacity-50"
+      className="flex items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs font-medium text-foreground hover:bg-muted transition-colors whitespace-nowrap disabled:opacity-50"
     >
       {copied ? (
         <>
-          <Check className="size-4 text-green-500" />
+          <Check className="size-3.5 text-green-500" />
           <span>Copied!</span>
         </>
       ) : (
         <>
-          <LinkSimple className="size-4 text-primary" />
+          <LinkSimple className="size-3.5 text-primary" />
           <span>Share</span>
         </>
       )}
