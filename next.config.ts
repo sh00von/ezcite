@@ -10,6 +10,16 @@ const nextConfig: NextConfig = {
     imageSizes: [16, 32, 48, 64, 96, 128, 256],
   },
 
+  async redirects() {
+    return [
+      {
+        source: "/list",
+        destination: "/library",
+        permanent: true,
+      },
+    ];
+  },
+
   async headers() {
     return [
       {

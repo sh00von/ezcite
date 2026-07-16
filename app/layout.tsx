@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Roboto } from "next/font/google";
+import { Geist, Geist_Mono } from "next/font/google";
 import { Suspense } from "react";
 import { cookies } from "next/headers";
 import "./globals.css";
@@ -21,10 +21,15 @@ import { cn } from "@/lib/utils";
 // Single Roboto instance covers all weights used by body and headings.
 // Two separate Roboto() calls would each produce their own <link> tag and download
 // duplicate subsets for the overlapping weights (400, 500, 700).
-const roboto = Roboto({
+const geist = Geist({
   subsets: ["latin"],
-  weight: ["300", "400", "500", "700"],
   variable: "--font-sans",
+  display: "swap",
+});
+
+const geistMono = Geist_Mono({
+  subsets: ["latin"],
+  variable: "--font-geist-mono",
   display: "swap",
 });
 
@@ -107,7 +112,7 @@ export default async function RootLayout({
   return (
     <html
       lang="en"
-      className={cn("h-full antialiased", roboto.variable)}
+      className={cn("h-full antialiased", geist.variable, geistMono.variable)}
     >
       <head>
         <ThemeScript />

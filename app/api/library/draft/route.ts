@@ -1,9 +1,20 @@
 import { getUser } from "@/lib/auth/get-user";
 import { NextRequest, NextResponse } from "next/server";
 import { getDraft, upsertDraft } from "@/services/draft";
-import type { CitationStyle, DraftTheme } from "@/lib/types";
+import { z } from "zod";
 
-const STYLES = new Set(["apa", "mla", "chicago", "harvard", "ieee", "bibtex"]);
+const draftSchema = z.object({
+  collectionId: z.string().min(1, "collectionId is required"),
+  citationStyle: z.enum(["apa", "mla", "chicago", "harvard", "ieee", "bibtex"]),
+  themes: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string().max(200),
+      paperIds: z.array(z.string()),
+      text: z.string().max(50000),
+    }),
+  ),
+});
 
 export async function GET(req: NextRequest) {
   const user = await getUser();
@@ -20,17 +31,11 @@ export async function PUT(req: NextRequest) {
   const user = await getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const body = await req.json();
-  const { collectionId, themes, citationStyle } = body as {
-    collectionId?: string;
-    themes?: DraftTheme[];
-    citationStyle?: CitationStyle;
-  };
+  const parsed = draftSchema.safeParse(await req.json().catch(() => ({})));
+  if (!parsed.success)
+    return NextResponse.json({ error: parsed.error.issues[0].message }, { status: 400 });
 
-  if (!collectionId) return NextResponse.json({ error: "collectionId is required" }, { status: 400 });
-  if (!Array.isArray(themes)) return NextResponse.json({ error: "themes must be an array" }, { status: 400 });
-  if (!citationStyle || !STYLES.has(citationStyle))
-    return NextResponse.json({ error: "Invalid citation style" }, { status: 400 });
+  const { collectionId, themes, citationStyle } = parsed.data;
 
   const row = await upsertDraft(user.id, collectionId, { themes, citationStyle });
   if (!row) return NextResponse.json({ error: "Not found" }, { status: 404 });

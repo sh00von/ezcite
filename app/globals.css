@@ -94,7 +94,7 @@
   --chart-5: #3700b3;
 
   /* Border radius — Material small shape = 4px */
-  --radius: 0.25rem;
+  --radius: 0.5rem;
 
   /* Sidebar */
   --sidebar: #fafafa;
@@ -134,7 +134,7 @@
   --muted-foreground: rgba(255, 255, 255, 0.6);
 
   /* Accent — hover surfaces */
-  --accent: #3700b3;
+  --accent: rgba(190, 49, 68, 0.15);
   --accent-foreground: rgba(255, 255, 255, 0.87);
 
   /* Destructive */
@@ -157,7 +157,7 @@
   --sidebar-foreground: rgba(255, 255, 255, 0.87);
   --sidebar-primary: #BE3144;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #3700b3;
+  --sidebar-accent: rgba(190, 49, 68, 0.15);
   --sidebar-accent-foreground: rgba(255, 255, 255, 0.87);
   --sidebar-border: rgba(255, 255, 255, 0.12);
   --sidebar-ring: rgba(190, 49, 68, 0.4);
@@ -195,7 +195,7 @@
     touch-action: manipulation;
   }
 
-  /* All text uses Roboto (Material Design / PageSpeed Insights style). */
+  /* All text uses Geist. */
   h1,
   h2,
   h3,
