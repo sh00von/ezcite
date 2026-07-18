@@ -25,6 +25,14 @@ const FOOTER_LINKS = [
       { label: "Landmark Papers", href: "/papers-that-changed-the-world" },
     ],
   },
+  {
+    heading: "Support",
+    links: [
+      { label: "Contact", href: "/contact" },
+      { label: "Privacy Policy", href: "/privacy" },
+      { label: "Terms of Service", href: "/terms" },
+    ],
+  },
 ];
 
 export function Footer() {
@@ -72,7 +80,7 @@ export function Footer() {
           <div className="hidden lg:block lg:col-span-2"></div>
 
           {/* Links */}
-          <div className="md:col-span-7 lg:col-span-6 grid grid-cols-2 gap-8 sm:gap-12">
+          <div className="md:col-span-7 lg:col-span-6 grid grid-cols-2 sm:grid-cols-3 gap-8 sm:gap-12">
             {FOOTER_LINKS.map((col) => (
               <div key={col.heading}>
                 <p className="text-sm font-semibold text-foreground tracking-wider mb-6">
