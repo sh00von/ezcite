@@ -38,7 +38,7 @@ export async function rateLimit(
     RETURNING count, reset_at
   `);
 
-  const row = rows.rows[0] as { count: number; reset_at: Date };
+  const row = (rows as unknown as Array<{ count: number; reset_at: Date }>)[0];
   const count = Number(row.count);
   const reset = new Date(row.reset_at).getTime();
 
