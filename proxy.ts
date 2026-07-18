@@ -6,14 +6,14 @@ const PROTECTED_PATHS = ["/settings", "/library"];
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  // Auth guard — redirect unauthenticated users on protected pages
+  // Auth guard — better-auth cookie may be prefixed with __Secure- in production
   const isProtected = PROTECTED_PATHS.some(
     (p) => pathname === p || pathname.startsWith(p + "/"),
   );
   if (isProtected) {
     const hasSession = request.cookies
       .getAll()
-      .some((c) => c.name.startsWith("better-auth"));
+      .some((c) => c.name.includes("better-auth"));
     if (!hasSession) {
       const url = request.nextUrl.clone();
       url.pathname = "/";
@@ -22,7 +22,7 @@ export function proxy(request: NextRequest) {
     }
   }
 
-  // Let the request continue to the target page / API
+  // Let the request continue to the target page
   const response = NextResponse.next();
 
   // 1. Content Security Policy (CSP)
@@ -86,12 +86,11 @@ export function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     /*
-     * Match all request paths except for:
-     * - _next/static (static files)
-     * - _next/image (image optimization files)
-     * - favicon.ico, favicon.svg, or any other images
-     * - robots.txt, sitemap.xml
+     * Run only on page requests — skip:
+     * - /api/* (API routes — no CSP headers needed, avoids overhead)
+     * - _next/static, _next/image (static assets)
+     * - favicon, robots, sitemap, images
      */
-    "/((?!_next/static|_next/image|favicon\\.ico|favicon\\.svg|robots\\.txt|sitemap\\.xml|.*\\.(?:png|jpg|jpeg|gif|webp)$).*)",
+    "/((?!api/|_next/static|_next/image|favicon\\.ico|favicon\\.svg|robots\\.txt|sitemap\\.xml|.*\\.(?:png|jpg|jpeg|gif|webp|svg)$).*)",
   ],
 };
