@@ -67,111 +67,125 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-12 sm:py-16">
-      <h1 className="font-heading text-2xl font-bold text-foreground mb-1">Settings</h1>
-      <p className="text-sm text-muted-foreground mb-10">Manage your EzyCite account and integrations.</p>
+    <div className="mx-auto max-w-6xl px-4 sm:px-6 py-6">
 
-      {/* API Token section */}
-      <section className="rounded-xl border border-border bg-card p-6">
-        <div className="flex items-start justify-between gap-4 mb-1">
-          <div>
-            <h2 className="text-base font-semibold text-foreground">Google Docs Add-on Token</h2>
-            <p className="text-sm text-muted-foreground mt-1">
-              Use this token to connect the EzyCite Google Docs add-on to your library.
-              Treat it like a password — anyone with this token can read your library.
-            </p>
-          </div>
-        </div>
+      {/* Page header */}
+      <div className="mb-8 pb-4 border-b border-border">
+        <h1 className="font-heading text-2xl font-bold text-foreground">Settings</h1>
+        <p className="text-sm text-muted-foreground mt-1">Manage your EzyCite account and integrations.</p>
+      </div>
 
-        <div className="mt-6">
-          {loading ? (
-            <div className="h-10 w-full rounded-lg bg-muted animate-pulse" />
-          ) : token ? (
-            <div className="space-y-4">
-              {/* Token display */}
-              <div className="flex items-center gap-2">
-                <div className="flex-1 flex items-center gap-2 rounded-lg border border-border bg-background px-3 py-2.5 font-mono text-sm">
-                  <span className="flex-1 truncate text-foreground">
-                    {rawToken
-                      ? revealed ? rawToken : rawToken.slice(0, 8) + "•".repeat(24)
-                      : `ezc_${token.id}${"•".repeat(24)}`}
-                  </span>
-                  {rawToken && (
-                    <button
-                      onClick={() => setRevealed((v) => !v)}
-                      className="text-muted-foreground hover:text-foreground transition-colors shrink-0"
-                      title={revealed ? "Hide token" : "Show token"}
-                    >
-                      {revealed ? <EyeSlash className="size-4" /> : <Eye className="size-4" />}
-                    </button>
-                  )}
-                </div>
+      {/* Google Docs Add-on section */}
+      <section className="max-w-2xl">
+        <h2 className="text-sm font-semibold text-foreground uppercase tracking-wide mb-4">
+          Google Docs Add-on
+        </h2>
+
+        <p className="text-sm text-muted-foreground mb-6 leading-relaxed">
+          Use this token to connect the EzyCite Google Docs add-on to your library.
+          Treat it like a password — anyone with this token can read your library.
+        </p>
+
+        {loading ? (
+          <div className="h-10 w-full rounded-lg bg-muted animate-pulse" />
+        ) : token ? (
+          <div className="space-y-3">
+            {/* Token row */}
+            <div className="flex items-center gap-2">
+              <div className="flex-1 flex items-center gap-2 rounded-lg border border-border bg-background px-3 py-2.5 font-mono text-sm">
+                <span className="flex-1 truncate text-foreground">
+                  {rawToken
+                    ? revealed ? rawToken : rawToken.slice(0, 8) + "•".repeat(24)
+                    : `ezc_${token.id}${"•".repeat(24)}`}
+                </span>
                 {rawToken && (
                   <button
-                    onClick={copy}
-                    className="flex items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-2.5 text-sm font-medium text-foreground hover:bg-muted transition-colors shrink-0"
+                    onClick={() => setRevealed((v) => !v)}
+                    className="text-muted-foreground hover:text-foreground transition-colors shrink-0"
+                    title={revealed ? "Hide token" : "Show token"}
                   >
-                    {copied ? <CheckCircle className="size-4 text-emerald-500" /> : <Copy className="size-4" />}
-                    {copied ? "Copied!" : "Copy"}
+                    {revealed ? <EyeSlash className="size-4" /> : <Eye className="size-4" />}
                   </button>
                 )}
               </div>
-
               {rawToken && (
-                <p className="text-xs text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-lg px-3 py-2">
-                  Copy this token now — it won't be shown again after you leave this page.
-                </p>
+                <button
+                  onClick={copy}
+                  className="flex items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-2.5 text-sm font-medium text-foreground hover:bg-muted transition-colors shrink-0"
+                >
+                  {copied ? <CheckCircle className="size-4 text-emerald-500" /> : <Copy className="size-4" />}
+                  {copied ? "Copied!" : "Copy"}
+                </button>
               )}
+            </div>
 
-              <div className="flex items-center justify-between text-xs text-muted-foreground">
-                <span>
-                  Created {new Date(token.createdAt).toLocaleDateString()}&nbsp;·&nbsp;
-                  {token.lastUsedAt ? `Last used ${new Date(token.lastUsedAt).toLocaleDateString()}` : "Never used"}
-                </span>
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={generate}
-                    disabled={generating}
-                    className="flex items-center gap-1 text-muted-foreground hover:text-foreground transition-colors"
-                  >
-                    <ArrowsClockwise className={`size-3.5 ${generating ? "animate-spin" : ""}`} />
-                    Regenerate
-                  </button>
-                  <span className="text-border">·</span>
-                  <button
-                    onClick={revoke}
-                    disabled={revoking}
-                    className="flex items-center gap-1 text-destructive hover:text-destructive/80 transition-colors"
-                  >
-                    <Trash className="size-3.5" />
-                    Revoke
-                  </button>
-                </div>
+            {/* One-time warning */}
+            {rawToken && (
+              <p className="text-xs text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-lg px-3 py-2">
+                Copy this token now — it won't be shown again after you leave this page.
+              </p>
+            )}
+
+            {/* Meta + actions */}
+            <div className="flex items-center justify-between text-xs text-muted-foreground pt-1">
+              <span>
+                Created {new Date(token.createdAt).toLocaleDateString()}&nbsp;·&nbsp;
+                {token.lastUsedAt ? `Last used ${new Date(token.lastUsedAt).toLocaleDateString()}` : "Never used"}
+              </span>
+              <div className="flex items-center gap-3">
+                <button
+                  onClick={generate}
+                  disabled={generating}
+                  className="flex items-center gap-1 hover:text-foreground transition-colors disabled:opacity-50"
+                >
+                  <ArrowsClockwise className={`size-3.5 ${generating ? "animate-spin" : ""}`} />
+                  Regenerate
+                </button>
+                <button
+                  onClick={revoke}
+                  disabled={revoking}
+                  className="flex items-center gap-1 text-destructive hover:text-destructive/70 transition-colors disabled:opacity-50"
+                >
+                  <Trash className="size-3.5" />
+                  Revoke
+                </button>
               </div>
             </div>
-          ) : (
-            <div className="space-y-3">
-              <p className="text-sm text-muted-foreground">No token generated yet.</p>
-              <button
-                onClick={generate}
-                disabled={generating}
-                className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors disabled:opacity-60"
-              >
-                <ArrowsClockwise className={`size-4 ${generating ? "animate-spin" : ""}`} />
-                {generating ? "Generating…" : "Generate Token"}
-              </button>
-            </div>
-          )}
-        </div>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            <p className="text-sm text-muted-foreground">No token generated yet.</p>
+            <button
+              onClick={generate}
+              disabled={generating}
+              className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors disabled:opacity-60"
+            >
+              <ArrowsClockwise className={`size-4 ${generating ? "animate-spin" : ""}`} />
+              {generating ? "Generating…" : "Generate Token"}
+            </button>
+          </div>
+        )}
 
-        {/* Setup instructions */}
-        <div className="mt-8 border-t border-border pt-6">
-          <h3 className="text-sm font-semibold text-foreground mb-3">How to set up the add-on</h3>
-          <ol className="space-y-2 text-sm text-muted-foreground list-decimal list-inside">
-            <li>Generate a token above and copy it.</li>
-            <li>Open Google Docs and go to <span className="font-medium text-foreground">Extensions → EzyCite → Open</span>.</li>
-            <li>Paste your token in the sidebar and click <span className="font-medium text-foreground">Connect</span>.</li>
-            <li>Your saved papers will appear. Click any paper to insert a citation at your cursor.</li>
+        {/* Divider */}
+        <div className="border-t border-border mt-8 pt-6">
+          <h3 className="text-sm font-semibold text-foreground mb-4">How to set up the add-on</h3>
+          <ol className="space-y-3 text-sm text-muted-foreground">
+            <li className="flex gap-3">
+              <span className="shrink-0 size-5 rounded-full bg-muted flex items-center justify-center text-[11px] font-bold text-foreground">1</span>
+              Generate a token above and copy it.
+            </li>
+            <li className="flex gap-3">
+              <span className="shrink-0 size-5 rounded-full bg-muted flex items-center justify-center text-[11px] font-bold text-foreground">2</span>
+              Open Google Docs and go to <span className="font-medium text-foreground mx-1">Extensions → EzyCite → Open</span>.
+            </li>
+            <li className="flex gap-3">
+              <span className="shrink-0 size-5 rounded-full bg-muted flex items-center justify-center text-[11px] font-bold text-foreground">3</span>
+              Paste your token in the sidebar and click <span className="font-medium text-foreground mx-1">Connect</span>.
+            </li>
+            <li className="flex gap-3">
+              <span className="shrink-0 size-5 rounded-full bg-muted flex items-center justify-center text-[11px] font-bold text-foreground">4</span>
+              Your saved papers will appear. Click any paper to insert a citation at your cursor.
+            </li>
           </ol>
         </div>
       </section>

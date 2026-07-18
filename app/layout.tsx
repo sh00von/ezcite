@@ -39,7 +39,7 @@ const bricolage = Bricolage_Grotesque({
   display: "swap",
 });
 
-const SITE_URL = process.env.NEXT_PUBLIC_APP_URL || "https://ezycite.app";
+const SITE_URL = process.env.NEXT_PUBLIC_APP_URL || "https://ezycite.vercel.app";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

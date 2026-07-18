@@ -1,5 +1,5 @@
 var ADDON_NAME = "EzyCite";
-var API_BASE = "https://ezycite.app";
+var API_BASE = "https://ezycite.vercel.app";
 
 // ── Menu ──────────────────────────────────────────────────────────────────────
 
