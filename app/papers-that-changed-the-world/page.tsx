@@ -1,4 +1,4 @@
-﻿import { ArrowSquareOut, BookmarkSimple } from "@phosphor-icons/react/dist/ssr";
+import { ArrowSquareOut, BookmarkSimple } from "@phosphor-icons/react/dist/ssr";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -174,7 +174,8 @@ const FIELD_STATS = [
 export default function PapersThatChangedTheWorldPage() {
   return (
     <div className="bg-background">
-      <div className="mx-auto max-w-3xl px-6 py-16 sm:py-24">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 py-16 sm:py-24">
+        <div className="max-w-3xl">
         {/* Header */}
         <div className="mb-14">
           <p className="text-[13px] font-medium text-primary uppercase tracking-widest mb-4">
@@ -292,6 +293,7 @@ export default function PapersThatChangedTheWorldPage() {
             any paper to explore its full citation network, find similar papers,
             and save references to your library.
           </p>
+        </div>
         </div>
       </div>
     </div>

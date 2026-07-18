@@ -1,5 +1,6 @@
-﻿import {
+import {
   BookmarkSimple,
+  FileDoc,
   Graph,
   MagnifyingGlass,
   Sparkle,
@@ -65,16 +66,34 @@ const SECTIONS = [
     body: "Export your saved papers in APA, MLA, Chicago, BibTeX, or RIS format — ready to paste into Word, LaTeX, Zotero, or Mendeley. Already have a .bib file? Import it directly and EzyCite will look up each paper and add it to your library.",
   },
   {
+    icon: FileDoc,
+    title: "Cite while you write in Google Docs",
+    body: (
+      <>
+        The EzyCite add-on for Google Docs brings your library into your
+        document. Place your cursor, click Cite, and insert in-text citations in
+        APA, MLA, Chicago, IEEE, or BibTeX. The bibliography stays in sync
+        automatically as you add or remove citations — just like Zotero or
+        Mendeley, but free. Connect it with an API token from{" "}
+        <Link href="/settings" className="text-primary hover:underline">
+          Settings
+        </Link>
+        .
+      </>
+    ),
+  },
+  {
     icon: UserCircle,
-    title: "No account needed",
-    body: "Your saved paper library lives in your browser's local storage. Nothing is sent to a server. No login, no tracking, no paywall. Just open EzyCite and start researching.",
+    title: "Free, with sync across devices",
+    body: "Sign in with Google and your library follows you everywhere — the website, the citation graph, and the Google Docs add-on all share the same saved papers. No paywall, no premium tier.",
   },
 ];
 
 export default function AboutPage() {
   return (
     <div className="bg-background">
-      <div className="mx-auto max-w-3xl px-6 py-16 sm:py-24">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 py-16 sm:py-24">
+        <div className="max-w-3xl">
         {/* Header */}
         <div className="mb-14">
           <p className="text-[13px] font-medium text-primary uppercase tracking-widest mb-4">
@@ -160,6 +179,7 @@ export default function AboutPage() {
             How to use EzyCite →
           </Link>
         </div>
+      </div>
       </div>
     </div>
   );

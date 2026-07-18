@@ -9,6 +9,7 @@ import {
   ArrowLineLeft,
   ArrowLineRight,
   GearSix,
+  FileDoc,
   type IconWeight,
 } from "@phosphor-icons/react";
 import Image from "next/image";
@@ -26,6 +27,7 @@ import { trackEvent } from "@/hooks/use-analytics";
 const NAV_ITEMS = [
   { href: "/", label: "Home", icon: House },
   { href: "/library", label: "Library", icon: ListBullets },
+  { href: "/google-docs-addon", label: "Docs Add-on", icon: FileDoc },
   { href: "/settings", label: "Settings", icon: GearSix },
 ];
 
@@ -100,7 +102,7 @@ function MobileNav({
 
   return (
     <header className="lg:hidden fixed inset-x-0 top-0 z-50 h-16 border-b border-border bg-background">
-      <div className="relative mx-auto flex h-full w-full max-w-6xl items-center justify-between gap-6 px-6">
+      <div className="relative mx-auto flex h-full w-full max-w-6xl items-center justify-between gap-6 px-4 sm:px-6">
         {/* Brand */}
         <Link href="/" className="flex items-center shrink-0">
           <Logo className="h-6 sm:h-8" />

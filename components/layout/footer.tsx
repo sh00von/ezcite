@@ -6,6 +6,7 @@ import { Logo } from "./logo";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useSidebar } from "@/components/layout/sidebar-context";
+import { useList } from "@/components/list/list-context";
 import { cn } from "@/lib/utils";
 
 const FOOTER_LINKS = [
@@ -14,6 +15,7 @@ const FOOTER_LINKS = [
     links: [
       { label: "Search", href: "/" },
       { label: "Library", href: "/library" },
+      { label: "Google Docs Add-on", href: "/google-docs-addon" },
     ],
   },
   {
@@ -38,7 +40,12 @@ const FOOTER_LINKS = [
 export function Footer() {
   const pathname = usePathname();
   const { collapsed } = useSidebar();
+  const { count } = useList();
   const [views, setViews] = useState<number | null>(null);
+
+  // The ListFab bar is fixed to the bottom on these pages — pad the footer
+  // so the copyright line stays visible above it
+  const fabVisible = count > 0 && pathname !== "/library" && !pathname.startsWith("/admin");
 
   useEffect(() => {
     if (pathname.startsWith("/admin")) return;
@@ -58,13 +65,14 @@ export function Footer() {
         "relative border-t border-border overflow-hidden bg-background",
         "transition-[margin-left] duration-200 ease-in-out",
         collapsed ? "lg:ml-[56px]" : "lg:ml-[220px]",
+        fabVisible && "pb-[56px]",
       )}
     >
       {/* Decorative background elements */}
       <div className="absolute top-0 left-1/4 w-96 h-96 bg-primary/10 rounded-full blur-[120px] -translate-y-1/2 pointer-events-none" />
       <div className="absolute top-0 right-1/4 w-96 h-96 bg-blue-500/10 rounded-full blur-[120px] -translate-y-1/2 pointer-events-none" />
       
-      <div className="relative mx-auto max-w-6xl px-6 pt-16 pb-8">
+      <div className="relative mx-auto max-w-6xl px-4 sm:px-6 pt-16 pb-8">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-10 md:gap-6 justify-between border-b border-border/50 pb-12">
           {/* Brand & Mission */}
           <div className="md:col-span-5 lg:col-span-4 flex flex-col items-start">

@@ -7,11 +7,12 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <div className="mx-auto max-w-3xl px-4 sm:px-6 py-10">
-      <h1 className="font-heading text-3xl font-bold text-foreground mb-2">Privacy Policy</h1>
-      <p className="text-sm text-muted-foreground mb-10">Last updated: July 18, 2026</p>
+    <div className="mx-auto max-w-6xl px-4 sm:px-6 py-10">
+      <div className="max-w-3xl">
+        <h1 className="font-heading text-3xl font-bold text-foreground mb-2">Privacy Policy</h1>
+        <p className="text-sm text-muted-foreground mb-10">Last updated: July 18, 2026</p>
 
-      <div className="space-y-8 text-sm leading-relaxed text-foreground">
+        <div className="space-y-8 text-sm leading-relaxed text-foreground">
         <section>
           <h2 className="text-lg font-semibold mb-2">1. Who we are</h2>
           <p className="text-muted-foreground">
@@ -109,6 +110,7 @@ export default function PrivacyPage() {
             Questions about this policy: <span className="text-foreground">authryai@gmail.com</span>
           </p>
         </section>
+      </div>
       </div>
     </div>
   );

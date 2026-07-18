@@ -27,7 +27,7 @@ export default function HomePage() {
           HOW IT WORKS
           ═══════════════════════════════════ */}
       <section className="border-t border-border">
-        <div className="mx-auto max-w-6xl px-6 py-16 sm:py-24">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 py-16 sm:py-24">
           <h2 className="text-center text-2xl sm:text-[1.75rem] font-extrabold tracking-tight text-foreground">
             How EzyCite works
           </h2>
@@ -77,7 +77,7 @@ export default function HomePage() {
           FEATURES
           ═══════════════════════════════════ */}
       <section className="border-t border-border">
-        <div className="mx-auto max-w-6xl px-6 py-16 sm:py-24">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 py-16 sm:py-24">
           <h2 className="text-center text-2xl sm:text-[1.75rem] font-extrabold tracking-tight text-foreground">
             Everything you need for a literature review
           </h2>
@@ -90,7 +90,7 @@ export default function HomePage() {
           FAQ
           ═══════════════════════════════════ */}
       <section className="border-t border-border">
-        <div className="mx-auto max-w-6xl px-6 py-16 sm:py-24">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 py-16 sm:py-24">
           <h2 className="text-center text-2xl sm:text-[1.75rem] font-extrabold tracking-tight text-foreground mb-3">
             Common questions
           </h2>

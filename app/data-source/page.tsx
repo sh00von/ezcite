@@ -1,4 +1,4 @@
-﻿import {
+import {
   ArrowSquareOut,
   Database,
   FileText,
@@ -72,7 +72,8 @@ const WORK_TYPES = [
 export default function DataSourcePage() {
   return (
     <div className="bg-background">
-      <div className="mx-auto max-w-3xl px-6 py-16 sm:py-24">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 py-16 sm:py-24">
+        <div className="max-w-3xl">
         {/* Header */}
         <div className="mb-14">
           <p className="text-[13px] font-medium text-primary uppercase tracking-widest mb-4">
@@ -248,6 +249,7 @@ export default function DataSourcePage() {
           >
             About EzyCite →
           </Link>
+        </div>
         </div>
       </div>
     </div>

@@ -87,7 +87,7 @@ function SharedPageSkeleton() {
   return (
     <div className="min-h-screen bg-background">
       <div className="h-14 border-b border-border bg-card" />
-      <div className="max-w-3xl mx-auto px-4 py-10 space-y-6">
+      <div className="max-w-6xl mx-auto px-4 py-10 space-y-6">
         <div className="space-y-3">
           <Skeleton className="h-8 w-56" />
           <Skeleton className="h-4 w-80" />
@@ -224,7 +224,7 @@ export default function SharedCollectionPage({ params }: { params: Promise<{ tok
     <div className="min-h-screen bg-background">
 
 
-      <main className="max-w-3xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-6">
+      <main className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-6">
 
         {/* ── Collection header ── */}
         <div className="space-y-4">

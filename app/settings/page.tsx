@@ -83,7 +83,10 @@ export default function SettingsPage() {
 
         <p className="text-sm text-muted-foreground mb-6 leading-relaxed">
           Use this token to connect the EzyCite Google Docs add-on to your library.
-          Treat it like a password — anyone with this token can read your library.
+          Treat it like a password — anyone with this token can read your library.{" "}
+          <a href="/google-docs-addon" className="text-primary hover:underline">
+            Learn more about the add-on →
+          </a>
         </p>
 
         {loading ? (

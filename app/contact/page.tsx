@@ -24,11 +24,12 @@ const CHANNELS = [
 
 export default function ContactPage() {
   return (
-    <div className="mx-auto max-w-3xl px-4 sm:px-6 py-10">
-      <h1 className="font-heading text-3xl font-bold text-foreground mb-2">Contact &amp; Support</h1>
-      <p className="text-sm text-muted-foreground mb-10">
-        Questions about EzyCite or the Google Docs add-on? We usually reply within 1–2 days.
-      </p>
+    <div className="mx-auto max-w-6xl px-4 sm:px-6 py-10">
+      <div className="max-w-3xl">
+        <h1 className="font-heading text-3xl font-bold text-foreground mb-2">Contact &amp; Support</h1>
+        <p className="text-sm text-muted-foreground mb-10">
+          Questions about EzyCite or the Google Docs add-on? We usually reply within 1–2 days.
+        </p>
 
       <div className="grid gap-4 sm:grid-cols-2 mb-12">
         {CHANNELS.map((c) => (
@@ -71,6 +72,7 @@ export default function ContactPage() {
             document, then open it from the Extensions menu.
           </li>
         </ul>
+      </div>
       </div>
     </div>
   );
