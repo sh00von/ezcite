@@ -35,7 +35,7 @@ export function CollectionSidebar() {
     .slice(0, 3);
 
   return (
-    <aside className="hidden lg:flex w-[250px] shrink-0 flex-col self-start rounded-xl border border-border bg-card/80 p-3">
+    <aside className="hidden lg:flex w-[250px] shrink-0 flex-col sticky top-6 self-start rounded-xl border border-border bg-card/80 p-3">
       {/* Find research */}
       <Link
         href="/"
