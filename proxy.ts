@@ -1,7 +1,27 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
+const PROTECTED_PATHS = ["/settings", "/library"];
+
 export function proxy(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+
+  // Auth guard — redirect unauthenticated users on protected pages
+  const isProtected = PROTECTED_PATHS.some(
+    (p) => pathname === p || pathname.startsWith(p + "/"),
+  );
+  if (isProtected) {
+    const hasSession = request.cookies
+      .getAll()
+      .some((c) => c.name.startsWith("better-auth"));
+    if (!hasSession) {
+      const url = request.nextUrl.clone();
+      url.pathname = "/";
+      url.searchParams.set("signin", "1");
+      return NextResponse.redirect(url);
+    }
+  }
+
   // Let the request continue to the target page / API
   const response = NextResponse.next();
 
