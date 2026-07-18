@@ -28,6 +28,9 @@ export async function POST(req: NextRequest) {
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const { label } = await req.json().catch(() => ({}));
+  if (label !== undefined && (typeof label !== "string" || label.trim().length > 100)) {
+    return NextResponse.json({ error: "Token label must be 100 characters or fewer." }, { status: 400 });
+  }
 
   // Only allow one active token per user — revoke existing first
   await db.delete(apiTokens).where(eq(apiTokens.userId, user.id));
@@ -40,7 +43,7 @@ export async function POST(req: NextRequest) {
     id,
     token: hashed,
     userId: user.id,
-    label: label || "Google Docs Add-on",
+    label: label?.trim() || "Google Docs Add-on",
   });
 
   return NextResponse.json({ id, raw }, { status: 201 });

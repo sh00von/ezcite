@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  House,
   ListBullets,
   MagnifyingGlass,
   Moon,
@@ -24,9 +23,9 @@ import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { cn } from "@/lib/utils";
 
 const NAV_ITEMS = [
-  { href: "/", label: "Home", icon: House },
+  { href: "/search", label: "Research", icon: MagnifyingGlass },
   { href: "/library", label: "Library", icon: ListBullets },
-  { href: "/google-docs-addon", label: "Docs Add-on", icon: FileDoc },
+  { href: "/google-docs-addon", label: "Write & Cite", icon: FileDoc },
   { href: "/settings", label: "Settings", icon: GearSix },
 ];
 
@@ -138,8 +137,8 @@ function MobileNav({
         {/* Right controls */}
         <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
           <nav className="flex items-center gap-0.5 sm:gap-1">
-            {NAV_ITEMS.filter((item) => item.href !== "/").map(({ href, label, icon: Icon }) => {
-              const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
+            {NAV_ITEMS.filter((item) => item.href !== "/settings").map(({ href, label, icon: Icon }) => {
+              const active = pathname.startsWith(href) || (href === "/search" && pathname === "/");
               const iconWeight: IconWeight = active ? "fill" : "regular";
               return (
                 <Link
@@ -201,7 +200,7 @@ function DesktopSidebar({ authButton }: { authButton?: React.ReactNode }) {
       {/* ── Nav items ── */}
       <nav className="flex flex-col gap-0.5 p-2 flex-1 overflow-y-auto overflow-x-hidden">
         {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
-          const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
+          const active = pathname.startsWith(href) || (href === "/search" && pathname === "/");
           const iconWeight: IconWeight = active ? "fill" : "regular";
           return (
             <Link

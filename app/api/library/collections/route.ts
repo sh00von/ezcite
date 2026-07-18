@@ -2,6 +2,8 @@ import { getUser } from "@/lib/auth/get-user";
 import { NextRequest, NextResponse } from "next/server";
 import { getUserCollections, getUserCollectionsWithPapers, createCollection } from "@/services/collection";
 
+const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
+
 
 export async function GET(req: NextRequest) {
   const user = await getUser();
@@ -26,6 +28,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Collection name must be 100 characters or fewer." }, { status: 400 });
   if (typeof description === "string" && description.length > 500)
     return NextResponse.json({ error: "Description must be 500 characters or fewer." }, { status: 400 });
+  if (color !== undefined && (typeof color !== "string" || !HEX_COLOR.test(color)))
+    return NextResponse.json({ error: "Collection color must be a six-digit hex color." }, { status: 400 });
 
   const row = await createCollection(user.id, { id, name, description, color, createdAt, updatedAt });
   return NextResponse.json(row, { status: 201 });

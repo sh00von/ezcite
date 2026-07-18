@@ -75,7 +75,18 @@ export interface SavedPaper {
   isOptimistic?: boolean;
 }
 
-export type ReadingStatus = "unread" | "reading" | "done";
+/** A paper's place in a student's active research workflow. */
+export type ReadingStatus = "unread" | "reading" | "done" | "cited";
+
+export interface CollectionProgress {
+  total: number;
+  unread: number;
+  reading: number;
+  done: number;
+  cited: number;
+  percent: number;
+  topTags: string[];
+}
 
 export interface Collection {
   id: string;
@@ -85,6 +96,7 @@ export interface Collection {
   updatedAt: string;
   papers: SavedPaper[];
   color: string;
+  progress?: CollectionProgress;
 }
 
 export interface LibraryStore {

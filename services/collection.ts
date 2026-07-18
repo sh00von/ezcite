@@ -1,6 +1,6 @@
 import { db } from "@/lib/db";
 import { collections, savedPapers } from "@/lib/db/schema";
-import type { ReadingStatus, Work } from "@/lib/types";
+import type { CollectionProgress, ReadingStatus, Work } from "@/lib/types";
 import { and, eq } from "drizzle-orm";
 
 export async function getUserCollections(userId: string) {
@@ -21,10 +21,28 @@ export async function getUserCollectionsWithPapers(userId: string) {
     else byCollection.set(p.collectionId, [p]);
   }
 
-  return cols.map((col) => ({
-    ...col,
-    papers: byCollection.get(col.id) ?? [],
-  }));
+  return cols.map((col) => {
+    const collectionPapers = byCollection.get(col.id) ?? [];
+    const tags = new Map<string, number>();
+    for (const paper of collectionPapers) {
+      for (const tag of paper.tags ?? []) tags.set(tag, (tags.get(tag) ?? 0) + 1);
+    }
+    const total = collectionPapers.length;
+    const unread = collectionPapers.filter((p) => p.readingStatus === "unread").length;
+    const reading = collectionPapers.filter((p) => p.readingStatus === "reading").length;
+    const done = collectionPapers.filter((p) => p.readingStatus === "done").length;
+    const cited = collectionPapers.filter((p) => p.readingStatus === "cited").length;
+    const progress: CollectionProgress = {
+      total,
+      unread,
+      reading,
+      done,
+      cited,
+      percent: total ? Math.round(((reading * 0.5 + done + cited) / total) * 100) : 0,
+      topTags: [...tags.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([tag]) => tag),
+    };
+    return { ...col, papers: collectionPapers, progress };
+  });
 }
 
 export async function getCollectionWithPapers(userId: string, collectionId: string) {

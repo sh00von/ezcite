@@ -55,36 +55,36 @@
    ═══════════════════════════════════════════ */
 :root {
   /* Surfaces */
-  --background: #F8F9FA;
-  --foreground: #1F1F1F;
+  --background: #f7f7f5;
+  --foreground: #17212b;
   --card: #ffffff;
-  --card-foreground: #1F1F1F;
+  --card-foreground: #17212b;
   --popover: #ffffff;
-  --popover-foreground: #1F1F1F;
+  --popover-foreground: #17212b;
 
   /* Primary — Google Blue */
-  --primary: #1A73E8;
+  --primary: #155e9d;
   --primary-foreground: #ffffff;
 
   /* Secondary */
-  --secondary: #F1F3F4;
-  --secondary-foreground: #1F1F1F;
+  --secondary: #edf0ee;
+  --secondary-foreground: #17212b;
 
   /* Muted */
-  --muted: #F1F3F4;
-  --muted-foreground: #5F6368;
+  --muted: #edf0ee;
+  --muted-foreground: #5d6871;
 
   /* Accent */
-  --accent: #E8F0FE;
-  --accent-foreground: #1A73E8;
+  --accent: #e4f0fa;
+  --accent-foreground: #155e9d;
 
   /* Destructive */
   --destructive: #D93025;
 
   /* Borders & inputs */
-  --border: #DADCE0;
-  --input: #BDC1C6;
-  --ring: rgba(26, 115, 232, 0.3);
+  --border: #d8ddd9;
+  --input: #bcc6c1;
+  --ring: rgba(21, 94, 157, 0.32);
 
   /* Charts — Gemini gradient colours */
   --chart-1: #1A73E8;
@@ -98,13 +98,13 @@
 
   /* Sidebar */
   --sidebar: #ffffff;
-  --sidebar-foreground: #1F1F1F;
-  --sidebar-primary: #1A73E8;
+  --sidebar-foreground: #17212b;
+  --sidebar-primary: #155e9d;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #E8F0FE;
-  --sidebar-accent-foreground: #1A73E8;
-  --sidebar-border: #DADCE0;
-  --sidebar-ring: rgba(26, 115, 232, 0.3);
+  --sidebar-accent: #e4f0fa;
+  --sidebar-accent-foreground: #155e9d;
+  --sidebar-border: #d8ddd9;
+  --sidebar-ring: rgba(21, 94, 157, 0.32);
 }
 
 /* ═══════════════════════════════════════════

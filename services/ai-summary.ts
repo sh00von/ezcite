@@ -48,9 +48,18 @@ export function validateSummaryInput(body: Record<string, unknown>): SummaryInpu
   };
 }
 
-export async function getCachedSummary(paperId: string) {
-  const [row] = await db.select().from(aiSummaries).where(eq(aiSummaries.paperId, paperId));
-  return row ?? null;
+function summaryCacheKey(userId: string, paperId: string) {
+  // API callers can provide their own abstract, so a global paper-only cache can
+  // expose one user's generated content to another user.
+  return `${userId}:${paperId}`;
+}
+
+export async function getCachedSummary(userId: string, paperId: string) {
+  const [row] = await db
+    .select()
+    .from(aiSummaries)
+    .where(eq(aiSummaries.paperId, summaryCacheKey(userId, paperId)));
+  return row ? { ...row, paperId } : null;
 }
 
 export async function generateSummary(userId: string, input: SummaryInput, userEmail?: string): Promise<SummaryResult | { error: string }> {
@@ -99,12 +108,12 @@ Respond with ONLY a valid JSON object in this exact format:
 
   const [summary] = await db
     .insert(aiSummaries)
-    .values({ paperId: input.paperId, ...parsed })
+    .values({ paperId: summaryCacheKey(userId, input.paperId), ...parsed })
     .returning();
 
   await trackAIUsage(userId, result.provider, result.inputTokens, result.outputTokens, FEATURE);
 
-  return summary;
+  return { ...summary, paperId: input.paperId };
 }
 
 export async function getSummaryUsage(userId: string, userEmail?: string) {

@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 
 const STATUS_STYLES = {
   done: { label: "Done", icon: CheckCircle, className: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400" },
+  cited: { label: "Cited", icon: CheckCircle, className: "bg-sky-500/15 text-sky-700 dark:text-sky-400" },
   reading: { label: "Reading", icon: BookOpen, className: "bg-amber-500/15 text-amber-700 dark:text-amber-400" },
   unread: { label: "Unread", icon: BookmarkSimple, className: "bg-muted text-muted-foreground" },
 };

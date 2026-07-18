@@ -1,12 +1,21 @@
 ﻿"use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { Dialog } from "@/components/ui/dialog";
-import { MagnifyingGlass, Graph, Upload, Sparkle, Cloud } from "@phosphor-icons/react";
+import {
+  MagnifyingGlass,
+  Graph,
+  Upload,
+  Sparkle,
+  Cloud,
+} from "@phosphor-icons/react";
 
 export function WelcomeModal() {
   const [open, setOpen] = useState(false);
+  const [topic, setTopic] = useState("");
+  const router = useRouter();
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -24,6 +33,12 @@ export function WelcomeModal() {
     if (typeof window !== "undefined") {
       localStorage.setItem("EzyCite:hasSeenWelcome", "true");
     }
+  }
+
+  function startResearch() {
+    const query = topic.trim();
+    handleClose();
+    router.push(query ? `/search?q=${encodeURIComponent(query)}` : "/search");
   }
 
   return (
@@ -47,13 +62,13 @@ export function WelcomeModal() {
 
           <div className="relative z-10 mt-auto">
             <h2 className="text-3xl font-extrabold leading-[1.1] tracking-tight mb-4 text-primary-foreground">
-              Discover. <br />
-              Map. <br />
-              Export.
+              Find. <br />
+              Understand. <br />
+              Write.
             </h2>
             <p className="text-primary-foreground/80 text-sm font-medium leading-relaxed max-w-[90%]">
-              The fastest way to conduct a literature review and visualize
-              citation networks.
+              A focused workspace for building a literature review you can
+              trust.
             </p>
           </div>
         </div>
@@ -69,7 +84,7 @@ export function WelcomeModal() {
               className="h-8 w-auto md:hidden"
             />
             <h3 className="hidden md:block text-2xl font-bold tracking-tight text-foreground">
-              Let's get started
+              Start a research project
             </h3>
           </div>
 
@@ -80,10 +95,10 @@ export function WelcomeModal() {
               </div>
               <div>
                 <p className="text-[15px] font-bold text-foreground mb-0.5">
-                  Search 250M+ Papers
+                  1. Find your starting point
                 </p>
                 <p className="text-[13.5px] text-muted-foreground leading-snug">
-                  AI-powered semantic search.
+                  Search by topic, title, author, DOI, or OpenAlex ID.
                 </p>
               </div>
             </div>
@@ -94,10 +109,10 @@ export function WelcomeModal() {
               </div>
               <div>
                 <p className="text-[15px] font-bold text-foreground mb-0.5">
-                  Citation Networks
+                  2. Build a reading list
                 </p>
                 <p className="text-[13.5px] text-muted-foreground leading-snug">
-                  Visualize how papers connect.
+                  Save the papers that matter into a named collection.
                 </p>
               </div>
             </div>
@@ -108,10 +123,10 @@ export function WelcomeModal() {
               </div>
               <div>
                 <p className="text-[15px] font-bold text-foreground mb-0.5">
-                  One-Click Exports
+                  3. Turn reading into writing
                 </p>
                 <p className="text-[13.5px] text-muted-foreground leading-snug">
-                  BibTeX, APA, MLA, and more.
+                  Add notes, synthesize themes, then export citations.
                 </p>
               </div>
             </div>
@@ -122,22 +137,43 @@ export function WelcomeModal() {
               </div>
               <div>
                 <p className="text-[15px] font-bold text-foreground mb-0.5">
-                  Cloud Library
+                  Your work stays organized
                 </p>
                 <p className="text-[13.5px] text-muted-foreground leading-snug">
-                  Sign in to sync your library across devices.
+                  Sign in when you are ready to sync your library across
+                  devices.
                 </p>
               </div>
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={handleClose}
-            className="w-full rounded-xl bg-primary px-4 py-3.5 text-[15px] font-bold text-primary-foreground shadow-lg hover:shadow-xl hover:bg-primary/90 transition-all duration-200 hover:-translate-y-0.5 mt-auto"
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              startResearch();
+            }}
+            className="mt-auto"
           >
-            Explore EzyCite
-          </button>
+            <label
+              htmlFor="research-topic"
+              className="mb-1.5 block text-xs font-semibold text-foreground"
+            >
+              What are you researching?
+            </label>
+            <input
+              id="research-topic"
+              value={topic}
+              onChange={(event) => setTopic(event.target.value)}
+              placeholder="e.g. the impact of AI on education"
+              className="w-full rounded-lg border border-input bg-background px-3 py-3 text-base outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/15"
+            />
+            <button
+              type="submit"
+              className="mt-3 w-full rounded-xl bg-primary px-4 py-3.5 text-[15px] font-bold text-primary-foreground shadow-lg transition-all duration-200 hover:-translate-y-0.5 hover:bg-primary/90 hover:shadow-xl"
+            >
+              Start researching
+            </button>
+          </form>
           <p className="text-center text-[12px] text-muted-foreground mt-2">
             Free forever · No credit card · No paywall
           </p>

@@ -115,6 +115,28 @@ function SearchInner() {
   // Abort the in-flight request when a newer one starts.
   const abortRef = useRef<AbortController | null>(null);
 
+  // Familiar research-tool shortcut: '/' moves straight to the search field.
+  useEffect(() => {
+    function focusSearch(event: KeyboardEvent) {
+      const target = event.target as HTMLElement | null;
+      if (
+        event.key !== "/" ||
+        target?.tagName === "INPUT" ||
+        target?.tagName === "TEXTAREA" ||
+        target?.isContentEditable
+      )
+        return;
+      const input = document.querySelector<HTMLInputElement>(
+        'input[placeholder*="Search"]',
+      );
+      if (!input) return;
+      event.preventDefault();
+      input.focus();
+    }
+    document.addEventListener("keydown", focusSearch);
+    return () => document.removeEventListener("keydown", focusSearch);
+  }, []);
+
   function extractDoi(q: string): string | null {
     const clean = q.trim();
     // Full URL: https://doi.org/10.xxxx/...
@@ -305,7 +327,15 @@ function SearchInner() {
       active = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [router, doSearch, (() => { const p = new URLSearchParams(searchParams.toString()); p.delete("v"); return p.toString(); })()]);
+  }, [
+    router,
+    doSearch,
+    (() => {
+      const p = new URLSearchParams(searchParams.toString());
+      p.delete("v");
+      return p.toString();
+    })(),
+  ]);
 
   function runSearch(q: string) {
     const f = buildFilters(q);
@@ -700,21 +730,26 @@ function SearchInner() {
                 {searchParams.get("ai") === "true" && !aiExplanation && (
                   <div className="flex items-center gap-2 rounded-xl border border-primary/20 bg-primary/5 px-4 py-3 text-sm">
                     <SpinnerGap className="size-4 animate-spin text-primary shrink-0" />
-                    <span className="text-muted-foreground">AI is expanding and analyzing your query...</span>
+                    <span className="text-muted-foreground">
+                      AI is expanding and analyzing your query...
+                    </span>
                   </div>
                 )}
-                
+
                 <div className="flex flex-col gap-1">
                   {[1, 2, 3, 4, 5].map((i) => (
-                    <div key={i} className="flex items-start gap-3 py-4 border-b border-border/60 last:border-0">
+                    <div
+                      key={i}
+                      className="flex items-start gap-3 py-4 border-b border-border/60 last:border-0"
+                    >
                       {/* Dot skeleton */}
                       <div className="mt-1.5 size-2 rounded-full bg-muted shrink-0" />
-                      
+
                       {/* Content skeleton */}
                       <div className="flex-1 space-y-2 min-w-0">
                         <div className="h-4 w-3/4 rounded bg-muted" />
                         <div className="h-3 w-1/3 rounded bg-muted" />
-                        
+
                         <div className="flex items-center justify-between gap-2 pt-2">
                           <div className="h-3.5 w-24 rounded bg-muted" />
                           <div className="flex gap-2">
@@ -908,8 +943,6 @@ function SearchInner() {
                 />
               </div>
             )}
-
-
           </div>
         </div>
       </div>

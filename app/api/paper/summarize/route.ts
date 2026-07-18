@@ -40,7 +40,7 @@ export async function POST(req: NextRequest) {
   const input = validateSummaryInput(body);
   if ("error" in input) return NextResponse.json({ error: input.error }, { status: 400 });
 
-  const cached = await getCachedSummary(input.paperId);
+  const cached = await getCachedSummary(user.id, input.paperId);
   if (cached) return NextResponse.json(cached);
 
   const result = await generateSummary(user.id, input, user.email);

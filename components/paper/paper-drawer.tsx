@@ -34,7 +34,7 @@ import {
   reconstructAbstract,
 } from "@/lib/openalex";
 import type { Work } from "@/lib/types";
-import { cn } from "@/lib/utils";
+import { cn, safeExternalUrl } from "@/lib/utils";
 
 function PaperDrawerContent() {
   const searchParams = useSearchParams();
@@ -62,7 +62,11 @@ function PaperDrawerContent() {
   } | null>(null);
   const [summaryLoading, setSummaryLoading] = useState(false);
   const [summaryError, setSummaryError] = useState("");
-  const [summaryUsage, setSummaryUsage] = useState<{ used: number; remaining: number; limit: number } | null>(null);
+  const [summaryUsage, setSummaryUsage] = useState<{
+    used: number;
+    remaining: number;
+    limit: number;
+  } | null>(null);
   const [loading, setLoading] = useState(true);
   const [savingNote, setSavingNote] = useState(false);
   const [noteSaved, setNoteSaved] = useState(false);
@@ -77,8 +81,12 @@ function PaperDrawerContent() {
   // Quick Breakdown cycling loader state
   const [summaryStatusIdx, setSummaryStatusIdx] = useState(0);
   const [summaryProgress, setSummaryProgress] = useState(0);
-  const summaryStatusTimer = useRef<ReturnType<typeof setInterval> | null>(null);
-  const summaryProgressTimer = useRef<ReturnType<typeof setInterval> | null>(null);
+  const summaryStatusTimer = useRef<ReturnType<typeof setInterval> | null>(
+    null,
+  );
+  const summaryProgressTimer = useRef<ReturnType<typeof setInterval> | null>(
+    null,
+  );
   const summaryRef = useRef<HTMLElement>(null);
 
   const BREAKDOWN_STEPS = [
@@ -92,7 +100,9 @@ function PaperDrawerContent() {
 
   const workShortId = work ? openAlexIdToShort(work.id) : "";
   const isSaved = ids.has(workShortId);
-  const savedPaper = isSaved ? activeCollection?.papers.find(p => p.id === workShortId) : null;
+  const savedPaper = isSaved
+    ? activeCollection?.papers.find((p) => p.id === workShortId)
+    : null;
 
   function buildApa(w: Work): string {
     const authors = (w.authorships ?? [])
@@ -223,12 +233,14 @@ function PaperDrawerContent() {
       }, TICK);
     } else {
       if (summaryStatusTimer.current) clearInterval(summaryStatusTimer.current);
-      if (summaryProgressTimer.current) clearInterval(summaryProgressTimer.current);
+      if (summaryProgressTimer.current)
+        clearInterval(summaryProgressTimer.current);
       if (summary) setSummaryProgress(100);
     }
     return () => {
       if (summaryStatusTimer.current) clearInterval(summaryStatusTimer.current);
-      if (summaryProgressTimer.current) clearInterval(summaryProgressTimer.current);
+      if (summaryProgressTimer.current)
+        clearInterval(summaryProgressTimer.current);
     };
   }, [summaryLoading]);
 
@@ -237,9 +249,13 @@ function PaperDrawerContent() {
     setSummaryLoading(true);
     setSummaryError("");
     try {
-      const abstract = reconstructAbstract(work.abstract_inverted_index) || manualAbstract.trim();
+      const abstract =
+        reconstructAbstract(work.abstract_inverted_index) ||
+        manualAbstract.trim();
       if (!abstract) {
-        setSummaryError("This paper does not have an abstract available for AI summarization.");
+        setSummaryError(
+          "This paper does not have an abstract available for AI summarization.",
+        );
         setSummaryLoading(false);
         return;
       }
@@ -264,7 +280,10 @@ function PaperDrawerContent() {
       } else {
         setSummary(data);
         // Refresh usage count
-        fetch("/api/paper/summarize").then((r) => r.json()).then((d) => setSummaryUsage(d)).catch(() => {});
+        fetch("/api/paper/summarize")
+          .then((r) => r.json())
+          .then((d) => setSummaryUsage(d))
+          .catch(() => {});
       }
     } catch {
       setSummaryError("Failed to generate summary");
@@ -324,18 +343,19 @@ function PaperDrawerContent() {
     <>
       {/* Backdrop overlay */}
       <div
-        className="fixed inset-0 z-[100] bg-black/20 animate-in fade-in duration-150"
+        className="fixed inset-0 z-[100] bg-black/30 backdrop-blur-[1px] animate-in fade-in duration-150 lg:hidden"
         onClick={closeDrawer}
       />
 
       {/* Drawer panel */}
-      <div className="fixed inset-y-0 right-0 z-[101] flex w-full max-w-4xl flex-col border-l border-border bg-card animate-in slide-in-from-right duration-150 ease-out">
+      <div className="fixed inset-y-0 right-0 z-[101] flex w-full max-w-4xl xl:max-w-[560px] flex-col border-l border-border bg-card shadow-2xl animate-in slide-in-from-right duration-150 ease-out">
         {/* Header toolbar */}
         <div className="flex h-14 shrink-0 items-center justify-between border-b border-border px-4">
           <h2 className="text-sm font-semibold">Paper Details</h2>
           <button
             type="button"
             onClick={closeDrawer}
+            aria-label="Close paper inspector"
             className="flex size-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
           >
             <X className="size-4" />
@@ -442,13 +462,16 @@ function PaperDrawerContent() {
                   </button>
 
                   {(() => {
-                    const pdfUrl =
+                    const pdfUrl = safeExternalUrl(
                       work.primary_location?.pdf_url ||
-                      work.open_access?.oa_url;
-                    const landingUrl = work.primary_location?.landing_page_url;
-                    const doiUrl = work.doi
-                      ? `https://doi.org/${work.doi}`
-                      : null;
+                      work.open_access?.oa_url,
+                    );
+                    const landingUrl = safeExternalUrl(
+                      work.primary_location?.landing_page_url,
+                    );
+                    const doiUrl = safeExternalUrl(
+                      work.doi ? `https://doi.org/${work.doi}` : null,
+                    );
                     const externalUrl = pdfUrl || landingUrl || doiUrl;
                     if (!externalUrl) return null;
                     return (
@@ -533,14 +556,18 @@ function PaperDrawerContent() {
 
               {/* Abstract */}
               {(() => {
-                const abstract = reconstructAbstract(work.abstract_inverted_index);
+                const abstract = reconstructAbstract(
+                  work.abstract_inverted_index,
+                );
                 if (abstract) {
                   return (
                     <section>
                       <h2 className="mb-2 flex items-center gap-1.5 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
                         <Article className="size-3.5" /> Abstract
                       </h2>
-                      <p className="text-sm leading-relaxed text-foreground/80">{abstract}</p>
+                      <p className="text-sm leading-relaxed text-foreground/80">
+                        {abstract}
+                      </p>
                     </section>
                   );
                 }
@@ -551,7 +578,9 @@ function PaperDrawerContent() {
                     </h2>
                     {manualAbstract && !showAbstractInput ? (
                       <div className="flex flex-col gap-2">
-                        <p className="text-sm leading-relaxed text-foreground/80">{manualAbstract}</p>
+                        <p className="text-sm leading-relaxed text-foreground/80">
+                          {manualAbstract}
+                        </p>
                         <button
                           type="button"
                           onClick={() => setShowAbstractInput(true)}
@@ -580,7 +609,9 @@ function PaperDrawerContent() {
                       </div>
                     ) : (
                       <div className="flex items-center gap-2">
-                        <p className="text-sm text-muted-foreground italic">No abstract available.</p>
+                        <p className="text-sm text-muted-foreground italic">
+                          No abstract available.
+                        </p>
                         <button
                           type="button"
                           onClick={() => setShowAbstractInput(true)}
@@ -625,7 +656,12 @@ function PaperDrawerContent() {
                   <>
                     <textarea
                       value={notesValue}
-                      onChange={e => { if (e.target.value.length <= 2000) { setNotesValue(e.target.value); setNoteSaved(false); } }}
+                      onChange={(e) => {
+                        if (e.target.value.length <= 2000) {
+                          setNotesValue(e.target.value);
+                          setNoteSaved(false);
+                        }
+                      }}
                       placeholder="What did they do? What did they find? Why does it matter?"
                       rows={4}
                       maxLength={2000}
@@ -633,11 +669,15 @@ function PaperDrawerContent() {
                     />
                     <div className="flex items-center justify-between">
                       {notesValue.length > 1800 && (
-                        <p className="text-xs text-muted-foreground">{notesValue.length}/2000</p>
+                        <p className="text-xs text-muted-foreground">
+                          {notesValue.length}/2000
+                        </p>
                       )}
                       <button
                         type="button"
-                        disabled={savingNote || notesValue === (savedPaper?.notes ?? "")}
+                        disabled={
+                          savingNote || notesValue === (savedPaper?.notes ?? "")
+                        }
                         onClick={async () => {
                           setSavingNote(true);
                           await updateNotes(workShortId, notesValue);
@@ -646,8 +686,16 @@ function PaperDrawerContent() {
                         }}
                         className="ml-auto inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition"
                       >
-                        {savingNote ? <SpinnerGap className="size-3 animate-spin" /> : noteSaved ? <Check className="size-3" weight="bold" /> : null}
-                        {savingNote ? "Saving…" : noteSaved ? "Saved!" : "Save note"}
+                        {savingNote ? (
+                          <SpinnerGap className="size-3 animate-spin" />
+                        ) : noteSaved ? (
+                          <Check className="size-3" weight="bold" />
+                        ) : null}
+                        {savingNote
+                          ? "Saving…"
+                          : noteSaved
+                            ? "Saved!"
+                            : "Save note"}
                       </button>
                     </div>
                   </>
@@ -660,12 +708,17 @@ function PaperDrawerContent() {
 
               {/* Inline Quick Breakdown panel */}
               {summaryPanelOpen && (
-                <section ref={summaryRef} className="rounded-xl border border-border bg-muted/30 overflow-hidden">
+                <section
+                  ref={summaryRef}
+                  className="rounded-xl border border-border bg-muted/30 overflow-hidden"
+                >
                   <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-muted/40">
                     <div className="flex items-center gap-2">
                       <Sparkle className="size-4 text-primary" weight="fill" />
                       <span className="text-sm font-bold">Quick Breakdown</span>
-                      <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-amber-600 dark:text-amber-400">Beta</span>
+                      <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-amber-600 dark:text-amber-400">
+                        Beta
+                      </span>
                     </div>
                     <button
                       type="button"
@@ -680,46 +733,103 @@ function PaperDrawerContent() {
                     {summaryLoading ? (
                       <div className="flex flex-col items-center justify-center py-8 gap-4 px-2">
                         <div className="relative flex size-10 items-center justify-center rounded-xl bg-primary/10">
-                          <Sparkle className="size-5 text-primary animate-pulse" weight="fill" />
+                          <Sparkle
+                            className="size-5 text-primary animate-pulse"
+                            weight="fill"
+                          />
                           <span className="absolute inset-0 rounded-xl ring-2 ring-primary/30 animate-ping" />
                         </div>
                         <div className="text-center flex flex-col items-center gap-1">
-                          <p key={summaryStatusIdx} className="text-sm font-medium text-foreground animate-fade-in-up">
-                            <span className="mr-1.5">{BREAKDOWN_STEPS[summaryStatusIdx].icon}</span>
+                          <p
+                            key={summaryStatusIdx}
+                            className="text-sm font-medium text-foreground animate-fade-in-up"
+                          >
+                            <span className="mr-1.5">
+                              {BREAKDOWN_STEPS[summaryStatusIdx].icon}
+                            </span>
                             {BREAKDOWN_STEPS[summaryStatusIdx].text}
                           </p>
-                          <p className="text-xs text-muted-foreground">may take ~10 s</p>
+                          <p className="text-xs text-muted-foreground">
+                            may take ~10 s
+                          </p>
                         </div>
                         <div className="w-full max-w-[200px]">
                           <div className="h-1 w-full rounded-full bg-muted overflow-hidden">
-                            <div className="h-full rounded-full bg-primary transition-all duration-100 ease-out" style={{ width: `${summaryProgress}%` }} />
+                            <div
+                              className="h-full rounded-full bg-primary transition-all duration-100 ease-out"
+                              style={{ width: `${summaryProgress}%` }}
+                            />
                           </div>
                           <div className="mt-1 flex justify-between text-[10px] text-muted-foreground">
-                            <span>Step {Math.min(summaryStatusIdx + 1, BREAKDOWN_STEPS.length)}/{BREAKDOWN_STEPS.length}</span>
+                            <span>
+                              Step{" "}
+                              {Math.min(
+                                summaryStatusIdx + 1,
+                                BREAKDOWN_STEPS.length,
+                              )}
+                              /{BREAKDOWN_STEPS.length}
+                            </span>
                             <span>{Math.round(summaryProgress)}%</span>
                           </div>
                         </div>
                       </div>
                     ) : summaryError ? (
                       <div className="flex flex-col items-center py-6 gap-3 text-center">
-                        <p className="text-sm text-destructive">{summaryError}</p>
+                        <p className="text-sm text-destructive">
+                          {summaryError}
+                        </p>
                         {!summaryError.includes("Daily limit") && (
-                          <button type="button" onClick={handleSummarize} className="rounded-lg border border-border px-4 py-2 text-sm font-semibold hover:bg-muted transition-colors">
+                          <button
+                            type="button"
+                            onClick={handleSummarize}
+                            className="rounded-lg border border-border px-4 py-2 text-sm font-semibold hover:bg-muted transition-colors"
+                          >
                             Try again
                           </button>
                         )}
                       </div>
                     ) : summary ? (
                       <div className="flex flex-col gap-2">
-                        {([
-                          { key: "contribution", label: "Contribution", color: "bg-blue-500/10 text-blue-700 dark:text-blue-400" },
-                          { key: "method", label: "Method", color: "bg-violet-500/10 text-violet-700 dark:text-violet-400" },
-                          { key: "result", label: "Result", color: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400" },
-                          { key: "limitation", label: "Limitation", color: "bg-amber-500/10 text-amber-700 dark:text-amber-400" },
-                        ] as const).map(({ key, label, color }) => (
-                          <div key={key} className="py-2.5 border-b border-border last:border-0">
-                            <span className={`inline-block text-[11px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-full mb-1.5 ${color}`}>{label}</span>
-                            <p className="text-sm text-foreground leading-relaxed">{summary[key]}</p>
+                        {(
+                          [
+                            {
+                              key: "contribution",
+                              label: "Contribution",
+                              color:
+                                "bg-blue-500/10 text-blue-700 dark:text-blue-400",
+                            },
+                            {
+                              key: "method",
+                              label: "Method",
+                              color:
+                                "bg-violet-500/10 text-violet-700 dark:text-violet-400",
+                            },
+                            {
+                              key: "result",
+                              label: "Result",
+                              color:
+                                "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
+                            },
+                            {
+                              key: "limitation",
+                              label: "Limitation",
+                              color:
+                                "bg-amber-500/10 text-amber-700 dark:text-amber-400",
+                            },
+                          ] as const
+                        ).map(({ key, label, color }) => (
+                          <div
+                            key={key}
+                            className="py-2.5 border-b border-border last:border-0"
+                          >
+                            <span
+                              className={`inline-block text-[11px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-full mb-1.5 ${color}`}
+                            >
+                              {label}
+                            </span>
+                            <p className="text-sm text-foreground leading-relaxed">
+                              {summary[key]}
+                            </p>
                           </div>
                         ))}
                       </div>
@@ -729,17 +839,31 @@ function PaperDrawerContent() {
                           <Sparkle className="size-5" weight="fill" />
                         </div>
                         <div>
-                          <p className="text-sm font-semibold text-foreground mb-1">Sign in to use Quick Breakdown</p>
-                          <p className="text-[13px] text-muted-foreground max-w-[240px]">Free — 10 breakdowns/day.</p>
+                          <p className="text-sm font-semibold text-foreground mb-1">
+                            Sign in to use Quick Breakdown
+                          </p>
+                          <p className="text-[13px] text-muted-foreground max-w-[240px]">
+                            Free — 10 breakdowns/day.
+                          </p>
                         </div>
-                        <button type="button" onClick={() => signIn.social({ provider: "google", callbackURL: pathname })} className="flex items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground hover:bg-primary/90 transition-colors">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            signIn.social({
+                              provider: "google",
+                              callbackURL: pathname,
+                            })
+                          }
+                          className="flex items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground hover:bg-primary/90 transition-colors"
+                        >
                           Sign in with Google
                         </button>
                       </div>
                     ) : (
                       <div className="flex flex-col items-center py-6 gap-4 text-center">
                         <p className="text-[13px] text-muted-foreground max-w-[260px]">
-                          Get a structured breakdown of this paper's contribution, method, result, and limitations.
+                          Get a structured breakdown of this paper's
+                          contribution, method, result, and limitations.
                         </p>
                         <button
                           type="button"
@@ -748,18 +872,24 @@ function PaperDrawerContent() {
                           className="flex items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                           <Sparkle className="size-4" />
-                          {summaryUsage?.remaining === 0 ? "Daily limit reached" : "Generate Breakdown"}
+                          {summaryUsage?.remaining === 0
+                            ? "Daily limit reached"
+                            : "Generate Breakdown"}
                         </button>
                         {summaryUsage && (
                           <div className="w-full max-w-[200px] space-y-1.5">
                             <div className="h-1.5 w-full rounded-full bg-muted overflow-hidden">
                               <div
                                 className={`h-full rounded-full transition-all ${summaryUsage.remaining === 0 ? "bg-destructive" : summaryUsage.remaining <= 3 ? "bg-amber-500" : "bg-primary"}`}
-                                style={{ width: `${Math.min((summaryUsage.used / (summaryUsage.limit === Infinity ? 1 : summaryUsage.limit)) * 100, 100)}%` }}
+                                style={{
+                                  width: `${Math.min((summaryUsage.used / (summaryUsage.limit === Infinity ? 1 : summaryUsage.limit)) * 100, 100)}%`,
+                                }}
                               />
                             </div>
                             <p className="text-[11px] text-muted-foreground">
-                              {summaryUsage.limit === Infinity ? "Unlimited breakdowns" : `${summaryUsage.used}/${summaryUsage.limit} breakdowns used today`}
+                              {summaryUsage.limit === Infinity
+                                ? "Unlimited breakdowns"
+                                : `${summaryUsage.used}/${summaryUsage.limit} breakdowns used today`}
                             </p>
                           </div>
                         )}
@@ -782,7 +912,8 @@ function PaperDrawerContent() {
                         : "border-transparent text-muted-foreground hover:text-foreground"
                     }`}
                   >
-                    <BookOpen className="size-4 shrink-0" /> References ({refs.length})
+                    <BookOpen className="size-4 shrink-0" /> References (
+                    {refs.length})
                   </button>
                   <button
                     type="button"
@@ -794,7 +925,8 @@ function PaperDrawerContent() {
                         : "border-transparent text-muted-foreground hover:text-foreground"
                     }`}
                   >
-                    <Quotes className="size-4 shrink-0" /> Citations ({citing.length})
+                    <Quotes className="size-4 shrink-0" /> Citations (
+                    {citing.length})
                   </button>
                 </div>
 
@@ -990,7 +1122,6 @@ function PaperDrawerContent() {
                     )}
                   </section>
                 )}
-
               </div>
             </div>
           )}
@@ -1009,9 +1140,18 @@ function PaperDrawerContent() {
                     setSummaryUsage(d);
                     if (!summary && !summaryLoading) handleSummarize();
                   })
-                  .catch(() => { if (!summary && !summaryLoading) handleSummarize(); });
+                  .catch(() => {
+                    if (!summary && !summaryLoading) handleSummarize();
+                  });
               }
-              setTimeout(() => summaryRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+              setTimeout(
+                () =>
+                  summaryRef.current?.scrollIntoView({
+                    behavior: "smooth",
+                    block: "start",
+                  }),
+                50,
+              );
             }}
             className="absolute bottom-6 right-6 z-20 flex items-center gap-2 rounded-full bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground shadow-lg hover:bg-primary/90 transition-all hover:scale-105 hover:shadow-xl"
           >

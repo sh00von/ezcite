@@ -23,9 +23,21 @@ export const papersSchema = z.object({
 
 export type PapersInput = z.infer<typeof papersSchema>["papers"];
 
-async function hashTitles(titles: string[]): Promise<string> {
-  const sorted = [...titles].sort().join("|");
-  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(sorted));
+async function cacheKeyForUserInput(userId: string, papers: PapersInput): Promise<string> {
+  // Cross-analyses can contain private abstracts. Scope every cache entry to the
+  // account and the complete normalized input instead of only paper titles.
+  const normalized = papers
+    .map((paper) => ({
+      title: paper.title.trim(),
+      authors: paper.authors?.trim() ?? "",
+      year: paper.year ?? 0,
+      abstract: paper.abstract.trim(),
+    }))
+    .sort((a, b) => a.title.localeCompare(b.title));
+  const buf = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(JSON.stringify({ userId, papers: normalized })),
+  );
   return Array.from(new Uint8Array(buf))
     .map((b) => b.toString(16).padStart(2, "0"))
     .join("");
@@ -40,7 +52,7 @@ export async function runCrossAnalysis(
   userId: string,
   papers: PapersInput,
 ): Promise<{ markdown: string; cached: boolean } | { error: string }> {
-  const cacheKey = await hashTitles(papers.map((p) => p.title));
+  const cacheKey = await cacheKeyForUserInput(userId, papers);
 
   const [cached] = await db
     .select()

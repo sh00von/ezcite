@@ -82,7 +82,8 @@ export const collections = pgTable("collections", {
 }, (t) => [index("collections_user_id_idx").on(t.userId)]);
 
 export const savedPapers = pgTable("saved_papers", {
-  id: text("id").primaryKey(), // OpenAlex short id e.g. W1234
+  // Membership key: `${collectionId}:${openAlexShortId}`. A work can belong to many collections.
+  id: text("id").primaryKey(),
   collectionId: text("collection_id")
     .notNull()
     .references(() => collections.id, { onDelete: "cascade" }),

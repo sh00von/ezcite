@@ -6,6 +6,8 @@ import {
   deleteCollection,
 } from "@/services/collection";
 
+const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
+
 
 type RouteCtx = { params: Promise<{ id: string }> };
 
@@ -27,9 +29,21 @@ export async function PATCH(req: NextRequest, { params }: RouteCtx) {
   const { name, description, color } = await req.json();
 
   const patch: { name?: string; description?: string; color?: string } = {};
-  if (typeof name === "string") patch.name = name;
-  if (typeof description === "string") patch.description = description;
-  if (typeof color === "string") patch.color = color;
+  if (typeof name === "string") {
+    if (!name.trim() || name.length > 100)
+      return NextResponse.json({ error: "Collection name must be 1-100 characters." }, { status: 400 });
+    patch.name = name.trim();
+  }
+  if (typeof description === "string") {
+    if (description.length > 500)
+      return NextResponse.json({ error: "Description must be 500 characters or fewer." }, { status: 400 });
+    patch.description = description;
+  }
+  if (typeof color === "string") {
+    if (!HEX_COLOR.test(color))
+      return NextResponse.json({ error: "Collection color must be a six-digit hex color." }, { status: 400 });
+    patch.color = color;
+  }
 
   const row = await updateCollection(user.id, id, patch);
   if (!row) return NextResponse.json({ error: "Not found" }, { status: 404 });

@@ -31,7 +31,7 @@ export async function PATCH(req: NextRequest) {
   const patch: Parameters<typeof updatePaperMetadata>[3] = {};
   if (notes !== undefined) patch.notes = notes;
   if (tags !== undefined) patch.tags = tags;
-  if (readingStatus !== undefined && ["unread", "reading", "done"].includes(readingStatus)) {
+  if (readingStatus !== undefined && ["unread", "reading", "done", "cited"].includes(readingStatus)) {
     patch.readingStatus = readingStatus;
   }
 

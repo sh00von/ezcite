@@ -17,7 +17,7 @@ import { useToast } from "@/components/ui/toast";
 import { signIn, useSession } from "@/lib/auth/client";
 import { openAlexIdToShort } from "@/lib/openalex";
 import type { Work } from "@/lib/types";
-import { cn } from "@/lib/utils";
+import { cn, safeExternalUrl } from "@/lib/utils";
 
 interface PaperCardProps {
   work: Work;
@@ -77,10 +77,11 @@ export function PaperCard({ work, className, highlight }: PaperCardProps) {
   const journal = work.primary_location?.source?.display_name;
   const year = work.publication_year ?? 0;
   const dotColor = yearDotColor(year);
-  const externalUrl =
+  const externalUrl = safeExternalUrl(
     work.open_access?.oa_url ||
     work.primary_location?.landing_page_url ||
-    (work.doi ? `https://doi.org/${work.doi}` : undefined);
+    (work.doi ? `https://doi.org/${work.doi}` : undefined),
+  );
 
   async function handleToggle() {
     if (pending) return;

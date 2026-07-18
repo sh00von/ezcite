@@ -29,13 +29,17 @@ export function proxy(request: NextRequest) {
   // Restricts loading resources only from 'self' (the app's own origin).
   // Next.js development requires 'unsafe-eval' for Hot Module Replacement (HMR).
   // Style-src allows 'unsafe-inline' to accommodate styled-components / Tailwind dynamic utility styles.
+  const scriptSource = process.env.NODE_ENV === "production"
+    ? "script-src 'self' 'unsafe-inline'"
+    : "script-src 'self' 'unsafe-inline' 'unsafe-eval'";
   const cspHeader = [
     "default-src 'self'",
-    "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+    scriptSource,
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
     "font-src 'self'",
-    "connect-src 'self'",
+    "connect-src 'self' https://accounts.google.com https://accounts.googleusercontent.com",
+    "frame-src https://accounts.google.com",
     "frame-ancestors 'none'",
     "object-src 'none'",
     "base-uri 'self'",

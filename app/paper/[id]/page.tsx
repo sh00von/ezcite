@@ -21,6 +21,7 @@ import { PageShell } from "@/components/layout/page-shell";
 import { ExportModal } from "@/components/paper/export-modal";
 import { SaveToCollectionModal } from "@/components/paper/save-to-collection-modal";
 import { useToast } from "@/components/ui/toast";
+import { safeExternalUrl } from "@/lib/utils";
 import {
   getCitingWorks,
   getWork,
@@ -108,9 +109,9 @@ export default function PaperDetailPage({
   const abstract = reconstructAbstract(work.abstract_inverted_index);
   const authors = work.authorships ?? [];
   const isOA = work.open_access?.is_oa;
-  const pdfUrl = work.open_access?.oa_url || work.primary_location?.pdf_url;
-  const landingUrl = work.primary_location?.landing_page_url;
-  const doiUrl = work.doi ? `https://doi.org/${work.doi}` : null;
+  const pdfUrl = safeExternalUrl(work.open_access?.oa_url || work.primary_location?.pdf_url);
+  const landingUrl = safeExternalUrl(work.primary_location?.landing_page_url);
+  const doiUrl = safeExternalUrl(work.doi ? `https://doi.org/${work.doi}` : null);
   const externalUrl = pdfUrl || landingUrl || doiUrl;
   const journal = work.primary_location?.source?.display_name;
   const concepts = work.concepts?.filter((c) => c.level <= 2).slice(0, 8) ?? [];
