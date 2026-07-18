@@ -41,7 +41,7 @@ export function CollectionSidebar() {
   const activeCollection = collections.find((c) => c.id === activeCollectionId);
 
   return (
-    <aside className="hidden lg:flex w-[250px] shrink-0 flex-col self-start rounded-xl border border-border bg-card/80 p-3 shadow-sm">
+    <aside className="hidden lg:flex w-[250px] shrink-0 flex-col self-start rounded-xl border border-border bg-card/80 p-3">
       {/* Find research CTA */}
       <Link
         href="/"
@@ -51,24 +51,8 @@ export function CollectionSidebar() {
         Find research
       </Link>
 
-      {/* Active collection label */}
-      {activeCollection && (
-        <div className="mt-4 flex items-center gap-2 rounded-lg border border-border bg-muted/40 px-2.5 py-2">
-          <span
-            className="size-2 shrink-0 rounded-full"
-            style={{ backgroundColor: activeCollection.color }}
-          />
-          <span className="min-w-0 flex-1 truncate text-[12px] font-semibold text-foreground">
-            {activeCollection.name}
-          </span>
-          <span className="text-[11px] tabular-nums text-muted-foreground">
-            {activeCollection.papers.length}
-          </span>
-        </div>
-      )}
-
       {/* Collections header */}
-      <div className="mt-4 flex items-center justify-between px-1">
+      <div className="mt-5 flex items-center justify-between px-1">
         <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
           Collections
         </p>
