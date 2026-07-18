@@ -1,8 +1,6 @@
 "use client";
 
 import {
-  BookmarkSimple,
-  FolderPlus,
   MagnifyingGlass,
   NotePencil,
   Plus,
@@ -24,8 +22,7 @@ export function CollectionSidebar() {
   async function createCollection() {
     const name = await prompt({
       title: "Create a research collection",
-      description:
-        "Use a name that describes the question or assignment you are working on.",
+      description: "Use a name that describes the question or assignment you are working on.",
       placeholder: "e.g. Climate policy literature review",
       confirmLabel: "Create collection",
     });
@@ -37,12 +34,9 @@ export function CollectionSidebar() {
     .sort((a, b) => new Date(b.paper.savedAt).getTime() - new Date(a.paper.savedAt).getTime())
     .slice(0, 3);
 
-  const isEmpty = collections.length === 0;
-  const activeCollection = collections.find((c) => c.id === activeCollectionId);
-
   return (
     <aside className="hidden lg:flex w-[250px] shrink-0 flex-col self-start rounded-xl border border-border bg-card/80 p-3">
-      {/* Find research CTA */}
+      {/* Find research */}
       <Link
         href="/"
         className="flex min-h-11 items-center gap-2 rounded-lg bg-primary px-3 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
@@ -51,7 +45,7 @@ export function CollectionSidebar() {
         Find research
       </Link>
 
-      {/* Collections header */}
+      {/* Collections */}
       <div className="mt-5 flex items-center justify-between px-1">
         <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
           Collections
@@ -67,7 +61,6 @@ export function CollectionSidebar() {
         </button>
       </div>
 
-      {/* Collection list */}
       <div className="mt-2 space-y-0.5">
         {collections.map((collection) => {
           const active = collection.id === activeCollectionId;
@@ -107,18 +100,6 @@ export function CollectionSidebar() {
             </button>
           );
         })}
-
-        {/* Empty collections state */}
-        {isEmpty && (
-          <button
-            type="button"
-            onClick={createCollection}
-            className="flex w-full items-center gap-2 rounded-lg border border-dashed border-border px-3 py-3 text-left text-xs text-muted-foreground hover:border-primary/50 hover:text-primary transition-colors"
-          >
-            <FolderPlus className="size-4 shrink-0" />
-            Create your first collection
-          </button>
-        )}
       </div>
 
       {/* Recently saved */}
@@ -142,24 +123,6 @@ export function CollectionSidebar() {
               </button>
             ))}
           </div>
-        </div>
-      )}
-
-      {/* Onboarding tip — only when empty */}
-      {isEmpty && (
-        <div className="mt-4 border-t border-border pt-4">
-          <div className="flex items-start gap-2.5">
-            <BookmarkSimple className="size-3.5 shrink-0 text-muted-foreground/50 mt-0.5" />
-            <p className="text-[11px] text-muted-foreground leading-relaxed">
-              Save papers from search, write notes, then synthesize with AI — all in one collection.
-            </p>
-          </div>
-          <Link
-            href="/papers-that-changed-the-world"
-            className="mt-2.5 inline-flex items-center gap-1 text-[11px] font-medium text-primary hover:underline"
-          >
-            Browse landmark papers →
-          </Link>
         </div>
       )}
     </aside>
