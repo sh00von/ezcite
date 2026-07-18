@@ -52,7 +52,7 @@ export const metadata: Metadata = {
     ],
   },
   description:
-    "Search 250M+ scholarly papers, build citation networks, and export references in APA, BibTeX, RIS and more. Free academic research tool powered by OpenAlex.",
+    "AI-powered literature review assistant. Search 250M+ papers, get instant AI summaries, map citation networks, and export references in any format — all free.",
   keywords: [
     "academic search",
     "literature review",
