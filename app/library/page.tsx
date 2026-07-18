@@ -629,10 +629,10 @@ function ListInner() {
               </div>
             )}
 
-            {/* Saved Papers card */}
-            <div className="rounded-xl border border-border bg-card overflow-hidden">
-              {/* Card header */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 pt-4 pb-3 border-b border-border">
+            {/* Saved Papers section */}
+            <div>
+              {/* Section header */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-0 pt-2 pb-3">
                 <div>
                   <h2 className="text-base font-bold text-foreground flex items-center gap-2">
                     <BookmarkSimple className="size-4 text-primary" />
@@ -722,7 +722,7 @@ function ListInner() {
               </div>
 
               {/* Tab switcher */}
-              <div className="flex items-center overflow-x-auto border-b border-border px-1">
+              <div className="flex items-center overflow-x-auto border-b border-border px-0">
                 {[
                   { key: "papers" as const, label: "Papers", icon: BookmarkSimple, count: activePapers.length },
                   { key: "references" as const, label: "References", icon: Quotes, count: null },

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist, Geist_Mono, Bricolage_Grotesque } from "next/font/google";
 import { Suspense } from "react";
 import { cookies } from "next/headers";
 import "./globals.css";
@@ -30,6 +30,12 @@ const geist = Geist({
 const geistMono = Geist_Mono({
   subsets: ["latin"],
   variable: "--font-geist-mono",
+  display: "swap",
+});
+
+const bricolage = Bricolage_Grotesque({
+  subsets: ["latin"],
+  variable: "--font-heading",
   display: "swap",
 });
 
@@ -112,7 +118,7 @@ export default async function RootLayout({
   return (
     <html
       lang="en"
-      className={cn("h-full antialiased", geist.variable, geistMono.variable)}
+      className={cn("h-full antialiased", geist.variable, geistMono.variable, bricolage.variable)}
     >
       <head>
         <ThemeScript />

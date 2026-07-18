@@ -9,10 +9,10 @@ export default function HomePage() {
           HERO
           ═══════════════════════════════════ */}
       <section className="mx-auto max-w-6xl px-4 sm:px-6 pb-16 sm:pb-24 pt-10 sm:pt-24 flex flex-col items-center text-center">
-        <h1 className="text-[2rem] sm:text-[2.5rem] lg:text-[3.25rem] font-extrabold leading-[1.12] tracking-tight text-foreground animate-fade-in-up">
-          Your literature review,
+        <h1 className="font-heading text-[2rem] sm:text-[2.5rem] lg:text-[3.25rem] font-extrabold leading-[1.12] tracking-tight text-foreground animate-fade-in-up">
+          Search 250M papers.
           <br />
-          <span className="text-primary">done faster.</span>
+          <span className="text-primary">Cite in seconds.</span>
         </h1>
 
         <p className="mt-6 max-w-xl text-[15px] text-muted-foreground leading-relaxed">

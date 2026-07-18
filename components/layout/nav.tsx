@@ -8,6 +8,7 @@ import {
   Sun,
   ArrowLineLeft,
   ArrowLineRight,
+  GearSix,
   type IconWeight,
 } from "@phosphor-icons/react";
 import Image from "next/image";
@@ -25,6 +26,7 @@ import { trackEvent } from "@/hooks/use-analytics";
 const NAV_ITEMS = [
   { href: "/", label: "Home", icon: House },
   { href: "/library", label: "Library", icon: ListBullets },
+  { href: "/settings", label: "Settings", icon: GearSix },
 ];
 
 // ─── Sidebar row — consistent icon+label layout ───────────────────────────────
