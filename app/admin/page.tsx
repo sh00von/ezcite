@@ -133,7 +133,7 @@ export default async function AdminPage({
       aiTotalTokens,
       aiCacheRate,
       recentUsers: (
-        recentUsersRes.rows as Array<{ name: string; email: string; created_at: Date }>
+        recentUsersRes as unknown as Array<{ name: string; email: string; created_at: Date }>
       ).map((r) => ({
         name: r.name,
         email: r.email,
@@ -153,7 +153,7 @@ export default async function AdminPage({
       ORDER BY u.created_at DESC
     `);
     usersData = (
-      usersQuery.rows as Array<{
+      usersQuery as unknown as Array<{
         id: string;
         name: string;
         email: string;
@@ -192,7 +192,7 @@ export default async function AdminPage({
       totalPapers: totalPapersRes[0]?.count ?? 0,
       totalSharedLinks: totalSharesRes[0]?.count ?? 0,
       topCollectors: (
-        topCollectorsQuery.rows as Array<{ name: string; email: string; papers: number }>
+        topCollectorsQuery as unknown as Array<{ name: string; email: string; papers: number }>
       ).map((r) => ({ name: r.name, email: r.email, papers: Number(r.papers) })),
     };
   } else if (tab === "ai") {
@@ -237,7 +237,7 @@ export default async function AdminPage({
       totalInputTokens: tokensRes[0]?.totalInput ?? 0,
       totalOutputTokens: tokensRes[0]?.totalOutput ?? 0,
       providerBreakdown: (
-        providerQuery.rows as Array<{ provider: string; calls: number; input_tokens: number; output_tokens: number }>
+        providerQuery as unknown as Array<{ provider: string; calls: number; input_tokens: number; output_tokens: number }>
       ).map((r) => ({
         provider: r.provider,
         calls: Number(r.calls),
@@ -245,7 +245,7 @@ export default async function AdminPage({
         outputTokens: Number(r.output_tokens),
       })),
       featureBreakdown: (
-        featureQuery.rows as Array<{ feature: string; calls: number; input_tokens: number; output_tokens: number }>
+        featureQuery as unknown as Array<{ feature: string; calls: number; input_tokens: number; output_tokens: number }>
       ).map((r) => ({
         feature: r.feature,
         calls: Number(r.calls),
@@ -253,7 +253,7 @@ export default async function AdminPage({
         outputTokens: Number(r.output_tokens),
       })),
       topUsers: (
-        topUsersQuery.rows as Array<{ name: string; email: string; total: number; input_tokens: number; output_tokens: number }>
+        topUsersQuery as unknown as Array<{ name: string; email: string; total: number; input_tokens: number; output_tokens: number }>
       ).map((r) => ({
         name: r.name,
         email: r.email,
