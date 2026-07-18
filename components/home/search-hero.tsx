@@ -16,7 +16,6 @@ import {
 } from "@phosphor-icons/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { trackEvent } from "@/hooks/use-analytics";
 import { ImportBibtexDialog } from "@/components/import-bibtex-dialog";
 import { Select } from "@/components/ui/select";
 
@@ -46,8 +45,7 @@ export function SearchHero() {
     e.preventDefault();
     const q = query.trim();
     if (!q) return;
-    trackEvent("search", { query: q });
-    const params = new URLSearchParams({ q });
+const params = new URLSearchParams({ q });
     if (aiMode) params.set("ai", "true");
     if (oaOnly) params.set("oa", "true");
     if (since) params.set("from", since);

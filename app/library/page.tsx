@@ -30,7 +30,6 @@ import { ExportMenu } from "@/components/list/export-menu";
 import { Section } from "@/components/list/section";
 import { SimilarCard } from "@/components/list/similar-card";
 import { signIn, useSession } from "@/lib/auth/client";
-import { trackEvent } from "@/hooks/use-analytics";
 import { ShareCollectionButton } from "@/components/list/share-collection-button";
 import { ReferencesPanel } from "@/components/list/references-panel";
 import { DeferredRender } from "@/components/deferred-render";
@@ -676,7 +675,7 @@ function ListInner() {
                   {session?.user && filteredPapers.length > 0 && (
                     <>
                       <button
-                        onClick={() => { setCrossAnalysisOpen(true); trackEvent("cross_analysis_open", { paperCount: filteredPapers.length }); }}
+                        onClick={() => { setCrossAnalysisOpen(true); }}
                         className="flex items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs font-medium text-foreground hover:bg-muted transition-colors whitespace-nowrap"
                       >
                         <Sparkle className="size-3.5 text-primary" weight="fill" />

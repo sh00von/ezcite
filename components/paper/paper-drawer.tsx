@@ -26,7 +26,6 @@ import { useList } from "@/components/list/list-context";
 import { ExportModal } from "@/components/paper/export-modal";
 import { useToast } from "@/components/ui/toast";
 import { signIn, useSession } from "@/lib/auth/client";
-import { trackEvent } from "@/hooks/use-analytics";
 import {
   getCitingWorks,
   getWork,
@@ -264,7 +263,6 @@ function PaperDrawerContent() {
         setSummaryError(data.error || "Failed to generate summary");
       } else {
         setSummary(data);
-        trackEvent("ai_breakdown_generate", { paperId: workShortId });
         // Refresh usage count
         fetch("/api/paper/summarize").then((r) => r.json()).then((d) => setSummaryUsage(d)).catch(() => {});
       }
@@ -1004,7 +1002,6 @@ function PaperDrawerContent() {
             type="button"
             onClick={() => {
               setSummaryPanelOpen(true);
-              trackEvent("ai_breakdown_open", { paperId: workShortId });
               if (session?.user) {
                 fetch("/api/paper/summarize")
                   .then((r) => r.json())

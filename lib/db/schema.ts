@@ -15,16 +15,6 @@ export const rateLimits = pgTable("rate_limits", {
   resetAt: timestamp("reset_at").notNull(),
 });
 
-export const events = pgTable("events", {
-  id: serial("id").primaryKey(),
-  sessionId: text("session_id"),
-  eventType: text("event_type").notNull(),
-  path: text("path"),
-  durationMs: integer("duration_ms"),
-  metadata: jsonb("metadata"),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-});
-
 // ── Better Auth core tables ──────────────────────────────────────────────────
 
 export const user = pgTable("user", {

@@ -22,7 +22,6 @@ import { useSidebar } from "@/components/layout/sidebar-context";
 import { useTheme } from "@/components/layout/theme-provider";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { cn } from "@/lib/utils";
-import { trackEvent } from "@/hooks/use-analytics";
 
 const NAV_ITEMS = [
   { href: "/", label: "Home", icon: House },
@@ -116,7 +115,6 @@ function MobileNav({
               e.preventDefault();
               if (!query.trim()) return;
               const isAi = searchParams.get("ai") === "true";
-              trackEvent("search", { query: query.trim() });
               router.push(`/search?q=${encodeURIComponent(query.trim())}${isAi ? "&ai=true" : ""}`);
             }}
           >

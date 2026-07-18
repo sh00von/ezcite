@@ -1,13 +1,15 @@
-import { neon } from "@neondatabase/serverless";
-import { drizzle } from "drizzle-orm/neon-http";
+import postgres from "postgres";
+import { drizzle } from "drizzle-orm/postgres-js";
 import * as schema from "./schema";
 
-// This handles the error if the environment variable isn't set yet.
 if (!process.env.DATABASE_URL) {
-  console.warn("DATABASE_URL is not set. Analytics DB will not connect.");
+  console.warn("DATABASE_URL is not set. DB will not connect.");
 }
 
-const sql = neon(
+// max:1 keeps connection count safe in serverless (each function instance gets one connection)
+const client = postgres(
   process.env.DATABASE_URL || "postgres://dummy:dummy@localhost/dummy",
+  { max: 1 }
 );
-export const db = drizzle(sql, { schema });
+
+export const db = drizzle(client, { schema });

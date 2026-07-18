@@ -5,7 +5,6 @@ import { useState, useEffect, useRef } from "react";
 import dynamic from "next/dynamic";
 const ReactMarkdown = dynamic(() => import("react-markdown"));
 import type { SavedPaper, Work } from "@/lib/types";
-import { trackEvent } from "@/hooks/use-analytics";
 
 interface Usage {
   used: number;
@@ -162,7 +161,6 @@ export function CrossAnalysisModal({
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to generate cross-analysis");
       setResult(data.markdown);
-      trackEvent("cross_analysis_generate", { paperCount: payload.length });
       fetchUsage();
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Something went wrong.");
@@ -193,7 +191,6 @@ export function CrossAnalysisModal({
     a.download = "cross-analysis.md";
     a.click();
     URL.revokeObjectURL(url);
-    trackEvent("cross_analysis_export", { paperCount: papers.length });
   }
 
   if (!open) return null;

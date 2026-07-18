@@ -1,30 +1,21 @@
 "use client";
 
 import {
-  ArrowSquareOut,
   BookmarkSimple,
-  Browser,
   ChartBar,
-  ChartPieSlice,
   Database,
   FolderSimple,
-  LinkSimple,
-  MagnifyingGlass,
-  Sparkle,
-  Timer,
-  Users,
-  Lightning,
   Hash,
+  Lightning,
+  LinkSimple,
+  Moon,
   Robot,
+  Sparkle,
+  Sun,
+  Users,
 } from "@phosphor-icons/react";
-import Link from "next/link";
-import dynamic from "next/dynamic";
-const AnalyticsChart = dynamic(
-  () => import("@/components/analytics-chart").then((m) => ({ default: m.AnalyticsChart })),
-  { ssr: false },
-);
+import { useTheme } from "@/components/layout/theme-provider";
 import { AppSidebar } from "@/components/app-sidebar";
-import { Badge } from "@/components/ui/badge";
 import {
   SidebarInset,
   SidebarProvider,
@@ -39,33 +30,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
-interface EventMetadata {
-  analyticsId?: string;
-  text?: string;
-  referrer?: string;
-  element?: string;
-  href?: string;
-  query?: string;
-}
-
-interface PageRow {
-  path: string | null;
-  views: number;
-  avg_duration: string | null;
-}
-
-interface ClickRow {
-  analytics_id: string | null;
-  element: string | null;
-  text: string | null;
-  href: string | null;
-  clicks: number;
-}
-
-interface SearchRow {
-  query: string | null;
-  searches: number;
-}
+// ── Types ────────────────────────────────────────────────────────────────────
 
 interface UserRow {
   id: string;
@@ -99,23 +64,10 @@ interface AiData {
 
 interface AdminDashboardProps {
   tab: string;
-  activeCount: number;
   usersData?: UserRow[];
   libraryData?: LibraryData;
   aiData?: AiData;
   overview?: {
-    totalViews: number;
-    totalVisitors: number;
-    avgDuration: number;
-    bounceRate: number;
-    chartData: { date: string; views: number; visitors: number }[];
-    recentActivity: {
-      id: number;
-      eventType: string;
-      path: string | null;
-      metadata: unknown;
-      createdAt: string;
-    }[];
     totalUsers: number;
     totalCollections: number;
     totalPapers: number;
@@ -124,50 +76,17 @@ interface AdminDashboardProps {
     aiTodayCalls: number;
     aiTotalTokens: number;
     aiCacheRate: number;
-    topPages: { path: string | null; views: number }[];
-    topSearches: { query: string | null; searches: number }[];
     recentUsers: { name: string; email: string; createdAt: string }[];
   };
-  pagesData?: PageRow[];
-  clicksData?: ClickRow[];
-  searchesData?: SearchRow[];
 }
 
-// ── Shared primitives ────────────────────────────────────────────────────────
+// ── Primitives ───────────────────────────────────────────────────────────────
 
-function StatCard({
-  label,
-  value,
-  sub,
-  icon: Icon,
-  iconClass = "text-primary",
-}: {
-  label: string;
-  value: string | number;
-  sub?: string;
-  icon: React.ElementType;
-  iconClass?: string;
-}) {
+function Avatar({ name }: { name: string }) {
   return (
-    <div className="flex flex-col gap-3 p-4 border border-border rounded-lg bg-card">
-      <div className="flex items-center justify-between">
-        <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">{label}</span>
-        <Icon className={`size-4 ${iconClass}`} />
-      </div>
-      <div className="text-2xl font-bold text-foreground tracking-tight">
-        {typeof value === "number" ? value.toLocaleString() : value}
-      </div>
-      {sub && <p className="text-xs text-muted-foreground">{sub}</p>}
-    </div>
-  );
-}
-
-function SectionHeader({ title, sub }: { title: string; sub?: string }) {
-  return (
-    <div className="mb-4">
-      <h3 className="text-sm font-semibold text-foreground">{title}</h3>
-      {sub && <p className="text-xs text-muted-foreground mt-0.5">{sub}</p>}
-    </div>
+    <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-bold">
+      {name.trim()[0]?.toUpperCase() ?? "?"}
+    </span>
   );
 }
 
@@ -181,332 +100,159 @@ function EmptyRow({ cols, message }: { cols: number; message: string }) {
   );
 }
 
-function Panel({ children }: { children: React.ReactNode }) {
+function Panel({ title, sub, children }: { title: string; sub?: string; children: React.ReactNode }) {
   return (
-    <div className="p-4 sm:p-6 border border-border rounded-lg bg-card min-w-0">
+    <div className="rounded-xl border border-border bg-card p-5">
+      <div className="mb-4">
+        <h3 className="text-sm font-semibold text-foreground">{title}</h3>
+        {sub && <p className="mt-0.5 text-xs text-muted-foreground">{sub}</p>}
+      </div>
       {children}
+    </div>
+  );
+}
+
+function StatCard({
+  label,
+  value,
+  sub,
+  icon: Icon,
+  accent,
+}: {
+  label: string;
+  value: string | number;
+  sub?: string;
+  icon: React.ElementType;
+  accent: string; // tailwind bg color class for icon pill
+}) {
+  return (
+    <div className="rounded-xl border border-border bg-card p-5 flex flex-col gap-4">
+      <div className="flex items-start justify-between gap-2">
+        <p className="text-xs font-medium text-muted-foreground leading-snug">{label}</p>
+        <span className={`flex size-8 shrink-0 items-center justify-center rounded-lg ${accent}`}>
+          <Icon className="size-4 text-white" />
+        </span>
+      </div>
+      <div>
+        <p className="text-2xl font-bold tracking-tight text-foreground">
+          {typeof value === "number" ? value.toLocaleString() : value}
+        </p>
+        {sub && <p className="mt-1 text-xs text-muted-foreground">{sub}</p>}
+      </div>
     </div>
   );
 }
 
 // ── Tab content ──────────────────────────────────────────────────────────────
 
-export function AdminDashboard({
-  tab,
-  activeCount,
-  overview,
-  pagesData,
-  clicksData,
-  searchesData,
-  usersData,
-  libraryData,
-  aiData,
-}: AdminDashboardProps) {
-  let content = null;
-
-  // ── Overview ──
-  if (tab === "overview" && overview) {
-    content = (
-      <div className="space-y-6">
-
-        {/* ── Section: Traffic ── */}
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">Traffic</p>
-          <div className="grid gap-4 grid-cols-2 lg:grid-cols-4">
-            <StatCard label="Page Views" value={overview.totalViews} icon={Browser} />
-            <StatCard label="Unique Visitors" value={overview.totalVisitors} icon={Users} iconClass="text-chart-2" />
-            <StatCard label="Avg. Time on Page" value={`${overview.avgDuration}s`} icon={Timer} iconClass="text-yellow-500" />
-            <StatCard label="Bounce Rate" value={`${overview.bounceRate}%`} icon={ChartPieSlice} iconClass="text-destructive" />
-          </div>
+function OverviewTab({ overview }: { overview: NonNullable<AdminDashboardProps["overview"]> }) {
+  return (
+    <div className="space-y-6">
+      {/* Library stats */}
+      <div>
+        <p className="mb-3 text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">Library</p>
+        <div className="grid gap-4 grid-cols-2 xl:grid-cols-4">
+          <StatCard label="Registered Users"  value={overview.totalUsers}       sub="total accounts"       icon={Users}          accent="bg-indigo-500" />
+          <StatCard label="Collections"       value={overview.totalCollections}  sub="across all users"     icon={FolderSimple}   accent="bg-sky-500"    />
+          <StatCard label="Saved Papers"      value={overview.totalPapers}       sub="items in libraries"   icon={BookmarkSimple} accent="bg-amber-500"  />
+          <StatCard label="Shared Links"      value={overview.totalSharedLinks}  sub="public share links"   icon={LinkSimple}     accent="bg-emerald-500"/>
         </div>
-
-        {/* ── Section: Library ── */}
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">Library</p>
-          <div className="grid gap-4 grid-cols-2 lg:grid-cols-4">
-            <StatCard label="Registered Users" value={overview.totalUsers} icon={Users} iconClass="text-indigo-500" />
-            <StatCard label="Collections" value={overview.totalCollections} icon={FolderSimple} iconClass="text-chart-2" />
-            <StatCard label="Saved Papers" value={overview.totalPapers} icon={BookmarkSimple} iconClass="text-yellow-500" />
-            <StatCard label="Shared Links" value={overview.totalSharedLinks} icon={LinkSimple} iconClass="text-emerald-500" />
-          </div>
-        </div>
-
-        {/* ── Section: AI ── */}
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">AI Usage</p>
-          <div className="grid gap-4 grid-cols-2 lg:grid-cols-4">
-            <StatCard label="Total AI Calls" value={overview.aiTotalCalls} sub={`${overview.aiTodayCalls} today`} icon={Robot} iconClass="text-primary" />
-            <StatCard label="Total Tokens Used" value={overview.aiTotalTokens.toLocaleString()} icon={Lightning} iconClass="text-purple-500" />
-            <StatCard label="Cache Hit Rate" value={`${overview.aiCacheRate}%`} icon={Database} iconClass="text-chart-2" />
-            <StatCard
-              label="Active Now"
-              value={activeCount}
-              sub="users in last 5 min"
-              icon={ChartBar}
-              iconClass="text-emerald-500"
-            />
-          </div>
-        </div>
-
-        {/* ── Chart + Realtime ── */}
-        <div className="grid gap-4 md:grid-cols-3">
-          <div className="md:col-span-2 min-w-0">
-            <AnalyticsChart data={overview.chartData} />
-          </div>
-          <Panel>
-            <div className="flex items-center gap-2 mb-1">
-              <span className="relative flex size-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                <span className="relative inline-flex rounded-full size-2 bg-emerald-500" />
-              </span>
-              <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Live</span>
-            </div>
-            <div className="text-4xl font-extrabold text-foreground tracking-tight mt-3 mb-0.5">{activeCount}</div>
-            <p className="text-xs text-muted-foreground mb-5">active visitors right now</p>
-            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">Top Pages</p>
-            <div className="space-y-2">
-              {overview.topPages.length > 0 ? overview.topPages.map((p) => (
-                <div key={p.path} className="flex justify-between items-center text-xs border-b border-border/50 pb-1.5 last:border-0 last:pb-0">
-                  <span className="font-mono text-muted-foreground truncate max-w-[140px]">{p.path || "/"}</span>
-                  <span className="font-semibold text-foreground tabular-nums">{p.views.toLocaleString()}</span>
-                </div>
-              )) : <p className="text-xs text-muted-foreground italic">No data yet</p>}
-            </div>
-          </Panel>
-        </div>
-
-        {/* ── Top Searches + Recent Users ── */}
-        <div className="grid gap-4 lg:grid-cols-2">
-          <Panel>
-            <SectionHeader title="Top Searches" sub="Most-searched queries across the site" />
-            <div className="space-y-2">
-              {overview.topSearches.length > 0 ? overview.topSearches.map((s, i) => {
-                const max = overview.topSearches[0]?.searches ?? 1;
-                return (
-                  <div key={s.query || i} className="flex items-center gap-3">
-                    <span className="w-4 text-xs font-mono text-muted-foreground text-right shrink-0">#{i + 1}</span>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex justify-between items-center mb-0.5">
-                        <span className="text-sm text-foreground font-medium flex items-center gap-1 min-w-0 flex-1">
-                          <MagnifyingGlass className="size-3 text-muted-foreground shrink-0" /><span className="truncate">{s.query}</span>
-                        </span>
-                        <span className="text-xs font-semibold text-foreground tabular-nums ml-2 shrink-0">{s.searches}</span>
-                      </div>
-                      <div className="h-1 w-full rounded-full bg-muted overflow-hidden">
-                        <div className="h-full rounded-full bg-primary" style={{ width: `${Math.round((s.searches / max) * 100)}%` }} />
-                      </div>
-                    </div>
-                  </div>
-                );
-              }) : <p className="text-xs text-muted-foreground italic">No searches yet</p>}
-            </div>
-          </Panel>
-
-          <Panel>
-            <SectionHeader title="New Users" sub="Most recently registered accounts" />
-            <div className="space-y-3">
-              {overview.recentUsers.length > 0 ? overview.recentUsers.map((u) => (
-                <div key={u.email} className="flex items-center justify-between gap-3 border-b border-border/50 pb-2.5 last:border-0 last:pb-0">
-                  <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                    <div className="size-7 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center text-primary text-xs font-bold shrink-0">
-                      {u.name.trim()[0]?.toUpperCase()}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-medium text-foreground truncate">{u.name}</p>
-                      <p className="text-xs text-muted-foreground truncate">{u.email}</p>
-                    </div>
-                  </div>
-                  <span className="text-xs text-muted-foreground whitespace-nowrap shrink-0">
-                    {new Date(u.createdAt).toLocaleDateString()}
-                  </span>
-                </div>
-              )) : <p className="text-xs text-muted-foreground italic">No users yet</p>}
-            </div>
-          </Panel>
-        </div>
-
-        {/* ── Live Activity Feed ── */}
-        <Panel>
-          <SectionHeader title="Live Activity Feed" sub="Latest 10 events across the site" />
-          <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
-            <Table>
-              <TableHeader>
-                <TableRow className="hover:bg-transparent">
-                  <TableHead className="text-muted-foreground text-xs whitespace-nowrap">Event</TableHead>
-                  <TableHead className="text-muted-foreground text-xs whitespace-nowrap">Path</TableHead>
-                  <TableHead className="text-muted-foreground text-xs whitespace-nowrap">Details</TableHead>
-                  <TableHead className="text-muted-foreground text-xs text-right whitespace-nowrap">Time</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {overview.recentActivity.map((event) => {
-                  const meta = event.metadata as EventMetadata | null;
-                  return (
-                    <TableRow key={event.id} className="hover:bg-muted/40 border-border">
-                      <TableCell>
-                        <Badge variant="outline" className="capitalize text-xs border-border font-normal">
-                          {event.eventType.replace(/_/g, " ")}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-sm text-foreground truncate max-w-[120px] sm:max-w-[150px]">{event.path || "/"}</TableCell>
-                      <TableCell className="text-xs text-muted-foreground truncate max-w-[150px] sm:max-w-[280px]">
-                        {meta?.analyticsId ? <span className="font-medium text-primary">ID: {meta.analyticsId}</span>
-                          : meta?.text ? `"${meta.text}"`
-                          : meta?.referrer ? `From: ${meta.referrer}`
-                          : "—"}
-                      </TableCell>
-                      <TableCell className="text-right text-xs text-muted-foreground whitespace-nowrap">
-                        {new Date(event.createdAt).toLocaleTimeString()}
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          </div>
-        </Panel>
       </div>
-    );
 
-  // ── Pages ──
-  } else if (tab === "pages" && pagesData) {
-    const maxViews = Math.max(...pagesData.map((p) => Number(p.views)), 1);
-    content = (
-      <Panel>
-        <SectionHeader title="Page Performance" sub="Views and average time spent per page" />
-        <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
-          <Table>
-            <TableHeader>
-              <TableRow className="hover:bg-transparent">
-                <TableHead className="text-muted-foreground text-xs whitespace-nowrap">Page</TableHead>
-                <TableHead className="text-muted-foreground text-xs whitespace-nowrap">Relative Traffic</TableHead>
-                <TableHead className="text-muted-foreground text-xs text-right whitespace-nowrap">Views</TableHead>
-                <TableHead className="text-muted-foreground text-xs text-right whitespace-nowrap">Avg. Duration</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {pagesData.length > 0 ? pagesData.map((page) => (
-                <TableRow key={page.path || "/"} className="hover:bg-muted/40 border-border">
-                  <TableCell className="font-mono text-sm text-foreground max-w-[120px] sm:max-w-[200px] truncate">{page.path || "/"}</TableCell>
-                  <TableCell className="w-48">
-                    <div className="h-1.5 w-full rounded-full bg-muted overflow-hidden">
-                      <div
-                        className="h-full rounded-full bg-primary"
-                        style={{ width: `${Math.round((Number(page.views) / maxViews) * 100)}%` }}
-                      />
-                    </div>
-                  </TableCell>
-                  <TableCell className="text-right text-sm text-foreground font-medium">{Number(page.views).toLocaleString()}</TableCell>
-                  <TableCell className="text-right text-sm text-muted-foreground">{page.avg_duration ? `${page.avg_duration}s` : "—"}</TableCell>
-                </TableRow>
-              )) : <EmptyRow cols={4} message="No page views recorded yet" />}
-            </TableBody>
-          </Table>
+      {/* AI stats */}
+      <div>
+        <p className="mb-3 text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">AI Usage</p>
+        <div className="grid gap-4 grid-cols-2 xl:grid-cols-4">
+          <StatCard label="Total AI Calls"   value={overview.aiTotalCalls}   sub={`${overview.aiTodayCalls} today`}           icon={Robot}    accent="bg-primary"    />
+          <StatCard label="Tokens Consumed"  value={overview.aiTotalTokens}  sub="input + output tokens"                      icon={Lightning} accent="bg-purple-500" />
+          <StatCard label="Cache Hit Rate"   value={`${overview.aiCacheRate}%`} sub="requests served from cache"              icon={Database}  accent="bg-teal-500"   />
+          <StatCard label="Calls Today"      value={overview.aiTodayCalls}   sub="AI requests since midnight"                 icon={ChartBar}  accent="bg-rose-500"   />
+        </div>
+      </div>
+
+      {/* Recent users */}
+      <Panel title="Recently Joined" sub="Newest accounts on EzyCite">
+        <div className="divide-y divide-border">
+          {overview.recentUsers.length > 0 ? overview.recentUsers.map((u) => (
+            <div key={u.email} className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+              <div className="flex items-center gap-3 min-w-0">
+                <Avatar name={u.name} />
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-foreground truncate">{u.name}</p>
+                  <p className="text-xs text-muted-foreground truncate">{u.email}</p>
+                </div>
+              </div>
+              <time className="text-xs text-muted-foreground whitespace-nowrap shrink-0">
+                {new Date(u.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+              </time>
+            </div>
+          )) : (
+            <p className="py-4 text-sm text-muted-foreground italic">No users yet</p>
+          )}
         </div>
       </Panel>
-    );
+    </div>
+  );
+}
 
-  // ── Clicks ──
-  } else if (tab === "clicks" && clicksData) {
-    content = (
-      <Panel>
-        <SectionHeader title="Interactions & Clicks" sub="Element clicks and outbound navigation" />
-        <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
-          <Table>
-            <TableHeader>
-              <TableRow className="hover:bg-transparent">
-                <TableHead className="text-muted-foreground text-xs whitespace-nowrap">Analytics ID</TableHead>
-                <TableHead className="text-muted-foreground text-xs whitespace-nowrap">Element</TableHead>
-                <TableHead className="text-muted-foreground text-xs whitespace-nowrap">Label</TableHead>
-                <TableHead className="text-muted-foreground text-xs whitespace-nowrap">Destination</TableHead>
-                <TableHead className="text-muted-foreground text-xs text-right whitespace-nowrap">Clicks</TableHead>
+function UsersTab({ usersData }: { usersData: UserRow[] }) {
+  return (
+    <Panel title="All Users" sub={`${usersData.length} registered accounts`}>
+      <div className="overflow-x-auto -mx-5 px-5">
+        <Table>
+          <TableHeader>
+            <TableRow className="hover:bg-transparent border-border">
+              <TableHead className="text-muted-foreground text-xs font-semibold">User</TableHead>
+              <TableHead className="text-muted-foreground text-xs font-semibold">Email</TableHead>
+              <TableHead className="text-muted-foreground text-xs font-semibold text-right">Collections</TableHead>
+              <TableHead className="text-muted-foreground text-xs font-semibold text-right">Papers</TableHead>
+              <TableHead className="text-muted-foreground text-xs font-semibold text-right">Joined</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {usersData.length > 0 ? usersData.map((u) => (
+              <TableRow key={u.id} className="hover:bg-muted/40 border-border">
+                <TableCell>
+                  <div className="flex items-center gap-2.5">
+                    <Avatar name={u.name} />
+                    <span className="text-sm font-medium text-foreground">{u.name}</span>
+                  </div>
+                </TableCell>
+                <TableCell className="text-sm text-muted-foreground">{u.email}</TableCell>
+                <TableCell className="text-right text-sm text-foreground">{u.collectionsCount}</TableCell>
+                <TableCell className="text-right">
+                  <span className="text-sm font-semibold text-foreground">{u.papersCount}</span>
+                </TableCell>
+                <TableCell className="text-right text-xs text-muted-foreground whitespace-nowrap">
+                  {new Date(u.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+                </TableCell>
               </TableRow>
-            </TableHeader>
-            <TableBody>
-              {clicksData.length > 0 ? clicksData.map((click) => (
-                <TableRow
-                  key={`${click.analytics_id}_${click.text}_${click.href}_${click.element}`}
-                  className="hover:bg-muted/40 border-border"
-                >
-                  <TableCell className="font-medium text-sm text-primary">{click.analytics_id || <span className="text-muted-foreground font-normal">Unlabeled</span>}</TableCell>
-                  <TableCell>
-                    <Badge variant="outline" className="capitalize text-xs border-border font-normal">{click.element || "button"}</Badge>
-                  </TableCell>
-                  <TableCell className="text-sm text-foreground max-w-[140px] sm:max-w-[180px] truncate">{click.text || "—"}</TableCell>
-                  <TableCell className="max-w-[140px] sm:max-w-[180px] truncate">
-                    {click.href ? (
-                      <a href={click.href} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-xs font-mono text-primary hover:underline">
-                        {click.href} <ArrowSquareOut className="size-3 shrink-0" />
-                      </a>
-                    ) : "—"}
-                  </TableCell>
-                  <TableCell className="text-right text-sm font-bold text-foreground">{Number(click.clicks).toLocaleString()}</TableCell>
-                </TableRow>
-              )) : <EmptyRow cols={5} message="No clicks recorded yet" />}
-            </TableBody>
-          </Table>
-        </div>
-      </Panel>
-    );
+            )) : <EmptyRow cols={5} message="No users yet" />}
+          </TableBody>
+        </Table>
+      </div>
+    </Panel>
+  );
+}
 
-  // ── Users ──
-  } else if (tab === "users" && usersData) {
-    content = (
-      <Panel>
-        <SectionHeader title="Registered Users" sub={`${usersData.length} total accounts`} />
-        <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
+function LibraryTab({ libraryData }: { libraryData: LibraryData }) {
+  return (
+    <div className="space-y-6">
+      <div className="grid gap-4 grid-cols-2 xl:grid-cols-4">
+        <StatCard label="Total Users"      value={libraryData.totalUsers}       sub="registered accounts"  icon={Users}          accent="bg-indigo-500" />
+        <StatCard label="Collections"      value={libraryData.totalCollections}  sub="across all users"     icon={FolderSimple}   accent="bg-sky-500"    />
+        <StatCard label="Saved Papers"     value={libraryData.totalPapers}       sub="items saved"          icon={BookmarkSimple} accent="bg-amber-500"  />
+        <StatCard label="Share Links"      value={libraryData.totalSharedLinks}  sub="active links"         icon={LinkSimple}     accent="bg-emerald-500"/>
+      </div>
+      <Panel title="Top Collectors" sub="Users with the most saved papers">
+        <div className="overflow-x-auto -mx-5 px-5">
           <Table>
             <TableHeader>
-              <TableRow className="hover:bg-transparent">
-                <TableHead className="text-muted-foreground text-xs whitespace-nowrap">User</TableHead>
-                <TableHead className="text-muted-foreground text-xs whitespace-nowrap">Email</TableHead>
-                <TableHead className="text-muted-foreground text-xs text-right whitespace-nowrap">Collections</TableHead>
-                <TableHead className="text-muted-foreground text-xs text-right whitespace-nowrap">Papers</TableHead>
-                <TableHead className="text-muted-foreground text-xs text-right whitespace-nowrap">Joined</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {usersData.length > 0 ? usersData.map((u) => (
-                <TableRow key={u.id} className="hover:bg-muted/40 border-border">
-                  <TableCell>
-                    <div className="flex items-center gap-2.5">
-                      <div className="size-7 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center text-primary text-xs font-bold shrink-0">
-                        {u.name.trim()[0]?.toUpperCase()}
-                      </div>
-                      <span className="text-sm font-medium text-foreground">{u.name}</span>
-                    </div>
-                  </TableCell>
-                  <TableCell className="text-sm text-muted-foreground">{u.email}</TableCell>
-                  <TableCell className="text-right text-sm text-foreground">{u.collectionsCount}</TableCell>
-                  <TableCell className="text-right text-sm font-semibold text-foreground">{u.papersCount}</TableCell>
-                  <TableCell className="text-right text-xs text-muted-foreground whitespace-nowrap">{new Date(u.createdAt).toLocaleDateString()}</TableCell>
-                </TableRow>
-              )) : <EmptyRow cols={5} message="No users yet" />}
-            </TableBody>
-          </Table>
-        </div>
-      </Panel>
-    );
-
-  // ── Library ──
-  } else if (tab === "library" && libraryData) {
-    content = (
-      <div className="space-y-6">
-        <div className="grid gap-4 grid-cols-2 lg:grid-cols-4">
-          <StatCard label="Registered Users" value={libraryData.totalUsers} icon={Users} />
-          <StatCard label="Collections" value={libraryData.totalCollections} icon={FolderSimple} iconClass="text-chart-2" />
-          <StatCard label="Saved Papers" value={libraryData.totalPapers} icon={BookmarkSimple} iconClass="text-yellow-500" />
-          <StatCard label="Share Links" value={libraryData.totalSharedLinks} icon={LinkSimple} iconClass="text-destructive" />
-        </div>
-        <Panel>
-          <SectionHeader title="Top Collectors" sub="Users with the most saved papers" />
-          <Table>
-            <TableHeader>
-              <TableRow className="hover:bg-transparent">
-                <TableHead className="text-muted-foreground text-xs w-8 whitespace-nowrap">#</TableHead>
-                <TableHead className="text-muted-foreground text-xs whitespace-nowrap">User</TableHead>
-                <TableHead className="text-muted-foreground text-xs whitespace-nowrap">Email</TableHead>
-                <TableHead className="text-muted-foreground text-xs text-right whitespace-nowrap">Papers</TableHead>
+              <TableRow className="hover:bg-transparent border-border">
+                <TableHead className="text-muted-foreground text-xs font-semibold w-10">#</TableHead>
+                <TableHead className="text-muted-foreground text-xs font-semibold">User</TableHead>
+                <TableHead className="text-muted-foreground text-xs font-semibold">Email</TableHead>
+                <TableHead className="text-muted-foreground text-xs font-semibold text-right">Papers</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -515,269 +261,234 @@ export function AdminDashboard({
                   <TableCell className="text-xs text-muted-foreground font-mono">#{i + 1}</TableCell>
                   <TableCell className="text-sm font-medium text-foreground">{u.name}</TableCell>
                   <TableCell className="text-sm text-muted-foreground">{u.email}</TableCell>
-                  <TableCell className="text-right text-sm font-bold text-foreground">{u.papers}</TableCell>
+                  <TableCell className="text-right">
+                    <span className="text-sm font-bold text-foreground">{u.papers}</span>
+                  </TableCell>
                 </TableRow>
               )) : <EmptyRow cols={4} message="No library data yet" />}
             </TableBody>
           </Table>
-        </Panel>
-      </div>
-    );
-
-  // ── Search ──
-  } else if (tab === "search" && searchesData) {
-    const maxSearches = Math.max(...searchesData.map((s) => Number(s.searches)), 1);
-    content = (
-      <Panel>
-        <SectionHeader title="Popular Search Queries" sub="Keywords searched by users, ranked by volume" />
-        <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
-          <Table>
-            <TableHeader>
-              <TableRow className="hover:bg-transparent">
-                <TableHead className="text-muted-foreground text-xs w-8 whitespace-nowrap">#</TableHead>
-                <TableHead className="text-muted-foreground text-xs whitespace-nowrap">Query</TableHead>
-                <TableHead className="text-muted-foreground text-xs whitespace-nowrap">Volume</TableHead>
-                <TableHead className="text-muted-foreground text-xs text-right whitespace-nowrap">Searches</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {searchesData.length > 0 ? searchesData.map((s, i) => (
-                <TableRow key={s.query || i} className="hover:bg-muted/40 border-border">
-                  <TableCell className="text-xs text-muted-foreground font-mono">#{i + 1}</TableCell>
-                  <TableCell className="text-sm font-medium text-foreground">
-                    <span className="flex items-center gap-1.5">
-                      <MagnifyingGlass className="size-3.5 text-muted-foreground shrink-0" />
-                      {s.query}
-                    </span>
-                  </TableCell>
-                  <TableCell className="w-40">
-                    <div className="h-1.5 w-full rounded-full bg-muted overflow-hidden">
-                      <div
-                        className="h-full rounded-full bg-primary"
-                        style={{ width: `${Math.round((Number(s.searches) / maxSearches) * 100)}%` }}
-                      />
-                    </div>
-                  </TableCell>
-                  <TableCell className="text-right text-sm font-semibold text-foreground">{Number(s.searches).toLocaleString()}</TableCell>
-                </TableRow>
-              )) : <EmptyRow cols={4} message="No search terms recorded yet" />}
-            </TableBody>
-          </Table>
         </div>
       </Panel>
-    );
+    </div>
+  );
+}
 
-  // ── AI ──
-  } else if (tab === "ai" && aiData) {
-    const totalCached = aiData.cachedSummaries + aiData.cachedCrossAnalyses;
-    const totalRequests = aiData.totalApiCalls + totalCached;
-    const cacheRate = totalRequests > 0 ? Math.round((totalCached / totalRequests) * 100) : 0;
-    const totalTokens = aiData.totalInputTokens + aiData.totalOutputTokens;
+function AiTab({ aiData }: { aiData: AiData }) {
+  const totalCached = aiData.cachedSummaries + aiData.cachedCrossAnalyses;
+  const totalRequests = aiData.totalApiCalls + totalCached;
+  const cacheRate = totalRequests > 0 ? Math.round((totalCached / totalRequests) * 100) : 0;
+  const totalTokens = aiData.totalInputTokens + aiData.totalOutputTokens;
 
-    content = (
-      <div className="space-y-6">
-        {/* Top stat row */}
-        <div className="grid gap-4 grid-cols-2 lg:grid-cols-3">
-          <StatCard
-            label="Total API Calls"
-            value={aiData.totalApiCalls}
-            sub={`${aiData.todayCalls} calls today`}
-            icon={Robot}
-            iconClass="text-primary"
-          />
-          <StatCard
-            label="Cached Summaries"
-            value={aiData.cachedSummaries}
-            sub="Unique papers summarised"
-            icon={Sparkle}
-            iconClass="text-primary"
-          />
-          <StatCard
-            label="Cached Cross-Analyses"
-            value={aiData.cachedCrossAnalyses}
-            sub="Unique paper sets analysed"
-            icon={Database}
-            iconClass="text-chart-2"
-          />
-        {/* Token + cache row */}
-          <StatCard
-            label="Input Tokens"
-            value={aiData.totalInputTokens}
-            sub={`${Math.round(aiData.totalInputTokens / 1000)}k prompt tokens`}
-            icon={Lightning}
-            iconClass="text-purple-500"
-          />
-          <StatCard
-            label="Output Tokens"
-            value={aiData.totalOutputTokens}
-            sub={`${Math.round(aiData.totalOutputTokens / 1000)}k completion tokens`}
-            icon={Hash}
-            iconClass="text-emerald-500"
-          />
+  return (
+    <div className="space-y-6">
+      {/* Key numbers */}
+      <div className="grid gap-4 grid-cols-2 xl:grid-cols-3">
+        <StatCard label="Total API Calls"         value={aiData.totalApiCalls}       sub={`${aiData.todayCalls} today`}                       icon={Robot}    accent="bg-primary"    />
+        <StatCard label="Cached Summaries"        value={aiData.cachedSummaries}     sub="unique papers summarised"                           icon={Sparkle}  accent="bg-violet-500" />
+        <StatCard label="Cached Cross-Analyses"   value={aiData.cachedCrossAnalyses} sub="unique paper sets analysed"                         icon={Database}  accent="bg-teal-500"   />
+        <StatCard label="Input Tokens"            value={aiData.totalInputTokens}    sub={`${(aiData.totalInputTokens/1000).toFixed(1)}k prompt tokens`}    icon={Lightning} accent="bg-amber-500"  />
+        <StatCard label="Output Tokens"           value={aiData.totalOutputTokens}   sub={`${(aiData.totalOutputTokens/1000).toFixed(1)}k completion tokens`} icon={Hash}      accent="bg-sky-500"    />
 
-          {/* Cache hit rate card */}
-          <div className="flex flex-col gap-3 p-4 border border-border rounded-lg bg-card">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Cache Hit Rate</span>
-              <ChartBar className="size-4 text-yellow-500" />
+        {/* Cache rate card */}
+        <div className="rounded-xl border border-border bg-card p-5 flex flex-col gap-4">
+          <div className="flex items-start justify-between gap-2">
+            <p className="text-xs font-medium text-muted-foreground">Cache Hit Rate</p>
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-emerald-500">
+              <ChartBar className="size-4 text-white" />
+            </span>
+          </div>
+          <div>
+            <p className="text-2xl font-bold tracking-tight text-foreground">{cacheRate}%</p>
+            <div className="mt-2 h-1.5 w-full rounded-full bg-muted overflow-hidden">
+              <div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${cacheRate}%` }} />
             </div>
-            <div className="text-2xl font-bold text-foreground tracking-tight">{cacheRate}%</div>
-            <div className="space-y-1.5">
-              <div className="h-2 w-full rounded-full bg-muted overflow-hidden">
-                <div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${cacheRate}%` }} />
-              </div>
-              <p className="text-xs text-muted-foreground">{totalCached.toLocaleString()} of {totalRequests.toLocaleString()} requests served from cache</p>
-            </div>
+            <p className="mt-1.5 text-xs text-muted-foreground">{totalCached.toLocaleString()} of {totalRequests.toLocaleString()} served from cache</p>
           </div>
         </div>
+      </div>
 
-        {/* Provider + Feature breakdown */}
-        <div className="grid gap-4 lg:grid-cols-2">
-          <Panel>
-            <SectionHeader title="By Provider" sub="Calls and tokens per AI provider" />
+      {/* Token distribution */}
+      {totalTokens > 0 && (
+        <Panel title="Token Distribution" sub="Prompt vs completion split">
+          <div className="h-2 w-full rounded-full overflow-hidden bg-muted flex">
+            <div className="h-full bg-violet-500" style={{ width: `${Math.round((aiData.totalInputTokens / totalTokens) * 100)}%` }} />
+            <div className="h-full bg-sky-500" style={{ width: `${Math.round((aiData.totalOutputTokens / totalTokens) * 100)}%` }} />
+          </div>
+          <div className="mt-3 flex flex-wrap gap-x-6 gap-y-1.5">
+            <div className="flex items-center gap-2">
+              <span className="size-2 rounded-full bg-violet-500 shrink-0" />
+              <span className="text-xs text-muted-foreground">
+                Input — {aiData.totalInputTokens.toLocaleString()} ({Math.round((aiData.totalInputTokens / totalTokens) * 100)}%)
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="size-2 rounded-full bg-sky-500 shrink-0" />
+              <span className="text-xs text-muted-foreground">
+                Output — {aiData.totalOutputTokens.toLocaleString()} ({Math.round((aiData.totalOutputTokens / totalTokens) * 100)}%)
+              </span>
+            </div>
+          </div>
+        </Panel>
+      )}
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        {/* By provider */}
+        <Panel title="By Provider" sub="Calls and tokens per AI provider">
+          <div className="overflow-x-auto -mx-5 px-5">
             <Table>
               <TableHeader>
-                <TableRow className="hover:bg-transparent">
-                  <TableHead className="text-muted-foreground text-xs whitespace-nowrap">Provider</TableHead>
-                  <TableHead className="text-muted-foreground text-xs text-right whitespace-nowrap">Calls</TableHead>
-                  <TableHead className="text-muted-foreground text-xs text-right whitespace-nowrap">Input tokens</TableHead>
-                  <TableHead className="text-muted-foreground text-xs text-right whitespace-nowrap">Output tokens</TableHead>
+                <TableRow className="hover:bg-transparent border-border">
+                  <TableHead className="text-muted-foreground text-xs font-semibold">Provider</TableHead>
+                  <TableHead className="text-muted-foreground text-xs font-semibold text-right">Calls</TableHead>
+                  <TableHead className="text-muted-foreground text-xs font-semibold text-right">In tokens</TableHead>
+                  <TableHead className="text-muted-foreground text-xs font-semibold text-right">Out tokens</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {aiData.providerBreakdown.length > 0 ? aiData.providerBreakdown.map((p) => (
                   <TableRow key={p.provider} className="hover:bg-muted/40 border-border">
                     <TableCell>
-                      <span className="inline-flex items-center gap-1.5 text-sm font-medium text-foreground capitalize">
-                        {p.provider === "gemini" ? "🔵" : p.provider === "openai" || p.provider === "azure" ? "🟢" : "⚫"}
-                        {p.provider === "azure" ? "OpenAI" : p.provider.charAt(0).toUpperCase() + p.provider.slice(1)}
+                      <span className="text-sm font-medium text-foreground capitalize">
+                        {p.provider === "gemini" ? "🔵 Gemini" : p.provider === "azure" ? "🟢 Azure OpenAI" : `⚫ ${p.provider}`}
                       </span>
                     </TableCell>
-                    <TableCell className="text-right text-sm font-medium text-foreground">{p.calls.toLocaleString()}</TableCell>
+                    <TableCell className="text-right text-sm font-semibold text-foreground">{p.calls.toLocaleString()}</TableCell>
                     <TableCell className="text-right text-xs text-muted-foreground">{p.inputTokens.toLocaleString()}</TableCell>
                     <TableCell className="text-right text-xs text-muted-foreground">{p.outputTokens.toLocaleString()}</TableCell>
                   </TableRow>
                 )) : <EmptyRow cols={4} message="No provider data yet" />}
               </TableBody>
             </Table>
-          </Panel>
+          </div>
+        </Panel>
 
-          <Panel>
-            <SectionHeader title="By Feature" sub="How AI is being used across the app" />
+        {/* By feature */}
+        <Panel title="By Feature" sub="How AI is used across the app">
+          <div className="overflow-x-auto -mx-5 px-5">
             <Table>
               <TableHeader>
-                <TableRow className="hover:bg-transparent">
-                  <TableHead className="text-muted-foreground text-xs whitespace-nowrap">Feature</TableHead>
-                  <TableHead className="text-muted-foreground text-xs text-right whitespace-nowrap">Calls</TableHead>
-                  <TableHead className="text-muted-foreground text-xs text-right whitespace-nowrap">Input tokens</TableHead>
-                  <TableHead className="text-muted-foreground text-xs text-right whitespace-nowrap">Output tokens</TableHead>
+                <TableRow className="hover:bg-transparent border-border">
+                  <TableHead className="text-muted-foreground text-xs font-semibold">Feature</TableHead>
+                  <TableHead className="text-muted-foreground text-xs font-semibold text-right">Calls</TableHead>
+                  <TableHead className="text-muted-foreground text-xs font-semibold text-right">In tokens</TableHead>
+                  <TableHead className="text-muted-foreground text-xs font-semibold text-right">Out tokens</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {aiData.featureBreakdown.length > 0 ? aiData.featureBreakdown.map((f) => (
                   <TableRow key={f.feature} className="hover:bg-muted/40 border-border">
                     <TableCell>
-                      <span className="inline-flex items-center gap-1.5 text-sm font-medium text-foreground">
+                      <span className="text-sm font-medium text-foreground">
                         {f.feature === "summary" ? "✦ Paper Summary" : f.feature === "cross-analysis" ? "⊞ Cross-Analysis" : f.feature === "search" ? "🔍 AI Search" : f.feature}
                       </span>
                     </TableCell>
-                    <TableCell className="text-right text-sm font-medium text-foreground">{f.calls.toLocaleString()}</TableCell>
+                    <TableCell className="text-right text-sm font-semibold text-foreground">{f.calls.toLocaleString()}</TableCell>
                     <TableCell className="text-right text-xs text-muted-foreground">{f.inputTokens.toLocaleString()}</TableCell>
                     <TableCell className="text-right text-xs text-muted-foreground">{f.outputTokens.toLocaleString()}</TableCell>
                   </TableRow>
                 )) : <EmptyRow cols={4} message="No feature data yet" />}
               </TableBody>
             </Table>
-          </Panel>
-        </div>
+          </div>
+        </Panel>
+      </div>
 
-        {/* Top users */}
-        <Panel>
-          <SectionHeader title="Top AI Users" sub="Users with the most AI requests" />
+      {/* Top AI users */}
+      <Panel title="Top AI Users" sub="Users with the most AI requests">
+        <div className="overflow-x-auto -mx-5 px-5">
           <Table>
             <TableHeader>
-              <TableRow className="hover:bg-transparent">
-                <TableHead className="text-muted-foreground text-xs whitespace-nowrap">User</TableHead>
-                <TableHead className="text-muted-foreground text-xs text-right whitespace-nowrap">Calls</TableHead>
-                <TableHead className="text-muted-foreground text-xs text-right whitespace-nowrap">Tokens in</TableHead>
-                <TableHead className="text-muted-foreground text-xs text-right whitespace-nowrap">Tokens out</TableHead>
+              <TableRow className="hover:bg-transparent border-border">
+                <TableHead className="text-muted-foreground text-xs font-semibold">User</TableHead>
+                <TableHead className="text-muted-foreground text-xs font-semibold text-right">Total calls</TableHead>
+                <TableHead className="text-muted-foreground text-xs font-semibold text-right">Tokens in</TableHead>
+                <TableHead className="text-muted-foreground text-xs font-semibold text-right">Tokens out</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {aiData.topUsers.length > 0 ? aiData.topUsers.map((u) => (
                 <TableRow key={u.email} className="hover:bg-muted/40 border-border">
                   <TableCell>
-                    <p className="text-sm font-medium text-foreground">{u.name}</p>
-                    <p className="text-xs text-muted-foreground">{u.email}</p>
+                    <div className="flex items-center gap-2.5">
+                      <Avatar name={u.name} />
+                      <div>
+                        <p className="text-sm font-medium text-foreground">{u.name}</p>
+                        <p className="text-xs text-muted-foreground">{u.email}</p>
+                      </div>
+                    </div>
                   </TableCell>
-                  <TableCell className="text-right text-sm font-bold text-foreground">{u.total.toLocaleString()}</TableCell>
+                  <TableCell className="text-right">
+                    <span className="text-sm font-bold text-foreground">{u.total.toLocaleString()}</span>
+                  </TableCell>
                   <TableCell className="text-right text-xs text-muted-foreground">{u.inputTokens.toLocaleString()}</TableCell>
                   <TableCell className="text-right text-xs text-muted-foreground">{u.outputTokens.toLocaleString()}</TableCell>
                 </TableRow>
               )) : <EmptyRow cols={4} message="No AI usage yet" />}
             </TableBody>
           </Table>
-        </Panel>
+        </div>
+      </Panel>
+    </div>
+  );
+}
 
-        {/* Token total summary bar */}
-        {totalTokens > 0 && (
-          <Panel>
-            <SectionHeader title="Token Distribution" sub="Prompt vs completion token split" />
-            <div className="flex items-center gap-3">
-              <div className="flex-1 h-3 rounded-full overflow-hidden bg-muted flex">
-                <div
-                  className="h-full bg-purple-500"
-                  style={{ width: `${Math.round((aiData.totalInputTokens / totalTokens) * 100)}%` }}
-                />
-                <div
-                  className="h-full bg-emerald-500"
-                  style={{ width: `${Math.round((aiData.totalOutputTokens / totalTokens) * 100)}%` }}
-                />
-              </div>
-            </div>
-            <div className="flex items-center gap-6 mt-3">
-              <div className="flex items-center gap-1.5">
-                <span className="size-2.5 rounded-full bg-purple-500 shrink-0" />
-                <span className="text-xs text-muted-foreground">Input — {aiData.totalInputTokens.toLocaleString()} ({Math.round((aiData.totalInputTokens / totalTokens) * 100)}%)</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <span className="size-2.5 rounded-full bg-emerald-500 shrink-0" />
-                <span className="text-xs text-muted-foreground">Output — {aiData.totalOutputTokens.toLocaleString()} ({Math.round((aiData.totalOutputTokens / totalTokens) * 100)}%)</span>
-              </div>
-            </div>
-          </Panel>
-        )}
+// ── Page header ──────────────────────────────────────────────────────────────
+
+const TAB_LABELS: Record<string, string> = {
+  overview: "Overview",
+  users:    "Users",
+  library:  "Library",
+  ai:       "AI Summaries",
+};
+
+function AdminHeader({ tab }: { tab: string }) {
+  const { theme, toggle } = useTheme();
+
+  return (
+    <header className="sticky top-0 z-10 flex h-14 items-center justify-between gap-4 border-b border-border bg-background/95 backdrop-blur-sm px-4 sm:px-6">
+      <div className="flex items-center gap-3 min-w-0">
+        <SidebarTrigger className="-ml-1 shrink-0" />
+        <div className="h-4 w-px bg-border shrink-0" />
+        <div className="min-w-0">
+          <h1 className="text-sm font-semibold text-foreground truncate">
+            {TAB_LABELS[tab] ?? "Dashboard"}
+          </h1>
+        </div>
       </div>
-    );
-  }
 
+      {/* Right controls */}
+      <div className="flex items-center gap-2 shrink-0">
+        <button
+          type="button"
+          onClick={toggle}
+          aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+          className="flex size-8 items-center justify-center rounded-lg border border-border text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+        >
+          {theme === "dark"
+            ? <Sun className="size-4" weight="bold" />
+            : <Moon className="size-4" weight="bold" />}
+        </button>
+      </div>
+    </header>
+  );
+}
+
+// ── Main export ──────────────────────────────────────────────────────────────
+
+export function AdminDashboard({ tab, overview, usersData, libraryData, aiData }: AdminDashboardProps) {
   return (
     <SidebarProvider>
       <AppSidebar />
-      <SidebarInset>
-        <div className="flex-1 flex flex-col min-w-0 bg-background">
-          <header className="h-14 border-b border-border flex items-center justify-between px-4 sm:px-6 bg-card">
-            <div className="flex items-center gap-2.5 text-sm">
-              <SidebarTrigger className="-ml-1 mr-1" />
-              <span className="relative flex size-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                <span className="relative inline-flex rounded-full size-2 bg-emerald-500" />
-              </span>
-              <span className="font-medium text-foreground">
-                {activeCount} active <span className="hidden sm:inline">{activeCount === 1 ? "visitor" : "visitors"}</span>
-                <span className="hidden sm:inline text-muted-foreground font-normal"> in the last 5m</span>
-              </span>
-            </div>
-            <Link href="/" className="text-xs text-primary hover:underline whitespace-nowrap">
-              <span className="sm:hidden">← Back</span>
-              <span className="hidden sm:inline">← Back to site</span>
-            </Link>
-          </header>
+      <SidebarInset className="min-h-screen bg-background">
+        <AdminHeader tab={tab} />
 
-          <div className="flex-1 p-4 sm:p-6 overflow-y-auto max-w-[1400px] w-full mx-auto">
-            {content}
-          </div>
-        </div>
+        <main className="p-4 sm:p-6 max-w-[1400px] w-full mx-auto">
+          {tab === "overview" && overview && <OverviewTab overview={overview} />}
+          {tab === "users"    && usersData   && <UsersTab usersData={usersData} />}
+          {tab === "library"  && libraryData  && <LibraryTab libraryData={libraryData} />}
+          {tab === "ai"       && aiData       && <AiTab aiData={aiData} />}
+        </main>
       </SidebarInset>
     </SidebarProvider>
   );

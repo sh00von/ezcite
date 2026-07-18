@@ -18,7 +18,6 @@ import { PaperCard } from "@/components/paper/paper-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
 import { useSession } from "@/lib/auth/client";
-import { trackEvent } from "@/hooks/use-analytics";
 import {
   formatCitation,
   generateBibTeX,
@@ -49,7 +48,6 @@ function ExportMenu({ papers, name }: { papers: SavedPaper[]; name: string }) {
     a.download = `${name.toLowerCase().replace(/\s+/g, "-")}.${ext}`;
     a.click();
     URL.revokeObjectURL(url);
-    trackEvent("shared_collection_export", { format, paperCount: papers.length });
     setOpen(false);
   }
 
@@ -156,7 +154,6 @@ export default function SharedCollectionPage({ params }: { params: Promise<{ tok
         });
       }
       setCloned(true);
-      trackEvent("shared_collection_clone", { paperCount: col.papers.length });
       toast(`"${col.name}" saved to your library`, "success");
     } catch {
       toast("Failed to clone collection", "error");

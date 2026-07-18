@@ -1,10 +1,8 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { Logo } from "./logo";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
 import { useSidebar } from "@/components/layout/sidebar-context";
 import { useList } from "@/components/list/list-context";
 import { cn } from "@/lib/utils";
@@ -41,21 +39,9 @@ export function Footer() {
   const pathname = usePathname();
   const { collapsed } = useSidebar();
   const { count } = useList();
-  const [views, setViews] = useState<number | null>(null);
-
   // The ListFab bar is fixed to the bottom on these pages — pad the footer
   // so the copyright line stays visible above it
   const fabVisible = count > 0 && pathname !== "/library" && !pathname.startsWith("/admin");
-
-  useEffect(() => {
-    if (pathname.startsWith("/admin")) return;
-    fetch("/api/analytics/views")
-      .then((res) => res.json())
-      .then((data) => {
-        if (typeof data.views === "number") setViews(data.views);
-      })
-      .catch(() => {});
-  }, [pathname]);
 
   if (pathname.startsWith("/admin")) return null;
 
@@ -126,17 +112,6 @@ export function Footer() {
               <span className="absolute -bottom-0.5 left-0 w-full h-[2px] bg-primary scale-x-0 group-hover:scale-x-100 origin-left transition-transform duration-300"></span>
             </a>
           </p>
-          {views !== null && (
-            <div className="flex items-center gap-2">
-              <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500"></span>
-              </span>
-              <p className="text-xs text-muted-foreground font-medium">
-                Searches: <span className="text-foreground">{views.toLocaleString()}</span>
-              </p>
-            </div>
-          )}
         </div>
       </div>
     </footer>

@@ -3,7 +3,6 @@ import { Geist, Geist_Mono, Bricolage_Grotesque } from "next/font/google";
 import { Suspense } from "react";
 import { cookies } from "next/headers";
 import "./globals.css";
-import { AnalyticsTracker } from "@/components/analytics-tracker";
 import { AuthButton } from "@/components/auth/auth-button";
 import { SidebarAuthButton } from "@/components/auth/sidebar-auth-button";
 import { GoogleOneTap } from "@/components/auth/google-one-tap";
@@ -131,9 +130,6 @@ export default async function RootLayout({
               <SidebarProvider defaultCollapsed={defaultCollapsed}>
                 <div className="flex flex-col flex-1 w-full min-h-screen">
                   <GoogleOneTap />
-                  <Suspense fallback={null}>
-                    <AnalyticsTracker />
-                  </Suspense>
                   <Suspense fallback={null}>
                     <Nav
                       authButton={<AuthButton />}

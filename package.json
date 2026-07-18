@@ -12,7 +12,6 @@
   "dependencies": {
     "@base-ui/react": "^1.6.0",
     "@google/genai": "^2.10.0",
-    "@neondatabase/serverless": "^1.1.0",
     "@phosphor-icons/react": "^2.1.10",
     "better-auth": "^1.6.23",
     "class-variance-authority": "^0.7.1",
@@ -22,6 +21,7 @@
     "jose": "^6.2.3",
     "next": "16.2.10",
     "openai": "^6.45.0",
+    "postgres": "^3.4.9",
     "react": "19.2.4",
     "react-dom": "19.2.4",
     "react-markdown": "^10.1.0",
