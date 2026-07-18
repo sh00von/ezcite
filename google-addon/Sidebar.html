@@ -158,6 +158,7 @@
         <option value="apa">APA</option>
         <option value="mla">MLA</option>
         <option value="chicago">Chicago</option>
+        <option value="ieee">IEEE</option>
         <option value="bibtex">BibTeX</option>
       </select>
     </div>
@@ -167,7 +168,10 @@
     </div>
 
     <div class="footer">
-      <button class="bib-btn" onclick="generateBibliography()">Insert Bibliography</button>
+      <div style="display:flex;flex-direction:column;gap:4px;flex:1">
+        <button class="bib-btn" onclick="generateBibliography()">Insert Bibliography</button>
+        <span id="cite-count" style="font-size:10px;color:#5f6368;text-align:center"></span>
+      </div>
       <button class="signout-btn" onclick="signOut()">Disconnect</button>
     </div>
   </div>
@@ -253,6 +257,7 @@
           }
           allCollections = result.collections || [];
           renderPapers("");
+          refreshCiteCount();
         })
         .fetchLibrary();
     }
@@ -319,7 +324,7 @@
       list.innerHTML = html;
 
       // Single delegated listener — no inline onclick, no interpolated data
-      list.addEventListener("click", function handler(e) {
+      list.addEventListener("click", function(e) {
         var btn = e.target.closest("[data-action]");
         if (!btn) return;
         var idx = parseInt(btn.getAttribute("data-idx"), 10);
@@ -332,7 +337,7 @@
           var doi = work.doi || "";
           if (/^https?:\/\//i.test(doi)) window.open(doi, "_blank");
         }
-      }, { once: true });
+      });
     }
 
     // ── Cite ──────────────────────────────────────────────────────────────────
@@ -340,27 +345,40 @@
     function citeWork(work) {
       var style = document.getElementById("style-select").value;
       google.script.run
-        .withSuccessHandler(function() { toast("Citation inserted ✓"); })
+        .withSuccessHandler(function(result) {
+          if (result && result.ok) {
+            toast("Inserted " + result.marker);
+            refreshCiteCount();
+          } else {
+            toast("Could not insert — click in your doc first");
+          }
+        })
+        .withFailureHandler(function(e) { toast("Error: " + e.message); })
         .insertCitation(JSON.stringify(work), style);
+    }
+
+    function refreshCiteCount() {
+      google.script.run
+        .withSuccessHandler(function(count) {
+          var el = document.getElementById("cite-count");
+          el.textContent = count > 0 ? count + " paper" + (count === 1 ? "" : "s") + " cited in this doc" : "";
+        })
+        .getCitationCount();
     }
 
     // ── Bibliography ──────────────────────────────────────────────────────────
 
     function generateBibliography() {
-      var style = document.getElementById("style-select").value;
-      var works = [];
-      allCollections.forEach(function(col) {
-        col.papers.forEach(function(p) { works.push(p.work); });
-      });
-
-      if (works.length === 0) {
-        toast("No papers in your library.");
-        return;
-      }
-
       google.script.run
-        .withSuccessHandler(function() { toast("Bibliography inserted ✓"); })
-        .generateBibliography(JSON.stringify(works), style);
+        .withSuccessHandler(function(result) {
+          if (result && result.ok) {
+            toast("Bibliography inserted (" + result.count + " refs) ✓");
+          } else {
+            toast(result.message || "No citations yet — cite papers first.");
+          }
+        })
+        .withFailureHandler(function(e) { toast("Error: " + e.message); })
+        .generateBibliography();
     }
 
     // ── Sign out ──────────────────────────────────────────────────────────────
