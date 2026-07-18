@@ -4,175 +4,370 @@
   <meta charset="utf-8" />
   <base target="_top" />
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
+    :root {
+      --blue: #1a73e8;
+      --blue-light: #e8f0fe;
+      --blue-hover: #1557b0;
+      --text: #202124;
+      --text-muted: #80868b;
+      --border: #e8eaed;
+      --bg: #fff;
+      --bg-surface: #f8f9fa;
+      --red: #d93025;
+      --green: #188038;
+      --radius: 8px;
+    }
+
+    html, body { height: 100%; }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      font-size: 13px;
-      color: #1f1f1f;
-      background: #f8f9fa;
-      height: 100vh;
-      display: flex;
-      flex-direction: column;
+      font-family: "Google Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 13px; color: var(--text); background: var(--bg);
+      display: flex; flex-direction: column; overflow: hidden;
     }
-
-    /* ── Header ── */
-    .header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 12px 14px 10px;
-      border-bottom: 1px solid #dadce0;
-      background: #fff;
-    }
-    .header-logo { font-weight: 700; font-size: 15px; color: #1a73e8; letter-spacing: -0.3px; }
-    .header-user { font-size: 11px; color: #5f6368; }
 
     /* ── Screens ── */
-    #screen-token, #screen-library { display: none; flex-direction: column; flex: 1; overflow: hidden; }
-    #screen-token.active, #screen-library.active { display: flex; }
+    .screen { display: none; flex-direction: column; flex: 1; overflow: hidden; }
+    .screen.active { display: flex; }
 
-    /* ── Token screen ── */
-    .token-body { padding: 20px 14px; flex: 1; }
-    .token-body h2 { font-size: 14px; font-weight: 600; margin-bottom: 6px; }
-    .token-body p { font-size: 12px; color: #5f6368; margin-bottom: 16px; line-height: 1.5; }
-    .token-input {
-      width: 100%; padding: 8px 10px; border: 1px solid #dadce0;
-      border-radius: 8px; font-size: 12px; font-family: monospace;
-      outline: none; margin-bottom: 10px;
+    /* ── TOKEN SCREEN ── */
+    .token-wrap {
+      flex: 1; display: flex; flex-direction: column;
+      justify-content: center; padding: 28px 20px;
     }
-    .token-input:focus { border-color: #1a73e8; }
-    .btn {
-      display: inline-flex; align-items: center; gap: 6px;
-      padding: 7px 14px; border-radius: 8px; font-size: 12px;
-      font-weight: 500; cursor: pointer; border: none; transition: opacity .15s;
+    .token-logo {
+      font-size: 20px; font-weight: 700; color: var(--blue);
+      letter-spacing: -.5px; margin-bottom: 20px;
     }
-    .btn:disabled { opacity: .55; cursor: not-allowed; }
-    .btn-primary { background: #1a73e8; color: #fff; width: 100%; justify-content: center; }
-    .btn-primary:hover:not(:disabled) { background: #1765cc; }
-    .btn-ghost { background: transparent; color: #5f6368; padding: 4px 8px; font-size: 11px; }
-    .btn-ghost:hover { color: #1f1f1f; }
-    .error-msg { color: #d93025; font-size: 11px; margin-top: 8px; }
-    .token-link { font-size: 11px; color: #1a73e8; text-decoration: none; display: block; margin-top: 14px; }
+    .token-wrap h2 { font-size: 15px; font-weight: 600; margin-bottom: 6px; }
+    .token-wrap p  { font-size: 12px; color: var(--text-muted); line-height: 1.6; margin-bottom: 20px; }
+    .input {
+      width: 100%; padding: 9px 12px; border: 1.5px solid var(--border);
+      border-radius: var(--radius); font-size: 12px; font-family: "Roboto Mono", monospace;
+      outline: none; color: var(--text); background: var(--bg); margin-bottom: 10px;
+      transition: border-color .15s;
+    }
+    .input:focus { border-color: var(--blue); }
+    .btn-connect {
+      width: 100%; padding: 10px; border-radius: var(--radius);
+      background: var(--blue); color: #fff; font-size: 13px; font-weight: 500;
+      border: none; cursor: pointer; display: flex; align-items: center;
+      justify-content: center; gap: 7px; transition: background .15s;
+    }
+    .btn-connect:hover:not(:disabled) { background: var(--blue-hover); }
+    .btn-connect:disabled { opacity: .55; cursor: not-allowed; }
+    .token-error { color: var(--red); font-size: 11px; margin-top: 8px; display: none; }
+    .token-link  {
+      font-size: 11px; color: var(--blue); text-decoration: none;
+      display: block; margin-top: 16px; text-align: center;
+    }
     .token-link:hover { text-decoration: underline; }
 
-    /* ── Library screen ── */
+    /* ── HEADER ── */
+    .header {
+      flex-shrink: 0; padding: 0 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: stretch; justify-content: space-between;
+      height: 44px;
+    }
+    .logo { font-size: 14px; font-weight: 700; color: var(--blue); display: flex; align-items: center; }
+    .tabs { display: flex; gap: 2px; align-items: center; }
+    .tab-btn {
+      font-size: 12px; font-weight: 500; padding: 5px 12px;
+      border: none; background: none; cursor: pointer; color: var(--text-muted);
+      border-radius: 6px; transition: background .1s, color .1s;
+      display: flex; align-items: center; gap: 4px;
+    }
+    .tab-btn:hover { background: var(--bg-surface); color: var(--text); }
+    .tab-btn.active { color: var(--blue); background: var(--blue-light); }
+    .tab-badge {
+      font-size: 10px; font-weight: 600; background: var(--blue);
+      color: #fff; border-radius: 10px; padding: 0 5px; min-width: 16px;
+      height: 16px; display: inline-flex; align-items: center; justify-content: center;
+    }
+    .tab-btn.active .tab-badge { background: var(--blue); }
+
+    /* ── TOOLBAR ── */
     .toolbar {
+      flex-shrink: 0; padding: 10px 12px 0;
+      display: flex; flex-direction: column; gap: 8px;
+      border-bottom: 1px solid var(--border); padding-bottom: 10px;
+      background: var(--bg);
+    }
+    .search-wrap {
       display: flex; align-items: center; gap: 8px;
-      padding: 8px 10px; border-bottom: 1px solid #dadce0; background: #fff;
+      background: var(--bg-surface); border: 1.5px solid var(--border);
+      border-radius: var(--radius); padding: 6px 10px;
+      transition: border-color .15s;
     }
+    .search-wrap:focus-within { border-color: var(--blue); }
+    .search-icon { color: var(--text-muted); font-size: 14px; flex-shrink: 0; }
     .search-input {
-      flex: 1; padding: 6px 10px; border: 1px solid #dadce0;
-      border-radius: 6px; font-size: 12px; outline: none;
+      flex: 1; border: none; background: transparent; outline: none;
+      font-size: 12px; color: var(--text);
     }
-    .search-input:focus { border-color: #1a73e8; }
+    .search-input::placeholder { color: var(--text-muted); }
+    .style-row { display: flex; align-items: center; gap: 6px; }
+    .style-label { font-size: 11px; color: var(--text-muted); font-weight: 500; }
     .style-select {
-      padding: 6px 8px; border: 1px solid #dadce0; border-radius: 6px;
-      font-size: 11px; outline: none; background: #fff; cursor: pointer;
+      flex: 1; padding: 5px 8px; border: 1.5px solid var(--border);
+      border-radius: 6px; font-size: 12px; color: var(--text);
+      background: var(--bg); outline: none; cursor: pointer;
+      transition: border-color .15s;
     }
+    .style-select:focus { border-color: var(--blue); }
+    .apply-btn {
+      font-size: 11px; font-weight: 500; padding: 5px 11px;
+      border: 1.5px solid var(--blue); border-radius: 6px;
+      color: var(--blue); background: var(--bg); cursor: pointer;
+      white-space: nowrap; transition: background .1s;
+      display: flex; align-items: center; gap: 4px;
+    }
+    .apply-btn:hover:not(:disabled) { background: var(--blue-light); }
+    .apply-btn:disabled { opacity: .5; cursor: not-allowed; }
 
-    .papers-list { flex: 1; overflow-y: auto; padding: 6px 8px; }
+    /* ── PANELS ── */
+    .panel { display: none; flex-direction: column; flex: 1; overflow: hidden; }
+    .panel.active { display: flex; }
+    .scroll-area { flex: 1; overflow-y: auto; padding: 6px 8px; }
+    .scroll-area::-webkit-scrollbar { width: 4px; }
+    .scroll-area::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
 
-    .collection-label {
+    /* ── COLLECTION LABEL ── */
+    .col-label {
       font-size: 10px; font-weight: 600; text-transform: uppercase;
-      letter-spacing: .6px; color: #5f6368; padding: 10px 6px 4px;
+      letter-spacing: .7px; color: var(--text-muted); padding: 10px 6px 4px;
     }
 
+    /* ── PAPER ITEM ── */
     .paper-item {
-      padding: 8px 10px; border-radius: 8px; cursor: pointer;
-      border: 1px solid transparent; margin-bottom: 3px;
-      transition: background .1s, border-color .1s;
+      display: flex; align-items: flex-start; gap: 10px;
+      padding: 10px 8px; border-radius: var(--radius);
+      border-bottom: 1px solid var(--border); cursor: default;
+      transition: background .1s;
     }
-    .paper-item:hover { background: #fff; border-color: #dadce0; }
+    .paper-item:last-child { border-bottom: none; }
+    .paper-item:hover { background: var(--bg-surface); }
+    .paper-item.cited { background: #f0f6ff; }
+    .paper-item.cited:hover { background: #e6f0ff; }
+    .paper-body { flex: 1; min-width: 0; }
     .paper-title {
-      font-size: 12px; font-weight: 500; color: #1f1f1f;
-      line-height: 1.35; margin-bottom: 3px;
-      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+      font-size: 12px; font-weight: 500; color: var(--text);
+      line-height: 1.4; margin-bottom: 3px;
+      display: -webkit-box; -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical; overflow: hidden;
     }
-    .paper-meta { font-size: 10px; color: #5f6368; }
-    .paper-actions { display: flex; gap: 6px; margin-top: 6px; }
-    .paper-btn {
-      font-size: 10px; padding: 3px 8px; border-radius: 5px;
-      border: 1px solid #dadce0; background: #fff; cursor: pointer;
-      color: #1f1f1f; font-weight: 500; transition: background .1s;
+    .paper-meta { font-size: 10px; color: var(--text-muted); line-height: 1.3; }
+    .paper-notes {
+      font-size: 10px; color: var(--text-muted); margin-top: 4px;
+      padding: 3px 7px; background: #f1f3f4;
+      border-left: 2px solid var(--border); border-radius: 0 4px 4px 0;
+      line-height: 1.4;
+      display: -webkit-box; -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical; overflow: hidden;
     }
-    .paper-btn:hover { background: #f1f3f4; }
-    .paper-btn.primary { background: #1a73e8; color: #fff; border-color: #1a73e8; }
-    .paper-btn.primary:hover { background: #1765cc; }
+    .paper-side {
+      display: flex; flex-direction: column; align-items: flex-end;
+      gap: 4px; flex-shrink: 0; padding-top: 1px;
+    }
+    .cite-btn {
+      font-size: 11px; font-weight: 500; padding: 4px 12px;
+      border-radius: 6px; border: 1.5px solid var(--blue);
+      background: var(--blue); color: #fff; cursor: pointer;
+      display: flex; align-items: center; gap: 5px;
+      transition: background .1s; white-space: nowrap;
+    }
+    .cite-btn:hover:not(:disabled) { background: var(--blue-hover); border-color: var(--blue-hover); }
+    .cite-btn:disabled { opacity: .55; cursor: not-allowed; }
+    .cite-btn.done {
+      background: var(--bg); color: var(--blue); border-color: var(--blue);
+    }
+    .cite-btn.done:hover:not(:disabled) { background: var(--blue-light); }
+    .doi-btn {
+      font-size: 10px; color: var(--text-muted); background: none;
+      border: none; cursor: pointer; padding: 1px 2px; text-decoration: underline;
+    }
+    .doi-btn:hover { color: var(--blue); }
+    .cited-dot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: var(--blue); margin-top: 2px;
+      flex-shrink: 0;
+    }
 
-    /* ── Footer ── */
+    /* ── CITED LIST ── */
+    .cited-item {
+      display: flex; align-items: flex-start; gap: 10px;
+      padding: 10px 8px; border-bottom: 1px solid var(--border);
+    }
+    .cited-item:last-child { border-bottom: none; }
+    .cited-num {
+      font-size: 11px; font-weight: 700; color: var(--blue);
+      min-width: 20px; flex-shrink: 0; padding-top: 1px;
+    }
+    .cited-body { flex: 1; min-width: 0; }
+    .cited-title {
+      font-size: 12px; font-weight: 500; color: var(--text); line-height: 1.4;
+      display: -webkit-box; -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical; overflow: hidden;
+    }
+    .cited-meta { font-size: 10px; color: var(--text-muted); margin-top: 2px; }
+    .remove-btn {
+      flex-shrink: 0; padding: 3px 5px; font-size: 12px; line-height: 1;
+      border: none; background: none; cursor: pointer; color: var(--text-muted);
+      border-radius: 4px; transition: background .1s, color .1s; margin-top: -1px;
+    }
+    .remove-btn:hover { background: #fce8e6; color: var(--red); }
+    .remove-btn:disabled { cursor: default; }
+    .cited-item.removing { opacity: .45; transition: opacity .2s; pointer-events: none; }
+
+    /* ── FOOTER ── */
     .footer {
-      padding: 8px 10px; border-top: 1px solid #dadce0;
-      display: flex; align-items: center; justify-content: space-between;
-      background: #fff;
+      flex-shrink: 0; padding: 10px 12px 12px;
+      border-top: 1px solid var(--border); background: var(--bg);
+      display: flex; flex-direction: column; gap: 8px;
     }
     .bib-btn {
-      font-size: 11px; padding: 5px 10px; border-radius: 6px;
-      background: #e8f0fe; color: #1a73e8; border: none;
-      cursor: pointer; font-weight: 500;
+      width: 100%; padding: 10px; border-radius: var(--radius);
+      background: var(--blue); color: #fff; font-size: 13px; font-weight: 500;
+      border: none; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 7px;
+      transition: background .15s;
     }
-    .bib-btn:hover { background: #d2e3fc; }
-    .signout-btn { font-size: 11px; color: #5f6368; background: none; border: none; cursor: pointer; }
-    .signout-btn:hover { color: #d93025; }
+    .bib-btn:hover:not(:disabled) { background: var(--blue-hover); }
+    .bib-btn:disabled { opacity: .55; cursor: not-allowed; }
+    .footer-meta {
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .cite-count { font-size: 11px; color: var(--text-muted); }
+    .disconnect-btn {
+      font-size: 11px; color: var(--text-muted); background: none;
+      border: none; cursor: pointer; padding: 0;
+    }
+    .disconnect-btn:hover { color: var(--red); }
 
-    .empty { text-align: center; color: #5f6368; font-size: 12px; padding: 32px 14px; }
-    .loading { text-align: center; color: #5f6368; font-size: 12px; padding: 32px 14px; }
-    .dot-spin::after { content: "…"; animation: dots 1s steps(3, end) infinite; }
-    @keyframes dots { 0%,100%{content:"."} 33%{content:".."} 66%{content:"…"} }
+    /* ── STATES ── */
+    .empty {
+      text-align: center; padding: 40px 16px;
+      color: var(--text-muted); font-size: 12px; line-height: 1.7;
+    }
+    .empty-icon { font-size: 28px; margin-bottom: 10px; }
+    .loading-row { text-align: center; padding: 40px 16px; color: var(--text-muted); font-size: 12px; }
 
+    /* ── SPINNER ── */
+    .spin {
+      width: 13px; height: 13px; border-radius: 50%;
+      border: 2px solid rgba(255,255,255,.35);
+      border-top-color: #fff; animation: rot .6s linear infinite; display: none;
+    }
+    .spin.on-white { border-color: rgba(26,115,232,.2); border-top-color: var(--blue); }
+    @keyframes rot { to { transform: rotate(360deg); } }
+
+    /* ── TOAST ── */
     .toast {
-      position: fixed; bottom: 56px; left: 50%; transform: translateX(-50%);
-      background: #1f1f1f; color: #fff; font-size: 11px;
-      padding: 6px 14px; border-radius: 20px; opacity: 0;
-      transition: opacity .2s; pointer-events: none; white-space: nowrap;
+      position: fixed; bottom: 72px; left: 50%; transform: translateX(-50%);
+      font-size: 11px; padding: 6px 14px; border-radius: 20px;
+      background: var(--text); color: #fff; opacity: 0;
+      transition: opacity .2s; pointer-events: none; white-space: nowrap; z-index: 99;
+      max-width: calc(100% - 24px); overflow: hidden; text-overflow: ellipsis;
     }
-    .toast.show { opacity: 1; }
+    .toast.show  { opacity: 1; }
+    .toast.ok    { background: var(--green); }
+    .toast.error { background: var(--red); }
+
+    /* ── PULSE ── */
+    @keyframes pulse { 0%,100%{opacity:.4} 50%{opacity:.9} }
+    .loading-bar {
+      height: 3px; background: var(--blue); border-radius: 2px;
+      animation: pulse .9s ease-in-out infinite; margin: 0 12px 8px;
+    }
   </style>
 </head>
 <body>
 
-  <div class="header">
-    <span class="header-logo">EzyCite</span>
-    <span class="header-user" id="header-user"></span>
-  </div>
-
-  <!-- Token / connect screen -->
-  <div id="screen-token">
-    <div class="token-body">
+  <!-- ═══ TOKEN SCREEN ═══ -->
+  <div id="screen-token" class="screen">
+    <div class="token-wrap">
+      <div class="token-logo">EzyCite</div>
       <h2>Connect your library</h2>
-      <p>Paste your EzyCite API token to access your saved papers from Google Docs.</p>
-      <input id="token-input" class="token-input" type="password" placeholder="ezc_…" autocomplete="off" />
-      <button id="connect-btn" class="btn btn-primary" onclick="connect()">Connect</button>
-      <p id="token-error" class="error-msg" style="display:none"></p>
+      <p>Paste your API token to access saved papers directly in Google Docs.</p>
+      <input id="token-input" class="input" type="password" placeholder="ezc_…" autocomplete="off" />
+      <button id="connect-btn" class="btn-connect" onclick="connect()">
+        <span id="connect-spin" class="spin"></span>
+        Connect
+      </button>
+      <p id="token-error" class="token-error"></p>
       <a href="https://ezycite.vercel.app/settings" target="_blank" class="token-link">
-        → Get your token from EzyCite Settings (ezycite.vercel.app/settings)
+        Get your token → EzyCite Settings
       </a>
     </div>
   </div>
 
-  <!-- Library screen -->
-  <div id="screen-library">
-    <div class="toolbar">
-      <input id="search-input" class="search-input" type="text" placeholder="Filter papers…" oninput="filterPapers()" />
-      <select id="style-select" class="style-select">
-        <option value="apa">APA</option>
-        <option value="mla">MLA</option>
-        <option value="chicago">Chicago</option>
-        <option value="ieee">IEEE</option>
-        <option value="bibtex">BibTeX</option>
-      </select>
-    </div>
+  <!-- ═══ MAIN SCREEN ═══ -->
+  <div id="screen-main" class="screen">
 
-    <div id="papers-list" class="papers-list">
-      <div class="loading"><span class="dot-spin">Loading</span></div>
-    </div>
-
-    <div class="footer">
-      <div style="display:flex;flex-direction:column;gap:4px;flex:1">
-        <button class="bib-btn" onclick="generateBibliography()">Insert Bibliography</button>
-        <span id="cite-count" style="font-size:10px;color:#5f6368;text-align:center"></span>
+    <!-- Header -->
+    <div class="header">
+      <span class="logo">EzyCite</span>
+      <div class="tabs">
+        <button class="tab-btn active" id="tab-library" onclick="switchTab('library')">Library</button>
+        <button class="tab-btn" id="tab-cited" onclick="switchTab('cited')">
+          Cited
+          <span class="tab-badge" id="cited-badge" style="display:none">0</span>
+        </button>
       </div>
-      <button class="signout-btn" onclick="signOut()">Disconnect</button>
+    </div>
+
+    <!-- Toolbar -->
+    <div class="toolbar">
+      <div class="search-wrap">
+        <span class="search-icon">⌕</span>
+        <input id="search-input" class="search-input" type="text" placeholder="Search papers…" />
+      </div>
+      <div class="style-row">
+        <span class="style-label">Style</span>
+        <select id="style-select" class="style-select">
+          <option value="apa">APA</option>
+          <option value="mla">MLA</option>
+          <option value="chicago">Chicago</option>
+          <option value="ieee">IEEE</option>
+          <option value="bibtex">BibTeX</option>
+        </select>
+        <button id="apply-btn" class="apply-btn" onclick="updateStyle()">
+          <span id="apply-spin" class="spin on-white"></span>
+          <span id="apply-label">↺ Apply</span>
+        </button>
+      </div>
+    </div>
+    <div id="loading-bar" class="loading-bar" style="display:none"></div>
+
+    <!-- Library panel -->
+    <div id="panel-library" class="panel active">
+      <div id="papers-list" class="scroll-area">
+        <div class="loading-row">Loading your library…</div>
+      </div>
+    </div>
+
+    <!-- Cited panel -->
+    <div id="panel-cited" class="panel">
+      <div id="cited-list" class="scroll-area">
+        <div class="empty">
+          <div class="empty-icon">📄</div>
+          No papers cited yet.<br>Go to Library and click Cite.
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="footer">
+      <button id="bib-btn" class="bib-btn" onclick="generateBibliography()">
+        <span id="bib-spin" class="spin"></span>
+        <span id="bib-label">Insert Bibliography</span>
+      </button>
+      <div class="footer-meta">
+        <span id="cite-count" class="cite-count"></span>
+        <button class="disconnect-btn" onclick="signOut()">Disconnect</button>
+      </div>
     </div>
   </div>
 
@@ -180,32 +375,65 @@
 
   <script>
     var allCollections = [];
+    var workIndex      = [];
+    var citedPaperIds  = [];
 
     // ── Init ──────────────────────────────────────────────────────────────────
 
     (function init() {
       google.script.run
         .withSuccessHandler(function(token) {
-          if (token) {
-            showLibrary();
-            loadLibrary();
-          } else {
-            showToken();
-          }
+          if (token) { showMain(); loadLibrary(); }
+          else showToken();
         })
         .getToken();
+
+      document.getElementById("search-input").addEventListener("input", function() {
+        renderLibrary(this.value.toLowerCase());
+      });
+
+      document.getElementById("papers-list").addEventListener("click", function(e) {
+        var btn = e.target.closest("[data-action]");
+        if (!btn || btn.disabled) return;
+        var idx  = parseInt(btn.getAttribute("data-idx"), 10);
+        var work = workIndex[idx];
+        if (!work) return;
+        var action = btn.getAttribute("data-action");
+        if (action === "cite") citeWork(work, idx);
+        else if (action === "doi") {
+          var d = work.doi || "";
+          if (/^https?:\/\//i.test(d)) window.open(d, "_blank");
+        }
+      });
+
+      document.getElementById("cited-list").addEventListener("click", function(e) {
+        var btn = e.target.closest("[data-remove]");
+        if (!btn || btn.disabled) return;
+        removeCitation(btn.getAttribute("data-remove"), btn);
+      });
+
+      // Persist the style choice immediately on change
+      document.getElementById("style-select").addEventListener("change", function() {
+        google.script.run.saveStylePref(this.value);
+      });
     })();
 
-    // ── Screen helpers ────────────────────────────────────────────────────────
+    // ── Screens ───────────────────────────────────────────────────────────────
 
     function showToken() {
       document.getElementById("screen-token").classList.add("active");
-      document.getElementById("screen-library").classList.remove("active");
+      document.getElementById("screen-main").classList.remove("active");
     }
-
-    function showLibrary() {
-      document.getElementById("screen-library").classList.add("active");
+    function showMain() {
+      document.getElementById("screen-main").classList.add("active");
       document.getElementById("screen-token").classList.remove("active");
+    }
+    function switchTab(name) {
+      document.getElementById("tab-library").classList.toggle("active", name === "library");
+      document.getElementById("tab-cited").classList.toggle("active",   name === "cited");
+      document.getElementById("panel-library").classList.toggle("active", name === "library");
+      document.getElementById("panel-cited").classList.toggle("active",   name === "cited");
+      if (name === "cited") renderCitedPanel();
     }
 
     // ── Connect ───────────────────────────────────────────────────────────────
@@ -214,27 +442,21 @@
       var token = document.getElementById("token-input").value.trim();
       var errEl = document.getElementById("token-error");
       errEl.style.display = "none";
-
       if (!token.startsWith("ezc_")) {
         errEl.textContent = "Token must start with ezc_";
-        errEl.style.display = "block";
-        return;
+        errEl.style.display = "block"; return;
       }
-
-      var btn = document.getElementById("connect-btn");
-      btn.disabled = true;
-      btn.textContent = "Connecting…";
-
+      var btn  = document.getElementById("connect-btn");
+      var spin = document.getElementById("connect-spin");
+      btn.disabled = true; spin.style.display = "inline-block";
       google.script.run
         .withSuccessHandler(function(ok) {
-          if (ok) {
-            showLibrary();
-            loadLibrary();
-          } else {
+          spin.style.display = "none";
+          if (ok) { showMain(); loadLibrary(); }
+          else {
             errEl.textContent = "Invalid token. Check your EzyCite Settings.";
             errEl.style.display = "block";
             btn.disabled = false;
-            btn.textContent = "Connect";
           }
         })
         .saveToken(token);
@@ -242,143 +464,280 @@
 
     // ── Library ───────────────────────────────────────────────────────────────
 
-    function loadLibrary() {
-      document.getElementById("papers-list").innerHTML = '<div class="loading"><span class="dot-spin">Loading</span></div>';
+    function showLoadingBar(on) {
+      document.getElementById("loading-bar").style.display = on ? "block" : "none";
+    }
 
+    function loadLibrary() {
+      document.getElementById("papers-list").innerHTML = '<div class="loading-row">Loading your library…</div>';
+      showLoadingBar(true);
       google.script.run
         .withSuccessHandler(function(result) {
-          if (result.error === "no_token" || result.error === "unauthorized") {
-            showToken();
-            return;
-          }
+          showLoadingBar(false);
+          if (result.error === "no_token" || result.error === "unauthorized") { showToken(); return; }
           if (result.error) {
-            document.getElementById("papers-list").innerHTML = '<div class="empty">Failed to load. Check your connection.</div>';
+            document.getElementById("papers-list").innerHTML = '<div class="empty"><div class="empty-icon">⚠️</div>Failed to load library.</div>';
             return;
           }
           allCollections = result.collections || [];
-          renderPapers("");
-          refreshCiteCount();
+          loadCitedIds();
         })
         .fetchLibrary();
     }
 
-    function filterPapers() {
-      renderPapers(document.getElementById("search-input").value.toLowerCase());
+    var styleRestored = false;
+
+    function loadCitedIds() {
+      google.script.run
+        .withSuccessHandler(function(state) {
+          citedPaperIds = state.cited || [];
+          // Restore the saved style once, on first load
+          if (!styleRestored && state.style) {
+            document.getElementById("style-select").value = state.style;
+            styleRestored = true;
+          }
+          renderLibrary(document.getElementById("search-input").value.toLowerCase());
+          updateCitedBadge();
+        })
+        .getSidebarState();
     }
 
-    // workIndex maps numeric index → work object, avoids interpolating JSON into HTML
-    var workIndex = [];
-
-    function renderPapers(query) {
-      var list = document.getElementById("papers-list");
-      var html = "";
+    function renderLibrary(query) {
+      var list  = document.getElementById("papers-list");
+      var html  = "";
       var total = 0;
       workIndex = [];
 
       allCollections.forEach(function(col) {
         var papers = col.papers.filter(function(p) {
           if (!query) return true;
-          var work = p.work;
-          var title = (work.title || "").toLowerCase();
-          var authors = (work.authorships || []).map(function(a) {
-            return a.author ? a.author.display_name : "";
+          var t = (p.work.title || "").toLowerCase();
+          var a = (p.work.authorships || []).map(function(au) {
+            return au.author ? au.author.display_name : "";
           }).join(" ").toLowerCase();
-          return title.includes(query) || authors.includes(query);
+          return t.includes(query) || a.includes(query);
         });
-
-        if (papers.length === 0) return;
+        if (!papers.length) return;
         total += papers.length;
-
         if (allCollections.length > 1) {
-          html += '<div class="collection-label">' + escHtml(col.name) + '</div>';
+          html += '<div class="col-label">' + escHtml(col.name) + '</div>';
         }
 
         papers.forEach(function(p) {
-          var work = p.work;
-          var idx = workIndex.length;
+          var work    = p.work;
+          var idx     = workIndex.length;
           workIndex.push(work);
 
-          var title = work.title || "Untitled";
-          var year = work.publication_year || "";
-          var authors = (work.authorships || []).slice(0, 2).map(function(a) {
-            return a.author ? a.author.display_name : "";
-          }).join(", ");
-          var extra = (work.authorships || []).length > 2 ? " +" + ((work.authorships || []).length - 2) + " more" : "";
-          var hasDoi = work.doi && /^https?:\/\//i.test(work.doi);
+          var title   = work.title || "Untitled";
+          var year    = work.publication_year || "";
+          var auths   = (work.authorships || []).slice(0, 2)
+            .map(function(a) { return a.author ? a.author.display_name.split(" ").pop() : ""; })
+            .join(", ");
+          var moreAu  = (work.authorships || []).length > 2 ? " et al." : "";
+          var hasDoi  = work.doi && /^https?:\/\//i.test(work.doi);
+          var notes   = p.notes || "";
+          var paperId = work.id || work.title || "";
+          var isCited = citedPaperIds.indexOf(paperId) !== -1;
+          var citeNum = isCited ? citedPaperIds.indexOf(paperId) + 1 : -1;
 
-          html += '<div class="paper-item" data-idx="' + idx + '">' +
-            '<div class="paper-title">' + escHtml(title) + '</div>' +
-            '<div class="paper-meta">' + escHtml(authors + extra) + (year ? " · " + escHtml(String(year)) : "") + '</div>' +
-            '<div class="paper-actions">' +
-              '<button class="paper-btn primary" data-action="cite" data-idx="' + idx + '">Cite</button>' +
-              (hasDoi ? '<button class="paper-btn" data-action="doi" data-idx="' + idx + '">Open</button>' : '') +
-            '</div>' +
-          '</div>';
+          html +=
+            '<div class="paper-item' + (isCited ? " cited" : "") + '">' +
+              '<div class="paper-body">' +
+                '<div class="paper-title">' + escHtml(title) + '</div>' +
+                '<div class="paper-meta">' +
+                  escHtml(auths + moreAu) +
+                  (year ? ' · ' + escHtml(String(year)) : '') +
+                  (isCited ? ' · <span style="color:var(--blue);font-weight:600">#' + citeNum + '</span>' : '') +
+                '</div>' +
+                (notes ? '<div class="paper-notes">' + escHtml(notes) + '</div>' : '') +
+              '</div>' +
+              '<div class="paper-side">' +
+                '<button class="cite-btn' + (isCited ? " done" : "") + '" data-action="cite" data-idx="' + idx + '" id="cite-btn-' + idx + '">' +
+                  '<span class="spin" id="spin-' + idx + '"></span>' +
+                  '<span id="cite-label-' + idx + '">' + (isCited ? '+ Again' : 'Cite') + '</span>' +
+                '</button>' +
+                (hasDoi ? '<button class="doi-btn" data-action="doi" data-idx="' + idx + '">DOI ↗</button>' : '') +
+              '</div>' +
+            '</div>';
         });
       });
 
-      if (total === 0) {
-        html = '<div class="empty">' + (query ? "No papers match your search." : "Your library is empty.<br>Save papers on EzyCite first.") + '</div>';
+      if (!total) {
+        html = '<div class="empty"><div class="empty-icon">' + (query ? "🔍" : "📚") + '</div>' +
+          (query ? "No papers match." : "Your library is empty.<br>Save papers on EzyCite first.") + '</div>';
       }
-
       list.innerHTML = html;
-
-      // Single delegated listener — no inline onclick, no interpolated data
-      list.addEventListener("click", function(e) {
-        var btn = e.target.closest("[data-action]");
-        if (!btn) return;
-        var idx = parseInt(btn.getAttribute("data-idx"), 10);
-        var work = workIndex[idx];
-        if (!work) return;
-
-        if (btn.getAttribute("data-action") === "cite") {
-          citeWork(work);
-        } else if (btn.getAttribute("data-action") === "doi") {
-          var doi = work.doi || "";
-          if (/^https?:\/\//i.test(doi)) window.open(doi, "_blank");
-        }
-      });
     }
 
     // ── Cite ──────────────────────────────────────────────────────────────────
 
-    function citeWork(work) {
+    function citeWork(work, idx) {
       var style = document.getElementById("style-select").value;
+      var btn   = document.getElementById("cite-btn-" + idx);
+      var spin  = document.getElementById("spin-" + idx);
+      var lbl   = document.getElementById("cite-label-" + idx);
+      if (btn)  btn.disabled = true;
+      if (spin) spin.style.display = "inline-block";
+      if (lbl)  lbl.textContent = "…";
+
       google.script.run
         .withSuccessHandler(function(result) {
+          if (btn)  btn.disabled = false;
+          if (spin) spin.style.display = "none";
           if (result && result.ok) {
-            toast("Inserted " + result.marker);
-            refreshCiteCount();
+            toast(result.marker + " inserted" + (result.bibRefreshed ? " · bibliography updated" : ""), "ok");
+            loadCitedIds();
           } else {
-            toast("Could not insert — click in your doc first");
+            if (lbl) lbl.textContent = "Cite";
+            toast((result && result.message) || "Click inside your doc first, then try again.", "error");
           }
         })
-        .withFailureHandler(function(e) { toast("Error: " + e.message); })
+        .withFailureHandler(function(e) {
+          if (btn)  btn.disabled = false;
+          if (spin) spin.style.display = "none";
+          if (lbl)  lbl.textContent = "Cite";
+          toast("Error: " + e.message, "error");
+        })
         .insertCitation(JSON.stringify(work), style);
     }
 
-    function refreshCiteCount() {
+    // ── Update style ──────────────────────────────────────────────────────────
+
+    function updateStyle() {
+      var style = document.getElementById("style-select").value;
+      var btn   = document.getElementById("apply-btn");
+      var spin  = document.getElementById("apply-spin");
+      var lbl   = document.getElementById("apply-label");
+      btn.disabled = true;
+      spin.style.display = "inline-block";
+      lbl.textContent = "Applying…";
+
       google.script.run
-        .withSuccessHandler(function(count) {
-          var el = document.getElementById("cite-count");
-          el.textContent = count > 0 ? count + " paper" + (count === 1 ? "" : "s") + " cited in this doc" : "";
+        .withSuccessHandler(function(result) {
+          btn.disabled = false;
+          spin.style.display = "none";
+          lbl.textContent = "↺ Apply";
+          if (result && result.ok) {
+            toast("Updated " + result.total + " citations to " + style.toUpperCase() + (result.bibRefreshed ? " · bibliography updated" : ""), "ok");
+            loadCitedIds();
+          } else {
+            toast(result.message || "Nothing to update.", "error");
+          }
         })
-        .getCitationCount();
+        .withFailureHandler(function(e) {
+          btn.disabled = false;
+          spin.style.display = "none";
+          lbl.textContent = "↺ Apply";
+          toast("Error: " + e.message, "error");
+        })
+        .updateCitationStyle(style);
+    }
+
+    // ── Cited panel ───────────────────────────────────────────────────────────
+
+    function renderCitedPanel() {
+      var container = document.getElementById("cited-list");
+      if (!citedPaperIds.length) {
+        container.innerHTML = '<div class="empty"><div class="empty-icon">📄</div>No papers cited yet.<br>Go to Library and click Cite.</div>';
+        return;
+      }
+      var workMap = {};
+      allCollections.forEach(function(col) {
+        col.papers.forEach(function(p) {
+          workMap[p.work.id || p.work.title || ""] = p.work;
+        });
+      });
+
+      var html = "";
+      citedPaperIds.forEach(function(paperId, i) {
+        var work  = workMap[paperId];
+        var title = work ? (work.title || "Untitled") : paperId;
+        var year  = work ? (work.publication_year || "") : "";
+        var auth  = work ? ((work.authorships || []).slice(0, 1).map(function(a) {
+          return a.author ? a.author.display_name.split(" ").pop() : "";
+        }).join("")) : "";
+        var more  = work && (work.authorships || []).length > 1 ? " et al." : "";
+
+        html +=
+          '<div class="cited-item">' +
+            '<span class="cited-num">' + (i + 1) + '.</span>' +
+            '<div class="cited-body">' +
+              '<div class="cited-title">' + escHtml(title) + '</div>' +
+              '<div class="cited-meta">' + escHtml(auth + more) + (year ? ' · ' + year : '') + '</div>' +
+            '</div>' +
+            '<button class="remove-btn" data-remove="' + escHtml(paperId) + '" title="Remove citation">✕</button>' +
+          '</div>';
+      });
+      container.innerHTML = html;
+    }
+
+    // ── Remove citation ───────────────────────────────────────────────────────
+
+    function removeCitation(paperId, btn) {
+      var item = btn ? btn.closest(".cited-item") : null;
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spin on-white" style="display:inline-block"></span>';
+      }
+      if (item) item.classList.add("removing");
+
+      google.script.run
+        .withSuccessHandler(function(result) {
+          if (result && result.ok) {
+            toast("Citation removed" + (result.bibRefreshed ? " · bibliography updated" : ""), "ok");
+            loadCitedIds();
+            renderCitedPanel();
+          } else {
+            if (btn)  { btn.disabled = false; btn.textContent = "✕"; }
+            if (item) item.classList.remove("removing");
+            toast((result && result.message) || "Could not remove.", "error");
+          }
+        })
+        .withFailureHandler(function(e) {
+          if (btn)  { btn.disabled = false; btn.textContent = "✕"; }
+          if (item) item.classList.remove("removing");
+          toast("Error: " + e.message, "error");
+        })
+        .removeCitation(paperId);
     }
 
     // ── Bibliography ──────────────────────────────────────────────────────────
 
     function generateBibliography() {
+      var style = document.getElementById("style-select").value;
+      var btn   = document.getElementById("bib-btn");
+      var spin  = document.getElementById("bib-spin");
+      var lbl   = document.getElementById("bib-label");
+      btn.disabled = true;
+      spin.style.display = "inline-block";
+      lbl.textContent = "Inserting…";
+
       google.script.run
         .withSuccessHandler(function(result) {
-          if (result && result.ok) {
-            toast("Bibliography inserted (" + result.count + " refs) ✓");
-          } else {
-            toast(result.message || "No citations yet — cite papers first.");
-          }
+          btn.disabled = false;
+          spin.style.display = "none";
+          lbl.textContent = "Insert Bibliography";
+          if (result && result.ok) toast(result.count + " references inserted ✓", "ok");
+          else toast(result.message || "No citations yet.", "error");
         })
-        .withFailureHandler(function(e) { toast("Error: " + e.message); })
-        .generateBibliography();
+        .withFailureHandler(function(e) {
+          btn.disabled = false;
+          spin.style.display = "none";
+          lbl.textContent = "Insert Bibliography";
+          toast("Error: " + e.message, "error");
+        })
+        .generateBibliography(style);
+    }
+
+    // ── Badge + count ─────────────────────────────────────────────────────────
+
+    function updateCitedBadge() {
+      var n     = citedPaperIds.length;
+      var badge = document.getElementById("cited-badge");
+      var count = document.getElementById("cite-count");
+      badge.textContent = n;
+      badge.style.display = n > 0 ? "inline-flex" : "none";
+      count.textContent  = n > 0 ? n + " paper" + (n === 1 ? "" : "s") + " cited" : "";
     }
 
     // ── Sign out ──────────────────────────────────────────────────────────────
@@ -386,10 +745,12 @@
     function signOut() {
       google.script.run
         .withSuccessHandler(function() {
-          allCollections = [];
+          allCollections = []; citedPaperIds = [];
           document.getElementById("search-input").value = "";
-          document.getElementById("token-input").value = "";
+          document.getElementById("token-input").value  = "";
           document.getElementById("token-error").style.display = "none";
+          document.getElementById("cite-count").textContent = "";
+          document.getElementById("cited-badge").style.display = "none";
           showToken();
         })
         .clearToken();
@@ -403,11 +764,12 @@
         .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
     }
 
-    function toast(msg) {
+    function toast(msg, type) {
       var el = document.getElementById("toast");
       el.textContent = msg;
-      el.classList.add("show");
-      setTimeout(function() { el.classList.remove("show"); }, 2500);
+      el.className = "toast show" + (type === "error" ? " error" : type === "ok" ? " ok" : "");
+      clearTimeout(el._t);
+      el._t = setTimeout(function() { el.classList.remove("show"); }, 2800);
     }
   </script>
 </body>
