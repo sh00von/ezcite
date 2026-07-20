@@ -3,21 +3,34 @@ import { db } from "@/lib/db";
 import { collections, savedPapers, sharedLinks } from "@/lib/db/schema";
 import { and, eq } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
-
+import { shareSchema } from "@/lib/validation";
 
 // POST /api/library/share — create a share link for a collection
 export async function POST(req: NextRequest) {
   const user = await getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user)
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const { collectionId } = await req.json();
+  const parsed = shareSchema.safeParse(await req.json().catch(() => null));
+  if (!parsed.success)
+    return NextResponse.json(
+      { error: "Invalid collection ID." },
+      { status: 400 },
+    );
+  const { collectionId } = parsed.data;
 
   const [col] = await db
     .select()
     .from(collections)
-    .where(and(eq(collections.id, collectionId), eq(collections.userId, user.id)));
+    .where(
+      and(eq(collections.id, collectionId), eq(collections.userId, user.id)),
+    );
 
-  if (!col) return NextResponse.json({ error: "Collection not found" }, { status: 404 });
+  if (!col)
+    return NextResponse.json(
+      { error: "Collection not found" },
+      { status: 404 },
+    );
 
   // Check if a share link already exists
   const existing = await db
@@ -42,13 +55,25 @@ export async function POST(req: NextRequest) {
 // DELETE /api/library/share — revoke a share link
 export async function DELETE(req: NextRequest) {
   const user = await getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user)
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const { collectionId } = await req.json();
+  const parsed = shareSchema.safeParse(await req.json().catch(() => null));
+  if (!parsed.success)
+    return NextResponse.json(
+      { error: "Invalid collection ID." },
+      { status: 400 },
+    );
+  const { collectionId } = parsed.data;
 
   await db
     .delete(sharedLinks)
-    .where(and(eq(sharedLinks.collectionId, collectionId), eq(sharedLinks.userId, user.id)));
+    .where(
+      and(
+        eq(sharedLinks.collectionId, collectionId),
+        eq(sharedLinks.userId, user.id),
+      ),
+    );
 
   return new NextResponse(null, { status: 204 });
 }

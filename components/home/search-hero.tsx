@@ -8,6 +8,7 @@ import {
   Check,
   Cloud,
   Graph,
+  Lock,
   LockOpen,
   MagnifyingGlass,
   Sparkle,
@@ -18,13 +19,24 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ImportBibtexDialog } from "@/components/import-bibtex-dialog";
 import { Select } from "@/components/ui/select";
+import { useSession } from "@/lib/auth/client";
 
 const CURRENT_YEAR = new Date().getFullYear();
 
 export function SearchHero() {
   const router = useRouter();
+  const { data: session } = useSession();
   const [query, setQuery] = useState("");
-  const [aiMode, setAiMode] = useState(true);
+  const [aiMode, setAiMode] = useState(() => {
+    if (typeof window === "undefined") return true;
+    const saved = localStorage.getItem("EzyCite:aiMode");
+    return saved === null ? true : saved === "true";
+  });
+
+  function setAiModeAndPersist(v: boolean) {
+    setAiMode(v);
+    localStorage.setItem("EzyCite:aiMode", String(v));
+  }
   const [aiMenuOpen, setAiMenuOpen] = useState(false);
   const [oaOnly, setOaOnly] = useState(false);
   const [since, setSince] = useState("");
@@ -135,6 +147,7 @@ const params = new URLSearchParams({ q });
                   onClick={() => setAiMenuOpen(!aiMenuOpen)}
                   className="flex items-center gap-1.5 rounded-md bg-muted/40 hover:bg-muted px-3 py-2 text-[13px] font-medium text-foreground transition"
                 >
+                  {aiMode && !session && <Lock className="size-3 text-amber-500" />}
                   {aiMode ? "AI Search" : "Keyword"}
                   <CaretDown className="size-3.5 text-muted-foreground" />
                 </button>
@@ -143,7 +156,7 @@ const params = new URLSearchParams({ q });
                   <div className="absolute right-0 top-full mt-2 w-72 max-w-[calc(100vw-2rem)] rounded-xl border border-border bg-card p-1.5 shadow-xl z-50">
                     <button
                       type="button"
-                      onClick={() => { setAiMode(false); setAiMenuOpen(false); }}
+                      onClick={() => { setAiModeAndPersist(false); setAiMenuOpen(false); }}
                       className="flex w-full items-start justify-between rounded-lg p-3 text-left hover:bg-muted transition"
                     >
                       <div>
@@ -155,7 +168,7 @@ const params = new URLSearchParams({ q });
 
                     <button
                       type="button"
-                      onClick={() => { setAiMode(true); setAiMenuOpen(false); }}
+                      onClick={() => { setAiModeAndPersist(true); setAiMenuOpen(false); }}
                       className="flex w-full items-start justify-between rounded-lg p-3 text-left hover:bg-muted transition"
                     >
                       <div>
@@ -164,6 +177,12 @@ const params = new URLSearchParams({ q });
                           <span className="rounded-full bg-muted-foreground/15 px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
                             beta
                           </span>
+                          {!session && (
+                            <span className="flex items-center gap-0.5 rounded-full bg-amber-50 border border-amber-200 px-1.5 py-0.5 text-[10px] font-medium text-amber-700">
+                              <Lock className="size-2.5" />
+                              Sign in
+                            </span>
+                          )}
                         </div>
                         <p className="mt-0.5 text-[13px] text-muted-foreground">AI-powered meaning search</p>
                       </div>

@@ -7,6 +7,7 @@ import {
   BookOpen,
   CalendarBlank,
   Check,
+  CheckCircle,
   Copy,
   Export,
   Lock,
@@ -44,7 +45,7 @@ function PaperDrawerContent() {
   const id = searchParams.get("v");
 
   const toast = useToast();
-  const { ids, toggle, activeCollection, updateNotes } = useList();
+  const { ids, toggle, activeCollection, updateNotes, refresh } = useList();
   const [work, setWork] = useState<Work | null>(null);
   const [refs, setRefs] = useState<Work[]>([]);
   const [citing, setCiting] = useState<Work[]>([]);
@@ -137,6 +138,18 @@ function PaperDrawerContent() {
     setCiteCopied(true);
     toast("APA citation copied to clipboard", "success");
     setTimeout(() => setCiteCopied(false), 2000);
+  }
+
+  async function handleCycleStatus() {
+    if (!savedPaper || !activeCollection) return;
+    const order = ["unread", "reading", "done", "cited"] as const;
+    const next = order[(order.indexOf(savedPaper.readingStatus ?? "unread") + 1) % order.length];
+    await fetch("/api/library/papers", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ collectionId: activeCollection.id, paperId: workShortId, readingStatus: next }),
+    });
+    refresh();
   }
 
   function closeDrawer() {
@@ -432,6 +445,26 @@ function PaperDrawerContent() {
                     />
                     {isSaved ? "Saved" : "Save"}
                   </button>
+
+                  {isSaved && savedPaper && (() => {
+                    const rs = savedPaper.readingStatus ?? "unread";
+                    return (
+                      <button
+                        type="button"
+                        onClick={handleCycleStatus}
+                        title="Cycle reading status"
+                        className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors ${
+                          rs === "done" ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-400"
+                          : rs === "cited" ? "border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-800 dark:bg-sky-950/30 dark:text-sky-400"
+                          : rs === "reading" ? "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-400"
+                          : "border-border text-muted-foreground hover:text-foreground hover:bg-muted"
+                        }`}
+                      >
+                        {rs === "done" || rs === "cited" ? <CheckCircle className="size-3.5" /> : rs === "reading" ? <BookOpen className="size-3.5" /> : <BookmarkSimple className="size-3.5" />}
+                        {rs === "cited" ? "Cited" : rs === "done" ? "Read" : rs === "reading" ? "Reading" : "Unread"}
+                      </button>
+                    );
+                  })()}
 
                   <button
                     type="button"

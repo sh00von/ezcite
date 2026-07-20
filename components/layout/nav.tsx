@@ -2,6 +2,7 @@
 
 import {
   ListBullets,
+  Lock,
   MagnifyingGlass,
   Moon,
   Sun,
@@ -21,12 +22,13 @@ import { useSidebar } from "@/components/layout/sidebar-context";
 import { useTheme } from "@/components/layout/theme-provider";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { cn } from "@/lib/utils";
+import { useSession } from "@/lib/auth/client";
 
 const NAV_ITEMS = [
-  { href: "/search", label: "Research", icon: MagnifyingGlass },
-  { href: "/library", label: "Library", icon: ListBullets },
-  { href: "/google-docs-addon", label: "Write & Cite", icon: FileDoc },
-  { href: "/settings", label: "Settings", icon: GearSix },
+  { href: "/search", label: "Research", icon: MagnifyingGlass, requiresAuth: false },
+  { href: "/library", label: "Library", icon: ListBullets, requiresAuth: true },
+  { href: "/google-docs-addon", label: "Write & Cite", icon: FileDoc, requiresAuth: false },
+  { href: "/settings", label: "Settings", icon: GearSix, requiresAuth: true },
 ];
 
 // ─── Sidebar row — consistent icon+label layout ───────────────────────────────
@@ -92,6 +94,7 @@ function MobileNav({
   const router = useRouter();
   const searchParams = useSearchParams();
   const { count } = useList();
+  const { data: session } = useSession();
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -137,9 +140,10 @@ function MobileNav({
         {/* Right controls */}
         <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
           <nav className="flex items-center gap-0.5 sm:gap-1">
-            {NAV_ITEMS.filter((item) => item.href !== "/settings").map(({ href, label, icon: Icon }) => {
+            {NAV_ITEMS.filter((item) => item.href !== "/settings").map(({ href, label, icon: Icon, requiresAuth }) => {
               const active = pathname.startsWith(href) || (href === "/search" && pathname === "/");
               const iconWeight: IconWeight = active ? "fill" : "regular";
+              const showLock = requiresAuth && !session && !active;
               return (
                 <Link
                   key={href}
@@ -161,6 +165,9 @@ function MobileNav({
                       {count === 0 ? "new" : count}
                     </span>
                   )}
+                  {showLock && (
+                    <Lock className="size-2.5 shrink-0 text-muted-foreground/50" />
+                  )}
                 </Link>
               );
             })}
@@ -179,6 +186,7 @@ function DesktopSidebar({ authButton }: { authButton?: React.ReactNode }) {
   const { collapsed, toggle } = useSidebar();
   const { theme, toggle: toggleTheme } = useTheme();
   const { count } = useList();
+  const { data: session } = useSession();
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -199,9 +207,10 @@ function DesktopSidebar({ authButton }: { authButton?: React.ReactNode }) {
 
       {/* ── Nav items ── */}
       <nav className="flex flex-col gap-0.5 p-2 flex-1 overflow-y-auto overflow-x-hidden">
-        {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
+        {NAV_ITEMS.map(({ href, label, icon: Icon, requiresAuth }) => {
           const active = pathname.startsWith(href) || (href === "/search" && pathname === "/");
           const iconWeight: IconWeight = active ? "fill" : "regular";
+          const showLock = requiresAuth && !session && !active;
           return (
             <Link
               key={href}
@@ -241,6 +250,10 @@ function DesktopSidebar({ authButton }: { authButton?: React.ReactNode }) {
                 <span className="ml-auto flex size-4 items-center justify-center rounded-full bg-primary text-[9px] font-bold text-primary-foreground shrink-0">
                   {count}
                 </span>
+              )}
+              {/* Auth required lock icon */}
+              {showLock && !collapsed && (
+                <Lock className="ml-auto size-3 shrink-0 text-muted-foreground/50" />
               )}
             </Link>
           );

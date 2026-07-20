@@ -16,6 +16,7 @@ import { DialogProvider } from "@/components/ui/prompt";
 import { ToastProvider } from "@/components/ui/toast";
 import { ThemeProvider, ThemeScript } from "@/components/layout/theme-provider";
 import { cn } from "@/lib/utils";
+import { NuqsAdapter } from "nuqs/adapters/next/app";
 
 // Single Roboto instance covers all weights used by body and headings.
 // Two separate Roboto() calls would each produce their own <link> tag and download
@@ -38,7 +39,8 @@ const bricolage = Bricolage_Grotesque({
   display: "swap",
 });
 
-const SITE_URL = process.env.NEXT_PUBLIC_APP_URL || "https://ezycite.vercel.app";
+const SITE_URL =
+  process.env.NEXT_PUBLIC_APP_URL || "https://ezycite.vercel.app";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -47,9 +49,7 @@ export const metadata: Metadata = {
     template: "%s | EzyCite",
   },
   icons: {
-    icon: [
-      { url: "/icon.svg", type: "image/svg+xml" },
-    ],
+    icon: [{ url: "/icon.svg", type: "image/svg+xml" }],
   },
   description:
     "AI-powered literature review assistant. Search 250M+ papers, get instant AI summaries, map citation networks, and export references in any format — all free.",
@@ -112,39 +112,47 @@ export default async function RootLayout({
 }>) {
   const cookieStore = await cookies();
   const sidebarCookie = cookieStore.get("sidebar_collapsed")?.value;
-  const defaultCollapsed = sidebarCookie === undefined ? true : sidebarCookie === "1";
+  const defaultCollapsed =
+    sidebarCookie === undefined ? true : sidebarCookie === "1";
 
   return (
     <html
       lang="en"
-      className={cn("h-full antialiased", geist.variable, geistMono.variable, bricolage.variable)}
+      className={cn(
+        "h-full antialiased",
+        geist.variable,
+        geistMono.variable,
+        bricolage.variable,
+      )}
     >
       <head>
         <ThemeScript />
       </head>
       <body className="min-h-full bg-background text-foreground overflow-x-hidden">
-        <ThemeProvider>
-        <ToastProvider>
-          <DialogProvider>
-            <ListProvider>
-              <SidebarProvider defaultCollapsed={defaultCollapsed}>
-                <div className="flex flex-col flex-1 w-full min-h-screen">
-                  <GoogleOneTap />
-                  <Suspense fallback={null}>
-                    <Nav
-                      authButton={<AuthButton />}
-                      sidebarAuthButton={<SidebarAuthButton />}
-                    />
-                  </Suspense>
-                  <MainWrapper>{children}</MainWrapper>
-                  <Footer />
-                  <LazyOverlays />
-                </div>
-              </SidebarProvider>
-            </ListProvider>
-          </DialogProvider>
-        </ToastProvider>
-        </ThemeProvider>
+        <NuqsAdapter>
+          <ThemeProvider>
+            <ToastProvider>
+              <DialogProvider>
+                <ListProvider>
+                  <SidebarProvider defaultCollapsed={defaultCollapsed}>
+                    <div className="flex flex-col flex-1 w-full min-h-screen">
+                      <GoogleOneTap />
+                      <Suspense fallback={null}>
+                        <Nav
+                          authButton={<AuthButton />}
+                          sidebarAuthButton={<SidebarAuthButton />}
+                        />
+                      </Suspense>
+                      <MainWrapper>{children}</MainWrapper>
+                      <Footer />
+                      <LazyOverlays />
+                    </div>
+                  </SidebarProvider>
+                </ListProvider>
+              </DialogProvider>
+            </ToastProvider>
+          </ThemeProvider>
+        </NuqsAdapter>
       </body>
     </html>
   );

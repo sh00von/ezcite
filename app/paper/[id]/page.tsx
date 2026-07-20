@@ -6,17 +6,20 @@ import {
   BookmarkSimple,
   BookOpen,
   CalendarBlank,
+  CheckCircle,
   Export,
   Graph,
   Lock,
   LockOpen,
   Quotes,
+  Sparkle,
   SpinnerGap,
   Tag,
   Users,
 } from "@phosphor-icons/react";
 import Link from "next/link";
-import { use, useEffect, useState } from "react";
+import { use, useEffect, useRef, useState } from "react";
+import { signIn, useSession } from "@/lib/auth/client";
 import { PageShell } from "@/components/layout/page-shell";
 import { ExportModal } from "@/components/paper/export-modal";
 import { SaveToCollectionModal } from "@/components/paper/save-to-collection-modal";
@@ -39,6 +42,7 @@ export default function PaperDetailPage({
 }) {
   const { id } = use(params);
   const toast = useToast();
+  const { data: session } = useSession();
   const [work, setWork] = useState<Work | null>(null);
   const [refs, setRefs] = useState<Work[]>([]);
   const [citing, setCiting] = useState<Work[]>([]);
@@ -48,6 +52,80 @@ export default function PaperDetailPage({
   const [exportOpen, setExportOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const { collections } = useList();
+
+  // Quick Breakdown state
+  const [summary, setSummary] = useState<{ contribution: string; method: string; result: string; limitation: string } | null>(null);
+  const [summaryLoading, setSummaryLoading] = useState(false);
+  const [summaryError, setSummaryError] = useState("");
+  const [summaryUsage, setSummaryUsage] = useState<{ used: number; remaining: number; limit: number } | null>(null);
+  const [summaryProgress, setSummaryProgress] = useState(0);
+  const [summaryStatusIdx, setSummaryStatusIdx] = useState(0);
+  const summaryStatusTimer = useRef<ReturnType<typeof setInterval> | null>(null);
+  const summaryProgressTimer = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const BREAKDOWN_STEPS = [
+    { icon: "📄", text: "Reading the abstract…" },
+    { icon: "🔍", text: "Identifying the contribution…" },
+    { icon: "🧪", text: "Analysing the methodology…" },
+    { icon: "📊", text: "Extracting key results…" },
+    { icon: "⚠️", text: "Noting limitations…" },
+    { icon: "✨", text: "Polishing the breakdown…" },
+  ];
+
+  useEffect(() => {
+    if (summaryLoading) {
+      setSummaryStatusIdx(0);
+      setSummaryProgress(0);
+      summaryStatusTimer.current = setInterval(() => {
+        setSummaryStatusIdx((i) => (i + 1) % BREAKDOWN_STEPS.length);
+      }, 2000);
+      const DURATION = 12000;
+      const TICK = 80;
+      let elapsed = 0;
+      summaryProgressTimer.current = setInterval(() => {
+        elapsed += TICK;
+        setSummaryProgress(Math.min(90 * (1 - Math.exp(-3 * (elapsed / DURATION))), 90));
+      }, TICK);
+    } else {
+      if (summaryStatusTimer.current) clearInterval(summaryStatusTimer.current);
+      if (summaryProgressTimer.current) clearInterval(summaryProgressTimer.current);
+      if (summary) setSummaryProgress(100);
+    }
+    return () => {
+      if (summaryStatusTimer.current) clearInterval(summaryStatusTimer.current);
+      if (summaryProgressTimer.current) clearInterval(summaryProgressTimer.current);
+    };
+  }, [summaryLoading]);
+
+  async function handleSummarize() {
+    if (!work) return;
+    setSummaryLoading(true);
+    setSummaryError("");
+    try {
+      const ab = reconstructAbstract(work.abstract_inverted_index);
+      if (!ab) {
+        setSummaryError("No abstract available for AI summarization.");
+        setSummaryLoading(false);
+        return;
+      }
+      const authors = (work.authorships ?? []).slice(0, 5).map((a) => a.author.display_name).join(", ");
+      const res = await fetch("/api/paper/summarize", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ paperId: openAlexIdToShort(work.id), title: work.display_name || work.title, abstract: ab, authors, year: work.publication_year }),
+      });
+      const data = await res.json();
+      if (!res.ok) setSummaryError(data.error || "Failed to generate summary");
+      else {
+        setSummary(data);
+        fetch("/api/paper/summarize").then((r) => r.json()).then((d) => setSummaryUsage(d)).catch(() => {});
+      }
+    } catch {
+      setSummaryError("Failed to generate summary");
+    } finally {
+      setSummaryLoading(false);
+    }
+  }
 
   const isSaved = work
     ? collections.some((c) =>
@@ -75,6 +153,8 @@ export default function PaperDetailPage({
         ]);
         setRefs(refWorks);
         setCiting(citingWorks);
+        // Pre-fetch summary usage quota
+        fetch("/api/paper/summarize").then((r) => r.json()).then((d) => setSummaryUsage(d)).catch(() => {});
       } catch {
         setError("Could not load paper.");
       } finally {
@@ -140,18 +220,29 @@ export default function PaperDetailPage({
           </button>
           <button
             type="button"
-            onClick={() => setSaving(true)}
+            onClick={() => {
+              if (!session) {
+                signIn.social({ provider: "google", callbackURL: window.location.href });
+              } else {
+                setSaving(true);
+              }
+            }}
+            title={!session ? "Sign in to save papers" : undefined}
             className={`flex items-center gap-1.5 rounded-lg border px-3.5 py-2 text-sm font-medium transition-colors ${
               isSaved
                 ? "border-primary/30 bg-primary/10 text-primary font-semibold"
                 : "border-border text-muted-foreground hover:text-foreground hover:bg-muted"
             }`}
           >
-            <BookmarkSimple
-              weight={isSaved ? "fill" : "regular"}
-              className="size-4"
-            />
-            {isSaved ? "Saved" : "Save to Library"}
+            {!session ? (
+              <Lock className="size-4" />
+            ) : (
+              <BookmarkSimple
+                weight={isSaved ? "fill" : "regular"}
+                className="size-4"
+              />
+            )}
+            {!session ? "Sign in to save" : isSaved ? "Saved" : "Save to Library"}
           </button>
           {externalUrl && (
             <a
@@ -378,6 +469,75 @@ export default function PaperDetailPage({
               </div>
             </div>
           )}
+
+          {/* Quick Breakdown */}
+          <div className="mt-4 rounded-2xl border border-border bg-card p-4">
+            <h3 className="mb-3 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              <Sparkle className="size-3.5" weight="fill" /> Quick Breakdown
+            </h3>
+
+            {summaryLoading && (
+              <div className="flex flex-col gap-3">
+                <div className="h-1.5 w-full rounded-full bg-muted overflow-hidden">
+                  <div className="h-full rounded-full bg-primary transition-all duration-300 ease-out" style={{ width: `${summaryProgress}%` }} />
+                </div>
+                <p className="text-[13px] text-muted-foreground text-center">
+                  {BREAKDOWN_STEPS[summaryStatusIdx].icon} {BREAKDOWN_STEPS[summaryStatusIdx].text}
+                </p>
+              </div>
+            )}
+
+            {!summaryLoading && summary && (
+              <div className="flex flex-col gap-0">
+                {([
+                  { key: "contribution" as const, label: "Contribution", color: "bg-primary/10 text-primary" },
+                  { key: "method" as const, label: "Method", color: "bg-violet-500/10 text-violet-600 dark:text-violet-400" },
+                  { key: "result" as const, label: "Result", color: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400" },
+                  { key: "limitation" as const, label: "Limitation", color: "bg-amber-500/10 text-amber-700 dark:text-amber-400" },
+                ]).map(({ key, label, color }) => (
+                  <div key={key} className="py-2.5 border-b border-border last:border-0">
+                    <span className={`inline-block text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-full mb-1 ${color}`}>{label}</span>
+                    <p className="text-xs text-foreground leading-relaxed">{summary[key]}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {!summaryLoading && !summary && !session && (
+              <div className="flex flex-col items-center gap-3 py-2 text-center">
+                <p className="text-xs text-muted-foreground">Sign in to get an AI-generated breakdown — free, 10/day.</p>
+                <button
+                  type="button"
+                  onClick={() => signIn.social({ provider: "google", callbackURL: window.location.href })}
+                  className="flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground hover:bg-primary/90 transition-colors"
+                >
+                  <Sparkle className="size-3.5" /> Sign in free
+                </button>
+              </div>
+            )}
+
+            {!summaryLoading && !summary && session && (
+              <div className="flex flex-col items-center gap-3 py-2 text-center">
+                {summaryError ? (
+                  <p className="text-xs text-destructive">{summaryError}</p>
+                ) : (
+                  <p className="text-xs text-muted-foreground">Get a structured breakdown of contribution, method, results &amp; limitations.</p>
+                )}
+                <button
+                  type="button"
+                  onClick={handleSummarize}
+                  disabled={summaryUsage?.remaining === 0}
+                  className="flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <Sparkle className="size-3.5" />
+                  {summaryUsage?.remaining === 0 ? "Daily limit reached" : "Generate Breakdown"}
+                </button>
+                {summaryUsage && summaryUsage.limit !== Infinity && (
+                  <p className="text-[10px] text-muted-foreground">{summaryUsage.used}/{summaryUsage.limit} used today</p>
+                )}
+              </div>
+            )}
+          </div>
         </aside>
       </div>
 

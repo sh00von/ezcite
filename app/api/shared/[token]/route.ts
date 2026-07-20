@@ -2,9 +2,12 @@ import { db } from "@/lib/db";
 import { collections, savedPapers, sharedLinks } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
+import { shareTokenSchema } from "@/lib/validation";
 
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
+  if (!shareTokenSchema.safeParse(token).success)
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
 
   const [link] = await db
     .select()
@@ -21,11 +24,19 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ tok
   if (!col) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
   const papers = await db
-    .select()
+    .select({
+      id: savedPapers.id,
+      work: savedPapers.work,
+      notes: savedPapers.notes,
+      tags: savedPapers.tags,
+      savedAt: savedPapers.savedAt,
+      readingStatus: savedPapers.readingStatus,
+    })
     .from(savedPapers)
     .where(eq(savedPapers.collectionId, link.collectionId));
 
-  return NextResponse.json({ ...col, papers }, {
+  const { userId: _uid, ...publicCol } = col;
+  return NextResponse.json({ ...publicCol, papers }, {
     headers: { "X-Robots-Tag": "noindex" },
   });
 }

@@ -4,6 +4,7 @@ import {
   ArrowClockwise,
   CaretLeft,
   CaretRight,
+  Lock,
   LockOpen,
   MagnifyingGlass,
   SlidersHorizontal,
@@ -12,7 +13,15 @@ import {
   X,
 } from "@phosphor-icons/react";
 import { useRouter, useSearchParams } from "next/navigation";
+import {
+  parseAsBoolean,
+  parseAsInteger,
+  parseAsString,
+  parseAsStringEnum,
+  useQueryStates,
+} from "nuqs";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { signIn, useSession } from "@/lib/auth/client";
 import { PaperCard } from "@/components/paper/paper-card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Select } from "@/components/ui/select";
@@ -70,6 +79,19 @@ const SORTS: { value: SearchSort; label: string }[] = [
   { value: "date", label: "Newest" },
 ];
 
+const searchUrlParsers = {
+  q: parseAsString,
+  from: parseAsInteger,
+  to: parseAsInteger,
+  citations: parseAsInteger,
+  oa: parseAsBoolean,
+  scope: parseAsStringEnum<SearchScope>(["all", "title", "author", "abstract"]),
+  type: parseAsString,
+  has_doi: parseAsBoolean,
+  lang: parseAsString,
+  sort: parseAsStringEnum<SearchSort>(["relevance", "citations", "date"]),
+};
+
 // Simple in-memory cache so paging back/forward and re-visits don't refetch.
 const resultCache = new Map<string, { results: Work[]; total: number }>();
 const cacheKey = (f: SearchFilters, p: number) => JSON.stringify({ f, p });
@@ -77,6 +99,12 @@ const cacheKey = (f: SearchFilters, p: number) => JSON.stringify({ f, p });
 function SearchInner() {
   const searchParams = useSearchParams();
   const router = useRouter();
+  const { data: session, isPending: sessionPending } = useSession();
+  const [, setUrlState] = useQueryStates(searchUrlParsers, {
+    history: "push",
+    shallow: true,
+    scroll: false,
+  });
 
   const [query, setQuery] = useState(searchParams.get("q") ?? "");
   const [filters, setFilters] = useState<SearchFilters>({
@@ -93,6 +121,9 @@ function SearchInner() {
 
   const [aiExplanation, setAiExplanation] = useState("");
   const [aiOriginalQuery, setAiOriginalQuery] = useState("");
+  const [aiAuthBanner, setAiAuthBanner] = useState(false);
+  const [retryIn, setRetryIn] = useState<number | null>(null);
+  const retryTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const [doiResult, setDoiResult] = useState<Work | null | "loading">(null);
 
   // Filter controls (initialised from URL so home-page filters carry over)
@@ -151,8 +182,19 @@ function SearchInner() {
     return null;
   }
 
+  function clearRetry() {
+    if (retryTimerRef.current) {
+      clearInterval(retryTimerRef.current);
+      retryTimerRef.current = null;
+    }
+    setRetryIn(null);
+  }
+
+  useEffect(() => () => clearRetry(), []);
+
   const doSearch = useCallback(async (f: SearchFilters, p: number) => {
     if (!f.query.trim()) return;
+    clearRetry();
 
     // Serve from cache instantly if we have it.
     const cached = resultCache.get(cacheKey(f, p));
@@ -183,11 +225,22 @@ function SearchInner() {
     } catch (e) {
       if ((e as Error)?.name === "AbortError") return; // superseded — ignore
       const msg = (e as Error)?.message ?? "";
-      setError(
-        msg.includes("429")
-          ? "The search index is rate-limiting requests right now. Please wait a few seconds and retry."
-          : "Search failed. Please try again.",
-      );
+      if (msg.includes("429")) {
+        setRetryIn(5);
+        let countdown = 5;
+        retryTimerRef.current = setInterval(() => {
+          countdown -= 1;
+          setRetryIn(countdown);
+          if (countdown <= 0) {
+            clearInterval(retryTimerRef.current!);
+            retryTimerRef.current = null;
+            setRetryIn(null);
+            doSearch(f, p);
+          }
+        }, 1000);
+      } else {
+        setError("Search failed. Please try again.");
+      }
     } finally {
       if (!controller.signal.aborted) setLoading(false);
     }
@@ -294,28 +347,37 @@ function SearchInner() {
     let active = true;
 
     if (isAi) {
-      setLoading(true);
-      setAiOriginalQuery(q);
-      setAiExplanation("");
-      expandSearchQuery(q)
-        .then((res) => {
-          if (!active) return;
-          setAiExplanation(res.explanation);
-          const f: SearchFilters = {
-            ...currentFilters,
-            ...buildFilters(res.optimizedQuery),
-          };
-          setFilters(f);
-          doSearch(f, 1);
-        })
-        .catch(() => {
-          if (!active) return;
-          setError(
-            "AI failed to process query. Falling back to standard search.",
-          );
-          setFilters(currentFilters);
-          doSearch(currentFilters, 1);
-        });
+      if (!session && !sessionPending) {
+        setAiAuthBanner(true);
+        setAiOriginalQuery("");
+        setAiExplanation("");
+        setFilters(currentFilters);
+        doSearch(currentFilters, 1);
+      } else {
+        setLoading(true);
+        setAiAuthBanner(false);
+        setAiOriginalQuery(q);
+        setAiExplanation("");
+        expandSearchQuery(q)
+          .then((res) => {
+            if (!active) return;
+            setAiExplanation(res.explanation);
+            const f: SearchFilters = {
+              ...currentFilters,
+              ...buildFilters(res.optimizedQuery),
+            };
+            setFilters(f);
+            doSearch(f, 1);
+          })
+          .catch(() => {
+            if (!active) return;
+            setError(
+              "AI failed to process query. Falling back to standard search.",
+            );
+            setFilters(currentFilters);
+            doSearch(currentFilters, 1);
+          });
+      }
     } else {
       setAiOriginalQuery("");
       setAiExplanation("");
@@ -342,30 +404,37 @@ function SearchInner() {
     setFilters(f);
     setPage(1);
     const isAi = searchParams.get("ai") === "true";
-    router.push(
-      `/search?q=${encodeURIComponent(q.trim())}${isAi ? "&ai=true" : ""}`,
-    );
+    void setUrlState({
+      q: q.trim() || null,
+      from: null,
+      to: null,
+      citations: null,
+      oa: null,
+      scope: null,
+      type: null,
+      has_doi: null,
+      lang: null,
+      sort: null,
+    });
+    if (isAi) router.push(`/search?q=${encodeURIComponent(q.trim())}&ai=true`);
     if (!isAi) doSearch(f, 1);
   }
 
   // Re-run with a patch to the current filters by pushing to the router.
   function applyFilter(patch: Partial<SearchFilters>) {
     const f = { ...filters, ...patch };
-
-    const params = new URLSearchParams();
-    params.set("q", f.query);
-    if (searchParams.get("ai") === "true") params.set("ai", "true");
-    if (f.openAccessOnly) params.set("oa", "true");
-    if (f.yearFrom) params.set("from", String(f.yearFrom));
-    if (f.yearTo) params.set("to", String(f.yearTo));
-    if (f.minCitations) params.set("citations", String(f.minCitations));
-    if (f.scope && f.scope !== "all") params.set("scope", f.scope);
-    if (f.workType) params.set("type", f.workType);
-    if (f.hasDoi) params.set("has_doi", "true");
-    if (f.language) params.set("lang", f.language);
-    if (f.sort && f.sort !== "relevance") params.set("sort", f.sort);
-
-    router.push(`/search?${params.toString()}`);
+    void setUrlState({
+      q: f.query,
+      oa: f.openAccessOnly || null,
+      from: f.yearFrom || null,
+      to: f.yearTo || null,
+      citations: f.minCitations || null,
+      scope: f.scope && f.scope !== "all" ? f.scope : null,
+      type: f.workType || null,
+      has_doi: f.hasDoi || null,
+      lang: f.language || null,
+      sort: f.sort && f.sort !== "relevance" ? f.sort : null,
+    });
   }
 
   function handlePageChange(next: number) {
@@ -375,10 +444,18 @@ function SearchInner() {
   }
 
   function clearFilters() {
-    const params = new URLSearchParams();
-    params.set("q", filters.query);
-    if (searchParams.get("ai") === "true") params.set("ai", "true");
-    router.push(`/search?${params.toString()}`);
+    void setUrlState({
+      q: filters.query,
+      from: null,
+      to: null,
+      citations: null,
+      oa: null,
+      scope: null,
+      type: null,
+      has_doi: null,
+      lang: null,
+      sort: null,
+    });
   }
 
   const totalPages = Math.ceil(Math.min(total, 10000) / 20);
@@ -683,6 +760,24 @@ function SearchInner() {
 
           {/* Results */}
           <div className="flex-1 min-w-0">
+            {/* AI auth required banner */}
+            {aiAuthBanner && (
+              <div className="mb-4 flex items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm dark:border-amber-800 dark:bg-amber-950/30">
+                <Lock className="size-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                <p className="flex-1 text-amber-800 dark:text-amber-300">
+                  <span className="font-semibold">AI search requires a free account.</span>{" "}
+                  Showing keyword results instead.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => signIn.social({ provider: "google", callbackURL: window.location.href })}
+                  className="shrink-0 rounded-lg bg-amber-600 px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-amber-700 transition-colors"
+                >
+                  Sign in free
+                </button>
+              </div>
+            )}
+
             {/* AI explanation banner */}
             {aiExplanation && aiOriginalQuery && (
               <div className="mb-4 flex items-start gap-2 rounded-xl border border-primary/20 bg-primary/5 px-4 py-3 text-sm">
@@ -761,6 +856,22 @@ function SearchInner() {
                     </div>
                   ))}
                 </div>
+              </div>
+            )}
+
+            {retryIn !== null && (
+              <div className="flex items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-300">
+                <span className="flex items-center gap-2">
+                  <SpinnerGap className="size-4 animate-spin shrink-0" />
+                  Rate limited — retrying in {retryIn}s
+                </span>
+                <button
+                  type="button"
+                  onClick={() => { clearRetry(); doSearch(filters, page); }}
+                  className="flex items-center gap-1.5 rounded-lg border border-amber-300 px-2.5 py-1 text-[13px] font-medium hover:bg-amber-100 dark:hover:bg-amber-900/40 transition"
+                >
+                  <ArrowClockwise className="size-3.5" /> Now
+                </button>
               </div>
             )}
 

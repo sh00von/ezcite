@@ -2,13 +2,16 @@ import { db } from "@/lib/db";
 import { aiSummaries } from "@/lib/db/schema";
 import { aiGenerate, getDailyUsage, trackAIUsage } from "@/lib/ai/index";
 import { eq } from "drizzle-orm";
+import { summaryInputSchema } from "@/lib/validation";
 
 export const DAILY_LIMIT = 10;
 const FEATURE = "summary";
-const UNLIMITED_EMAILS = new Set(["minar.svn@gmail.com"]);
-
-const MAX_ABSTRACT_LENGTH = 5000;
-const MAX_TITLE_LENGTH = 500;
+const UNLIMITED_EMAILS = new Set(
+  (process.env.AI_UNLIMITED_EMAILS ?? "")
+    .split(",")
+    .map((e) => e.trim())
+    .filter(Boolean),
+);
 
 export interface SummaryInput {
   paperId: string;
@@ -27,24 +30,19 @@ export type SummaryResult = {
   createdAt: Date;
 };
 
-export function validateSummaryInput(body: Record<string, unknown>): SummaryInput | { error: string } {
-  const { paperId, title, abstract, authors, year } = body;
-
-  if (!paperId || typeof paperId !== "string" || paperId.length > 200)
-    return { error: "Invalid paperId." };
-  if (!abstract || typeof abstract !== "string")
-    return { error: "This paper does not have an abstract available for AI summarization." };
-  if (abstract.length > MAX_ABSTRACT_LENGTH)
-    return { error: `Abstract too long. Maximum ${MAX_ABSTRACT_LENGTH} characters.` };
-  if (title && (typeof title !== "string" || title.length > MAX_TITLE_LENGTH))
-    return { error: "Title too long." };
-
+export function validateSummaryInput(
+  body: Record<string, unknown>,
+): SummaryInput | { error: string } {
+  const parsed = summaryInputSchema.safeParse(body);
+  if (!parsed.success)
+    return {
+      error: parsed.error.issues[0]?.message ?? "Invalid summary input.",
+    };
   return {
-    paperId,
-    title: typeof title === "string" ? title.replace(/\0/g, "") : "",
-    abstract: abstract.replace(/\0/g, ""),
-    authors: typeof authors === "string" ? authors.replace(/\0/g, "").slice(0, 500) : "",
-    year: typeof year === "number" ? year : Number(year) || 0,
+    ...parsed.data,
+    title: parsed.data.title.replace(/\0/g, ""),
+    abstract: parsed.data.abstract.replace(/\0/g, ""),
+    authors: parsed.data.authors.replace(/\0/g, ""),
   };
 }
 
@@ -62,11 +60,17 @@ export async function getCachedSummary(userId: string, paperId: string) {
   return row ? { ...row, paperId } : null;
 }
 
-export async function generateSummary(userId: string, input: SummaryInput, userEmail?: string): Promise<SummaryResult | { error: string }> {
+export async function generateSummary(
+  userId: string,
+  input: SummaryInput,
+  userEmail?: string,
+): Promise<SummaryResult | { error: string }> {
   if (!UNLIMITED_EMAILS.has(userEmail ?? "")) {
     const { used } = await getDailyUsage(userId, FEATURE);
     if (used >= DAILY_LIMIT) {
-      return { error: `Daily limit of ${DAILY_LIMIT} AI summaries reached. Try again tomorrow.` };
+      return {
+        error: `Daily limit of ${DAILY_LIMIT} AI summaries reached. Try again tomorrow.`,
+      };
     }
   }
 
@@ -87,14 +91,22 @@ Respond with ONLY a valid JSON object in this exact format:
 
   let result: Awaited<ReturnType<typeof aiGenerate>>;
   try {
-    result = await aiGenerate(prompt, { temperature: 0.3, responseFormat: "json" });
+    result = await aiGenerate(prompt, {
+      temperature: 0.3,
+      responseFormat: "json",
+    });
   } catch {
     return { error: "AI service error" };
   }
 
   if (!result.text) return { error: "Empty AI response" };
 
-  let parsed: { contribution: string; method: string; result: string; limitation: string };
+  let parsed: {
+    contribution: string;
+    method: string;
+    result: string;
+    limitation: string;
+  };
   try {
     parsed = JSON.parse(result.text);
   } catch {
@@ -103,7 +115,8 @@ Respond with ONLY a valid JSON object in this exact format:
 
   const fields = ["contribution", "method", "result", "limitation"] as const;
   for (const f of fields) {
-    if (typeof parsed[f] !== "string") return { error: "Unexpected AI response shape." };
+    if (typeof parsed[f] !== "string")
+      return { error: "Unexpected AI response shape." };
   }
 
   const [summary] = await db
@@ -111,7 +124,13 @@ Respond with ONLY a valid JSON object in this exact format:
     .values({ paperId: summaryCacheKey(userId, input.paperId), ...parsed })
     .returning();
 
-  await trackAIUsage(userId, result.provider, result.inputTokens, result.outputTokens, FEATURE);
+  await trackAIUsage(
+    userId,
+    result.provider,
+    result.inputTokens,
+    result.outputTokens,
+    FEATURE,
+  );
 
   return { ...summary, paperId: input.paperId };
 }
@@ -121,5 +140,9 @@ export async function getSummaryUsage(userId: string, userEmail?: string) {
     return { used: 0, remaining: Infinity, limit: Infinity };
   }
   const { used } = await getDailyUsage(userId, FEATURE);
-  return { used, remaining: Math.max(0, DAILY_LIMIT - used), limit: DAILY_LIMIT };
+  return {
+    used,
+    remaining: Math.max(0, DAILY_LIMIT - used),
+    limit: DAILY_LIMIT,
+  };
 }

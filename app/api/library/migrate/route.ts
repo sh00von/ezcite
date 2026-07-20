@@ -1,30 +1,28 @@
 import { getUser } from "@/lib/auth/get-user";
 import { db } from "@/lib/db";
 import { collections, savedPapers } from "@/lib/db/schema";
-import type { LibraryStore } from "@/lib/types";
 import { NextRequest, NextResponse } from "next/server";
-
+import { migrationSchema } from "@/lib/validation";
 
 export async function POST(req: NextRequest) {
   const user = await getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user)
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const store = (await req.json()) as LibraryStore;
-  if (!Array.isArray(store.collections)) {
-    return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
-  }
-  if (store.collections.length > 50) {
-    return NextResponse.json({ error: "Too many collections. Maximum 50 per import." }, { status: 400 });
-  }
-  const totalPapers = store.collections.reduce((n, c) => n + (c.papers?.length ?? 0), 0);
-  if (totalPapers > 2000) {
-    return NextResponse.json({ error: "Too many papers. Maximum 2000 per import." }, { status: 400 });
-  }
+  const parsed = migrationSchema.safeParse(await req.json().catch(() => null));
+  if (!parsed.success)
+    return NextResponse.json(
+      { error: parsed.error.issues[0]?.message ?? "Invalid payload." },
+      { status: 400 },
+    );
+  const store = parsed.data;
 
   let collectionsImported = 0;
   let papersImported = 0;
 
-  for (const col of store.collections.filter((c) => (c.papers?.length ?? 0) > 0)) {
+  for (const col of store.collections.filter(
+    (c) => (c.papers?.length ?? 0) > 0,
+  )) {
     // Always generate a fresh server-side ID — never trust client-supplied IDs
     // on a bulk import path to prevent injecting papers into other users' collections.
     const newColId = crypto.randomUUID();
@@ -42,7 +40,8 @@ export async function POST(req: NextRequest) {
     collectionsImported++;
 
     for (const paper of col.papers ?? []) {
-      const shortId = typeof paper.id === "string" ? paper.id : crypto.randomUUID();
+      const shortId =
+        typeof paper.id === "string" ? paper.id : crypto.randomUUID();
       const rowId = `${newColId}:${shortId}`;
       await db
         .insert(savedPapers)

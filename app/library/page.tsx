@@ -18,14 +18,16 @@ import {
   Upload,
   X,
 } from "@phosphor-icons/react";
+import { Dialog } from "@/components/ui/dialog";
 import {
   AutoTagPreview,
   type AutoTagResult,
 } from "@/components/list/auto-tag-preview";
 import dynamic from "next/dynamic";
+import Fuse from "fuse.js";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { ImportBibtexDialog } from "@/components/import-bibtex-dialog";
 import { FolderSelector } from "@/components/list/folder-selector";
 import { CrossAnalysisModal } from "@/components/list/cross-analysis-modal";
@@ -100,6 +102,7 @@ function ListInner() {
     activeCollection,
     collections,
     setActiveCollectionId,
+    createFolder,
     updateNotes,
     updateTags,
     removePaper,
@@ -129,6 +132,9 @@ function ListInner() {
   const [autoTagResults, setAutoTagResults] = useState<AutoTagResult[] | null>(
     null,
   );
+  const [onboardingModalOpen, setOnboardingModalOpen] = useState(false);
+  const [onboardingColName, setOnboardingColName] = useState("");
+  const [onboardingColLoading, setOnboardingColLoading] = useState(false);
 
   const { data: session, isPending } = useSession();
 
@@ -155,6 +161,32 @@ function ListInner() {
   useEffect(() => {
     setPapers(activeCollection?.papers || []);
   }, [activeCollection]);
+
+  // Show onboarding modal for first-time signed-in users with no collections
+  useEffect(() => {
+    if (!session || listLoading || collections.length > 0) return;
+    if (typeof window === "undefined") return;
+    const seen = localStorage.getItem("EzyCite:hasSeenLibraryWelcome");
+    if (!seen) setOnboardingModalOpen(true);
+  }, [session, listLoading, collections.length]);
+
+  async function handleOnboardingCreate() {
+    const name = onboardingColName.trim() || "My Research";
+    setOnboardingColLoading(true);
+    try {
+      await createFolder(name);
+      localStorage.setItem("EzyCite:hasSeenLibraryWelcome", "true");
+      setOnboardingModalOpen(false);
+      router.push("/search");
+    } finally {
+      setOnboardingColLoading(false);
+    }
+  }
+
+  function handleOnboardingSkip() {
+    localStorage.setItem("EzyCite:hasSeenLibraryWelcome", "true");
+    setOnboardingModalOpen(false);
+  }
 
   // Load shared query parameter papers if present
   useEffect(() => {
@@ -191,17 +223,44 @@ function ListInner() {
   }, [params, toast]);
 
   const activePapers = urlPapers.length > 0 ? urlPapers : papers;
+  const librarySearch = useMemo(
+    () =>
+      new Fuse(
+        activePapers.map((paper) => ({
+          paper,
+          title: paper.work.title || paper.work.display_name || "",
+          authors:
+            paper.work.authorships
+              ?.map((authorship) => authorship.author.display_name)
+              .join(" ") ?? "",
+          venue: paper.work.primary_location?.source?.display_name ?? "",
+          doi: paper.work.doi ?? "",
+          tags: paper.tags.join(" "),
+          notes: paper.notes ?? "",
+          concepts:
+            paper.work.concepts
+              ?.map((concept) => concept.display_name)
+              .join(" ") ?? "",
+        })),
+        {
+          keys: [
+            { name: "title", weight: 0.45 },
+            { name: "authors", weight: 0.2 },
+            { name: "venue", weight: 0.1 },
+            { name: "tags", weight: 0.1 },
+            { name: "concepts", weight: 0.1 },
+            { name: "doi", weight: 0.03 },
+            { name: "notes", weight: 0.02 },
+          ],
+          threshold: 0.38,
+          ignoreLocation: true,
+          minMatchCharLength: 2,
+        },
+      ),
+    [activePapers],
+  );
   const filteredPapers = listSearch.trim()
-    ? activePapers.filter((p) => {
-        const q = listSearch.toLowerCase();
-        const title = (p.work.title || p.work.display_name || "").toLowerCase();
-        const authors =
-          p.work.authorships
-            ?.map((a) => a.author.display_name)
-            .join(" ")
-            .toLowerCase() ?? "";
-        return title.includes(q) || authors.includes(q);
-      })
+    ? librarySearch.search(listSearch.trim()).map((result) => result.item.paper)
     : activePapers;
   const isUrlShared = urlPapers.length > 0;
 
@@ -547,7 +606,58 @@ function ListInner() {
           }}
         />
       )}
-      {/* â"€â"€ Content â"€â"€ */}
+
+      {/* ── First-time sign-in onboarding modal ── */}
+      <Dialog
+        open={onboardingModalOpen}
+        onClose={handleOnboardingSkip}
+        className="max-w-md"
+      >
+        <div className="pt-2 pb-1">
+          <div className="flex size-12 items-center justify-center rounded-2xl bg-primary/10 text-primary mb-4">
+            <BookmarkSimple className="size-6" weight="fill" />
+          </div>
+          <h2 className="text-lg font-bold text-foreground mb-1">
+            Welcome, {session?.user.name?.split(" ")[0] ?? "researcher"}!
+          </h2>
+          <p className="text-sm text-muted-foreground mb-5 leading-relaxed">
+            Start by naming your first collection — a focused workspace for one topic or project.
+          </p>
+          <label className="block text-xs font-semibold text-foreground mb-1.5">
+            Collection name
+          </label>
+          <input
+            autoFocus
+            value={onboardingColName}
+            onChange={(e) => setOnboardingColName(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && handleOnboardingCreate()}
+            placeholder="e.g. Climate Change, My Thesis, ML Papers…"
+            className="w-full rounded-lg border border-input bg-background px-3 py-2.5 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/15 mb-3"
+          />
+          <button
+            type="button"
+            onClick={handleOnboardingCreate}
+            disabled={onboardingColLoading}
+            className="w-full flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-bold text-primary-foreground hover:bg-primary/90 transition-colors disabled:opacity-60"
+          >
+            {onboardingColLoading ? (
+              <SpinnerGap className="size-4 animate-spin" />
+            ) : (
+              <MagnifyingGlass className="size-4" />
+            )}
+            Create collection &amp; search
+          </button>
+          <button
+            type="button"
+            onClick={handleOnboardingSkip}
+            className="w-full mt-2 py-2 text-xs text-muted-foreground hover:text-foreground transition-colors"
+          >
+            Skip for now
+          </button>
+        </div>
+      </Dialog>
+
+      {/* ── Content ── */}
       <div className="mx-auto max-w-[1440px] px-4 sm:px-6 py-6 lg:grid lg:grid-cols-[minmax(0,1fr)_250px] lg:items-start lg:gap-6">
         <div className="min-w-0">
           {loadingUrlPapers ? (

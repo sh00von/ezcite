@@ -122,10 +122,19 @@ export function PaperCard({ work, className, highlight }: PaperCardProps) {
       <div className="flex-1 min-w-0">
         {/* Title row */}
         <div className="flex items-start gap-3 justify-between">
+          {/* Mobile: navigate to full paper page for native back nav */}
+          <Link
+            href={`/paper/${shortId}`}
+            className="sm:hidden text-sm font-semibold leading-snug text-foreground hover:text-primary hover:underline transition-colors line-clamp-2"
+            data-analytics="paper_title_link"
+          >
+            {highlightTerms(work.display_name || work.title || "", highlight)}
+          </Link>
+          {/* Desktop: open slide-in drawer */}
           <Link
             href={drawerUrl}
             scroll={false}
-            className="text-sm font-semibold leading-snug text-foreground hover:text-primary hover:underline transition-colors line-clamp-2"
+            className="hidden sm:block text-sm font-semibold leading-snug text-foreground hover:text-primary hover:underline transition-colors line-clamp-2"
             data-analytics="paper_title_link"
           >
             {highlightTerms(work.display_name || work.title || "", highlight)}
