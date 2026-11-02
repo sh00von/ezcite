@@ -10,7 +10,7 @@ interface Crumb {
 
 interface PageShellProps {
   title: string;
-  description?: string;
+  description?: React.ReactNode;
   breadcrumbs?: Crumb[];
   actions?: React.ReactNode;
   children: React.ReactNode;
@@ -62,19 +62,19 @@ export function PageShell({
               ))}
             </nav>
           )}
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 py-4 sm:py-5">
-            <div className="min-w-0">
-              <h1 className="text-lg sm:text-xl font-bold tracking-tight text-foreground line-clamp-2 sm:truncate">
+          <div className="flex flex-col gap-4 py-4 sm:py-6">
+            <div className="min-w-0 max-w-4xl">
+              <h1 className="font-heading text-xl sm:text-2xl lg:text-[1.75rem] font-bold leading-snug tracking-tight text-foreground text-balance">
                 {title}
               </h1>
               {description && (
-                <p className="mt-1 text-sm text-muted-foreground">
+                <div className="mt-2 text-sm text-muted-foreground">
                   {description}
-                </p>
+                </div>
               )}
             </div>
             {actions && (
-              <div className="flex flex-wrap shrink-0 items-center gap-2">{actions}</div>
+              <div className="flex flex-wrap items-center gap-2">{actions}</div>
             )}
           </div>
         </div>

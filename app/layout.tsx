@@ -118,6 +118,8 @@ export default async function RootLayout({
   return (
     <html
       lang="en"
+      // ThemeScript adds the `dark` class before hydration; that's intended.
+      suppressHydrationWarning
       className={cn(
         "h-full antialiased",
         geist.variable,

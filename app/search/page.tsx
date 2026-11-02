@@ -529,19 +529,6 @@ function SearchInner() {
         />
       </div>
 
-      {/* Sort */}
-      <div>
-        <p className={labelCls}>Sort by</p>
-        <Select
-          value={sort}
-          onChange={(v) => {
-            setSort(v as SearchSort);
-            applyFilter({ sort: v as SearchSort });
-          }}
-          className="w-full justify-between border border-input bg-background"
-          options={SORTS}
-        />
-      </div>
 
       <div className="h-px bg-border" />
 
@@ -707,31 +694,47 @@ function SearchInner() {
   return (
     <div className="min-h-screen">
       <div className="mx-auto max-w-6xl px-4 sm:px-6 py-6">
-        {/* Mobile Search Bar */}
+        {/* Results-page search bar. Phones and desktops; on tablets the top
+            bar already carries one. Refining keeps the active filters. */}
         <form
-          className="sm:hidden mb-6"
+          role="search"
+          className="sm:hidden lg:block mb-6 lg:mb-8 lg:pl-60"
           onSubmit={(e) => {
             e.preventDefault();
-            if (!query.trim()) return;
-            const isAi = searchParams.get("ai") === "true";
-            router.push(
-              `/search?q=${encodeURIComponent(query.trim())}${isAi ? "&ai=true" : ""}`,
-            );
+            const q = query.trim();
+            if (!q) return;
+            if (searchParams.get("ai") === "true") {
+              router.push(`/search?q=${encodeURIComponent(q)}&ai=true`);
+            } else if (q !== filters.query) {
+              applyFilter({ query: q });
+            }
           }}
         >
           <div className="relative flex items-center">
+            <MagnifyingGlass className="pointer-events-none absolute left-4 size-4 text-muted-foreground" />
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search 250M+ works..."
-              className="w-full rounded-full border border-border bg-card py-2 pl-4 pr-10 text-[15px] outline-none transition focus:border-ring focus:ring-1 focus:ring-ring"
+              placeholder="Search 250M+ works, or paste a DOI…"
+              aria-label="Search papers"
+              enterKeyHint="search"
+              className="w-full rounded-xl border border-border bg-card py-2.5 lg:py-3 pl-11 pr-24 text-[15px] outline-none transition focus:border-ring focus:ring-2 focus:ring-ring/20"
             />
-            <button
-              type="submit"
-              className="absolute right-1 top-1/2 -translate-y-1/2 flex size-8 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
-            >
-              <MagnifyingGlass className="size-4" weight="bold" />
-            </button>
+            <div className="absolute right-1.5 flex items-center gap-1">
+              {query && (
+                <button
+                  type="button"
+                  onClick={() => setQuery("")}
+                  aria-label="Clear search"
+                  className="flex size-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+                >
+                  <X className="size-3.5" />
+                </button>
+              )}
+              <kbd className="hidden lg:inline-flex h-6 items-center rounded-md border border-border bg-muted/60 px-1.5 font-mono text-[11px] text-muted-foreground">
+                /
+              </kbd>
+            </div>
           </div>
         </form>
 
@@ -912,7 +915,18 @@ function SearchInner() {
                       )}
                     </button>
                   </div>
-                  <span />
+                  <label className="flex items-center gap-2 text-[13px] text-muted-foreground">
+                    <span className="hidden sm:inline">Sort by</span>
+                    <Select
+                      value={sort}
+                      onChange={(v) => {
+                        setSort(v as SearchSort);
+                        applyFilter({ sort: v as SearchSort });
+                      }}
+                      className="border border-input bg-background"
+                      options={SORTS}
+                    />
+                  </label>
                 </div>
 
                 <div className="flex flex-col gap-3">

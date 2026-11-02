@@ -50,6 +50,9 @@ import type { SavedPaper } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { CollectionSidebar } from "@/components/workspace/collection-sidebar";
 
+/** Papers shown before "Show all" in the saved list. */
+const PAPER_PREVIEW = 8;
+
 const ConceptMap = dynamic(
   () =>
     import("@/components/library/concept-map").then((m) => ({
@@ -136,6 +139,11 @@ function ListInner() {
   const [onboardingColLoading, setOnboardingColLoading] = useState(false);
 
   const { data: session, isPending } = useSession();
+  // Auth state is only known in the browser. Until mounted, show the loading
+  // skeleton rather than the "empty library" state, which would otherwise
+  // flash for signed-in users and mismatch the server HTML.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
 
   // Read ?col= from URL and activate that collection
   useEffect(() => {
@@ -261,6 +269,11 @@ function ListInner() {
   const filteredPapers = listSearch.trim()
     ? librarySearch.search(listSearch.trim()).map((result) => result.item.paper)
     : activePapers;
+  // Searching shows every match; otherwise preview the first few papers.
+  const visiblePapers =
+    showAllPapers || listSearch.trim()
+      ? filteredPapers
+      : filteredPapers.slice(0, PAPER_PREVIEW);
   const isUrlShared = urlPapers.length > 0;
 
   const runAutoTag = async (paperIds: string[]) => {
@@ -608,7 +621,7 @@ function ListInner() {
 
       {/* ── First-time sign-in onboarding modal ── */}
       <Dialog
-        open={onboardingModalOpen}
+        open={onboardingModalOpen && !listLoading && collections.length === 0}
         onClose={handleOnboardingSkip}
         className="max-w-md"
       >
@@ -666,7 +679,7 @@ function ListInner() {
                 Loading shared paper library...
               </p>
             </div>
-          ) : (isPending || (session?.user && listLoading)) &&
+          ) : (!mounted || isPending || (session?.user && listLoading)) &&
             activePapers.length === 0 ? (
             /* Skeleton while auth check or DB fetch is in flight */
             <div className="flex flex-col gap-5">
@@ -825,7 +838,7 @@ function ListInner() {
                   href="/papers-that-changed-the-world"
                   className="mt-4 inline-flex text-[12px] text-primary hover:underline"
                 >
-                  See all landmark papers â†'
+                  See all landmark papers →
                 </Link>
               </div>
             </div>
@@ -1097,20 +1110,13 @@ function ListInner() {
 
                     {/* Paper rows */}
                     <div className="relative">
-                      <div
-                        className={cn(
-                          "divide-y divide-border/60 relative overflow-hidden transition-all duration-500",
-                          !showAllPapers && filteredPapers.length > 3
-                            ? "max-h-[260px]"
-                            : "max-h-[10000px]",
-                        )}
-                      >
+                      <div className="divide-y divide-border/60">
                         {filteredPapers.length === 0 && listSearch && (
                           <p className="py-6 text-center text-sm text-muted-foreground">
                             No papers match &ldquo;{listSearch}&rdquo;
                           </p>
                         )}
-                        {filteredPapers.map((sp) => {
+                        {visiblePapers.map((sp) => {
                           const w = sp.work;
                           const authors =
                             w.authorships
@@ -1130,7 +1136,7 @@ function ListInner() {
                                 sp.isOptimistic && "opacity-60",
                               )}
                             >
-                              <div className="flex items-start justify-between gap-3 py-3">
+                              <div className="flex flex-wrap sm:flex-nowrap items-start justify-between gap-x-3 gap-y-2 py-3">
                                 {/* Year dot */}
                                 <div className="mt-1.5 shrink-0">
                                   {sp.isOptimistic ? (
@@ -1204,8 +1210,9 @@ function ListInner() {
                                 </div>
 
                                 {/* Actions */}
+                                {/* Own line on phones so the title keeps full width */}
                                 {!sp.isOptimistic && (
-                                  <div className="flex shrink-0 items-center gap-1 sm:gap-0.5">
+                                  <div className="flex w-full sm:w-auto shrink-0 items-center gap-1 sm:gap-0.5 pl-5 sm:pl-0">
                                     <button
                                       type="button"
                                       onClick={() => {
@@ -1349,22 +1356,20 @@ function ListInner() {
                           );
                         })}
 
-                        {!showAllPapers && activePapers.length > 3 && (
-                          <div className="absolute bottom-0 left-0 right-0 h-20 bg-gradient-to-t from-card to-transparent pointer-events-none" />
-                        )}
                       </div>
                     </div>
 
                     {/* Show more */}
-                    {activePapers.length > 3 && (
-                      <div className="flex justify-center mt-1 mb-1 relative z-10">
+                    {!listSearch.trim() && filteredPapers.length > PAPER_PREVIEW && (
+                      <div className="flex justify-center mt-2 mb-1">
                         <button
+                          type="button"
                           onClick={() => setShowAllPapers(!showAllPapers)}
                           className="press text-[12px] font-medium text-foreground hover:bg-muted bg-card px-4 py-2 rounded-full border border-border shadow-sm transition-colors"
                         >
                           {showAllPapers
-                            ? "Show less"
-                            : `View all ${activePapers.length} papers`}
+                            ? "Show fewer"
+                            : `Show all ${filteredPapers.length} papers`}
                         </button>
                       </div>
                     )}
@@ -1411,13 +1416,13 @@ function ListInner() {
                 <Section
                   title="Collection Insights"
                   icon={ChartBar}
-                  subtitle="Topic saturation and publication timeline for your saved papers."
+                  subtitle="What your collection covers, and when it was published."
                 >
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6 divide-y md:divide-y-0 md:divide-x divide-border/40">
-                    <div className="min-h-[200px]">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-10 divide-y md:divide-y-0 md:divide-x divide-border/40">
+                    <div>
                       <ConceptMap papers={activePapers} />
                     </div>
-                    <div className="md:pl-4 pt-4 md:pt-0">
+                    <div className="md:pl-10 pt-6 md:pt-0">
                       <PublicationTimeline papers={activePapers} />
                     </div>
                   </div>
@@ -1504,6 +1509,9 @@ function ListInner() {
                         {label}
                       </span>
                     ))}
+                    <span className="text-[11px] text-muted-foreground/70 sm:ml-auto">
+                      Node size = influence
+                    </span>
                   </div>
                 </Section>
               </DeferredRender>

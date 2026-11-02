@@ -14,7 +14,7 @@ export default function HomePage() {
       <section className="mx-auto max-w-6xl px-4 sm:px-6 pb-16 sm:pb-24 pt-10 sm:pt-20 flex flex-col items-center text-center">
         {/* Category label */}
         <p className="mb-5 text-[11px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
-          AI-Powered Literature Review · Free · No Installation
+          Free · No installation · 250M+ papers
         </p>
 
         <h1 className="font-heading text-[2rem] sm:text-[2.75rem] lg:text-[3.5rem] font-extrabold leading-[1.1] tracking-tight text-foreground animate-fade-in-up">
@@ -23,10 +23,9 @@ export default function HomePage() {
           <span className="text-primary">for literature reviews.</span>
         </h1>
 
-        <p className="mt-6 max-w-2xl text-[16px] text-muted-foreground leading-relaxed">
-          EzyCite is your AI-powered literature review assistant. Search 250M+ papers,
-          get instant AI summaries that break down any paper's contribution and method,
-          map citation networks, and export references in any format — all free.
+        <p className="mt-5 sm:mt-6 max-w-2xl text-[15px] sm:text-[16px] text-muted-foreground leading-relaxed text-balance">
+          Search 250M+ papers, get instant AI breakdowns of any paper&apos;s contribution
+          and method, map citation networks, and export references in any format.
         </p>
 
         <SearchHero />

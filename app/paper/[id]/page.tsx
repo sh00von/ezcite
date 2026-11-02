@@ -24,7 +24,7 @@ import { PageShell } from "@/components/layout/page-shell";
 import { ExportModal } from "@/components/paper/export-modal";
 import { SaveToCollectionModal } from "@/components/paper/save-to-collection-modal";
 import { useToast } from "@/components/ui/toast";
-import { safeExternalUrl } from "@/lib/utils";
+import { bareDoi, safeExternalUrl, doiUrl as toDoiUrl } from "@/lib/utils";
 import {
   getCitingWorks,
   getWork,
@@ -191,7 +191,7 @@ export default function PaperDetailPage({
   const isOA = work.open_access?.is_oa;
   const pdfUrl = safeExternalUrl(work.open_access?.oa_url || work.primary_location?.pdf_url);
   const landingUrl = safeExternalUrl(work.primary_location?.landing_page_url);
-  const doiUrl = safeExternalUrl(work.doi ? `https://doi.org/${work.doi}` : null);
+  const doiUrl = toDoiUrl(work.doi);
   const externalUrl = pdfUrl || landingUrl || doiUrl;
   const journal = work.primary_location?.source?.display_name;
   const concepts = work.concepts?.filter((c) => c.level <= 2).slice(0, 8) ?? [];
@@ -200,6 +200,35 @@ export default function PaperDetailPage({
   return (
     <PageShell
       title={work.display_name || work.title}
+      description={
+        <p className="leading-relaxed">
+          {authors.length > 0 && (
+            <span className="text-foreground/85">
+              {authors
+                .slice(0, BYLINE_AUTHORS)
+                .map((a) => a.author.display_name)
+                .join(", ")}
+              {authors.length > BYLINE_AUTHORS && (
+                <span className="text-muted-foreground">
+                  {" "}+{authors.length - BYLINE_AUTHORS} more
+                </span>
+              )}
+            </span>
+          )}
+          {[
+            work.publication_year ? String(work.publication_year) : null,
+            journal,
+            `${(work.cited_by_count ?? 0).toLocaleString()} citations`,
+          ]
+            .filter(Boolean)
+            .map((part) => (
+              <span key={part}>
+                <span className="mx-1.5 text-muted-foreground/50">·</span>
+                {part}
+              </span>
+            ))}
+        </p>
+      }
       breadcrumbs={[{ label: "Search", href: "/search" }, { label: "Paper" }]}
       actions={
         <>
@@ -319,7 +348,7 @@ export default function PaperDetailPage({
                   : "border-transparent text-muted-foreground hover:text-foreground"
               }`}
             >
-              <Quotes className="size-3.5" /> Citations ({citing.length})
+              <Quotes className="size-3.5" /> Cited by ({(work.cited_by_count ?? citing.length).toLocaleString()})
             </button>
           </div>
 
@@ -344,7 +373,7 @@ export default function PaperDetailPage({
                         href={`/paper/${refShort}`}
                         className="group rounded-lg border border-border bg-card p-3 hover:border-foreground/15 transition-all"
                       >
-                        <p className="text-sm font-medium text-foreground group-hover:text-primary line-clamp-1 transition-colors">
+                        <p className="text-sm font-medium text-foreground group-hover:text-primary line-clamp-2 transition-colors">
                           {ref.display_name || ref.title}
                         </p>
                         <p className="mt-0.5 text-xs text-muted-foreground">
@@ -364,6 +393,11 @@ export default function PaperDetailPage({
           {/* Citations tab content */}
           {tab === "citations" && (
             <section>
+              {citing.length > 0 && (work.cited_by_count ?? 0) > citing.length && (
+                <p className="mb-3 text-xs text-muted-foreground">
+                  Showing the {citing.length} most-cited papers that cite this work.
+                </p>
+              )}
               {citing.length === 0 ? (
                 <p className="text-xs text-muted-foreground italic py-4">
                   No citations found in the system.
@@ -382,7 +416,7 @@ export default function PaperDetailPage({
                         href={`/paper/${citeShort}`}
                         className="group rounded-lg border border-border bg-card p-3 hover:border-foreground/15 transition-all"
                       >
-                        <p className="text-sm font-medium text-foreground group-hover:text-primary line-clamp-1 transition-colors">
+                        <p className="text-sm font-medium text-foreground group-hover:text-primary line-clamp-2 transition-colors">
                           {c.display_name || c.title}
                         </p>
                         <p className="mt-0.5 text-xs text-muted-foreground">
@@ -406,7 +440,7 @@ export default function PaperDetailPage({
             {/* Access badge */}
             <div>
               {isOA ? (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-1 text-xs font-semibold text-emerald-700">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:bg-emerald-500/10 dark:border-emerald-500/30 dark:text-emerald-400">
                   <LockOpen weight="fill" className="size-3" /> Open Access
                 </span>
               ) : (
@@ -441,7 +475,7 @@ export default function PaperDetailPage({
                   className="flex items-center gap-1.5 text-xs text-primary hover:underline break-all"
                 >
                   <ArrowSquareOut className="size-3.5 shrink-0" />
-                  {work.doi}
+                  {bareDoi(work.doi)}
                 </a>
               </div>
             )}
@@ -556,6 +590,8 @@ export default function PaperDetailPage({
     </PageShell>
   );
 }
+
+const BYLINE_AUTHORS = 6;
 
 function MetaRow({
   icon: Icon,

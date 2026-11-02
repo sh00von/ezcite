@@ -15,9 +15,9 @@ import { useState } from "react";
 import { useList } from "@/components/list/list-context";
 import { useToast } from "@/components/ui/toast";
 import { signIn, useSession } from "@/lib/auth/client";
-import { openAlexIdToShort } from "@/lib/openalex";
+import { openAlexIdToShort, reconstructAbstract } from "@/lib/openalex";
 import type { Work } from "@/lib/types";
-import { cn, safeExternalUrl } from "@/lib/utils";
+import { cn, safeExternalUrl, doiUrl } from "@/lib/utils";
 
 interface PaperCardProps {
   work: Work;
@@ -77,10 +77,16 @@ export function PaperCard({ work, className, highlight }: PaperCardProps) {
   const journal = work.primary_location?.source?.display_name;
   const year = work.publication_year ?? 0;
   const dotColor = yearDotColor(year);
+  const snippet = (() => {
+    const full = reconstructAbstract(work.abstract_inverted_index);
+    if (full.length <= 320) return full;
+    const cut = full.slice(0, 320);
+    return `${cut.slice(0, cut.lastIndexOf(" "))}…`;
+  })();
   const externalUrl = safeExternalUrl(
     work.open_access?.oa_url ||
     work.primary_location?.landing_page_url ||
-    (work.doi ? `https://doi.org/${work.doi}` : undefined),
+    doiUrl(work.doi),
   );
 
   async function handleToggle() {
@@ -140,7 +146,10 @@ export function PaperCard({ work, className, highlight }: PaperCardProps) {
             {highlightTerms(work.display_name || work.title || "", highlight)}
           </Link>
           {isOA && (
-            <span className="shrink-0 flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700">
+            <span
+              className="shrink-0 flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 dark:bg-emerald-500/10 dark:border-emerald-500/30 dark:text-emerald-400"
+              title="Open Access — free to read"
+            >
               <LockOpen weight="fill" className="size-2.5" />
               OA
             </span>
@@ -157,8 +166,15 @@ export function PaperCard({ work, className, highlight }: PaperCardProps) {
           {journal ? ` · ${journal}` : ""}
         </p>
 
+        {/* Abstract snippet — helps judge relevance without opening the paper */}
+        {snippet && (
+          <p className="hidden sm:block mt-1.5 text-[13px] leading-relaxed text-muted-foreground/90 line-clamp-2">
+            {highlightTerms(snippet, highlight)}
+          </p>
+        )}
+
         {/* Bottom row */}
-        <div className="flex items-center justify-between gap-2 mt-2.5">
+        <div className="flex items-center justify-between gap-2 mt-2">
           <span className="flex items-center gap-1 text-[12px] text-muted-foreground/70">
             <Quotes className="size-3" />
             {(work.cited_by_count ?? 0).toLocaleString()} citations
