@@ -4,12 +4,20 @@ import { collections, savedPapers, sharedLinks } from "@/lib/db/schema";
 import { and, eq } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
 import { shareSchema } from "@/lib/validation";
+import { enforceLimits, HOUR } from "@/lib/rate-limit";
+
+const shareLimit = (userId: string) =>
+  enforceLimits([
+    { key: `share_${userId}`, limit: 30, windowMs: HOUR, message: "Too many share changes. Try again later." },
+  ]);
 
 // POST /api/library/share — create a share link for a collection
 export async function POST(req: NextRequest) {
   const user = await getUser();
   if (!user)
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const limited = await shareLimit(user.id);
+  if (limited) return limited;
 
   const parsed = shareSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success)
@@ -57,6 +65,8 @@ export async function DELETE(req: NextRequest) {
   const user = await getUser();
   if (!user)
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const limited = await shareLimit(user.id);
+  if (limited) return limited;
 
   const parsed = shareSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success)

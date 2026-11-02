@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { AdminDashboard } from "@/components/admin-dashboard";
-import { auth } from "@/lib/auth/server";
+import { auth, isAdminUser } from "@/lib/auth/server";
 import { db } from "@/lib/db";
 import {
   aiSummaries,
@@ -31,8 +31,7 @@ export default async function AdminPage({
   searchParams: Promise<SearchParams>;
 }) {
   const session = await auth.api.getSession({ headers: await headers() });
-  const adminEmail = process.env.ADMIN_EMAIL;
-  const isAdmin = !!session?.user?.email && session.user.email === adminEmail;
+  const isAdmin = isAdminUser(session?.user);
 
   if (!isAdmin) {
     redirect("/admin/login");

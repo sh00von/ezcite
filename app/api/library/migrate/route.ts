@@ -3,11 +3,18 @@ import { db } from "@/lib/db";
 import { collections, savedPapers } from "@/lib/db/schema";
 import { NextRequest, NextResponse } from "next/server";
 import { migrationSchema } from "@/lib/validation";
+import { enforceLimits, HOUR } from "@/lib/rate-limit";
+import { remainingQuota } from "@/services/collection";
 
 export async function POST(req: NextRequest) {
   const user = await getUser();
   if (!user)
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const limited = await enforceLimits([
+    { key: `migrate_${user.id}`, limit: 5, windowMs: HOUR, message: "Too many imports. Try again later." },
+  ]);
+  if (limited) return limited;
 
   const parsed = migrationSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success)
@@ -16,6 +23,16 @@ export async function POST(req: NextRequest) {
       { status: 400 },
     );
   const store = parsed.data;
+
+  // Respect the per-account caps for the whole import up front.
+  const quota = await remainingQuota(user.id);
+  const incomingCols = store.collections.filter((c) => (c.papers?.length ?? 0) > 0);
+  const incomingPapers = incomingCols.reduce((n, c) => n + (c.papers?.length ?? 0), 0);
+  if (incomingCols.length > quota.collections || incomingPapers > quota.papers)
+    return NextResponse.json(
+      { error: "This import would exceed your library limits." },
+      { status: 403 },
+    );
 
   let collectionsImported = 0;
   let papersImported = 0;

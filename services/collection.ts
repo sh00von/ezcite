@@ -1,7 +1,7 @@
 import { db } from "@/lib/db";
 import { collections, savedPapers } from "@/lib/db/schema";
 import type { CollectionProgress, ReadingStatus, Work } from "@/lib/types";
-import { and, eq } from "drizzle-orm";
+import { and, count, eq } from "drizzle-orm";
 
 export async function getUserCollections(userId: string) {
   return db.select().from(collections).where(eq(collections.userId, userId));
@@ -59,6 +59,22 @@ export async function getCollectionWithPapers(userId: string, collectionId: stri
     .where(and(eq(savedPapers.collectionId, collectionId), eq(savedPapers.userId, userId)));
 
   return { ...col, papers };
+}
+
+/** Hard per-account caps so a single account can't fill the database. */
+export const MAX_COLLECTIONS_PER_USER = 200;
+export const MAX_PAPERS_PER_USER = 20_000;
+
+/** How many more collections / papers this user may create (never negative). */
+export async function remainingQuota(userId: string) {
+  const [[cols], [papers]] = await Promise.all([
+    db.select({ n: count() }).from(collections).where(eq(collections.userId, userId)),
+    db.select({ n: count() }).from(savedPapers).where(eq(savedPapers.userId, userId)),
+  ]);
+  return {
+    collections: Math.max(0, MAX_COLLECTIONS_PER_USER - Number(cols?.n ?? 0)),
+    papers: Math.max(0, MAX_PAPERS_PER_USER - Number(papers?.n ?? 0)),
+  };
 }
 
 export async function createCollection(

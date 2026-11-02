@@ -145,7 +145,7 @@ export default function PaperDetailPage({
             )
           : Promise.resolve([]);
 
-        const citingPromise = getCitingWorks(data.id, 20);
+        const citingPromise = getCitingWorks(data.id, 1, 20);
 
         const [refWorks, citingWorks] = await Promise.all([
           refPromise,

@@ -6,6 +6,12 @@ import {
   deleteCollection,
 } from "@/services/collection";
 import { collectionPatchSchema, idSchema } from "@/lib/validation";
+import { enforceLimits, MINUTE } from "@/lib/rate-limit";
+
+const writeLimit = (userId: string) =>
+  enforceLimits([
+    { key: `col_write_${userId}`, limit: 60, windowMs: MINUTE, message: "Too many changes. Slow down." },
+  ]);
 
 type RouteCtx = { params: Promise<{ id: string }> };
 
@@ -26,6 +32,9 @@ export async function PATCH(req: NextRequest, { params }: RouteCtx) {
   const user = await getUser();
   if (!user)
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const limited = await writeLimit(user.id);
+  if (limited) return limited;
 
   const { id } = await params;
   const parsedId = idSchema.safeParse(id);
@@ -48,6 +57,9 @@ export async function DELETE(_req: NextRequest, { params }: RouteCtx) {
   const user = await getUser();
   if (!user)
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const limited = await writeLimit(user.id);
+  if (limited) return limited;
 
   const { id } = await params;
   const parsedId = idSchema.safeParse(id);

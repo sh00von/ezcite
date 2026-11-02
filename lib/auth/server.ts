@@ -1,6 +1,5 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { jwtVerify, SignJWT } from "jose";
 import { db } from "@/lib/db";
 import * as schema from "@/lib/db/schema";
 
@@ -46,39 +45,14 @@ export const auth = betterAuth({
 
 export type Session = typeof auth.$Infer.Session;
 
-// ── Admin JWT (password-protected admin panel) ────────────────────────────────
-
-function getAdminSecretKey() {
-  const isProd = process.env.NODE_ENV === "production";
-  const adminPassword = process.env.ADMIN_PASSWORD;
-
-  if (isProd) {
-    if (!adminPassword || adminPassword === "admin") {
-      throw new Error("CRITICAL: ADMIN_PASSWORD must be set in production and cannot be 'admin'.");
-    }
-  }
-
-  const secret = process.env.JWT_SECRET;
-  if (!secret) {
-    if (isProd) throw new Error("CRITICAL: JWT_SECRET must be set in production.");
-    return new TextEncoder().encode("dev_fallback_jwt_secret_key_at_least_32_characters_long");
-  }
-  return new TextEncoder().encode(secret);
-}
-
-export async function signAdminToken(payload: { authenticated: boolean }) {
-  return new SignJWT(payload)
-    .setProtectedHeader({ alg: "HS256" })
-    .setIssuedAt()
-    .setExpirationTime("24h")
-    .sign(getAdminSecretKey());
-}
-
-export async function verifyAdminToken(token: string) {
-  try {
-    const { payload } = await jwtVerify(token, getAdminSecretKey());
-    return payload as { authenticated: boolean };
-  } catch {
-    return null;
-  }
+/**
+ * Admin = a signed-in user whose verified email matches ADMIN_EMAIL.
+ * Fails closed when ADMIN_EMAIL is unset.
+ */
+export function isAdminUser(
+  user: { email?: string | null; emailVerified?: boolean | null } | null | undefined,
+): boolean {
+  const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+  if (!adminEmail || !user?.email || user.emailVerified !== true) return false;
+  return user.email.trim().toLowerCase() === adminEmail;
 }

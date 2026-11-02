@@ -18,27 +18,6 @@ export function useTheme() {
   return useContext(ThemeContext);
 }
 
-/** Injected as a raw <script> before hydration to prevent flash-of-wrong-theme */
-const ANTI_FLASH_SCRIPT = `
-(function () {
-  try {
-    var saved = localStorage.getItem("theme");
-    // Default to dark when no saved preference
-    var theme = saved || "dark";
-    if (theme === "dark") document.documentElement.classList.add("dark");
-  } catch (e) {}
-})();
-`;
-
-export function ThemeScript() {
-  return (
-    <script
-      // biome-ignore lint/security/noDangerouslySetInnerHtml: intentional anti-FART script
-      dangerouslySetInnerHTML={{ __html: ANTI_FLASH_SCRIPT }}
-    />
-  );
-}
-
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setTheme] = useState<Theme>("dark");
 

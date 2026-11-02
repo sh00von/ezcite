@@ -2,6 +2,8 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   reactCompiler: true,
+  // Don't advertise the framework/version to scanners.
+  poweredByHeader: false,
 
   images: {
     formats: ["image/avif", "image/webp"],
