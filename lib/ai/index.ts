@@ -1,5 +1,7 @@
-"use server";
-
+// Server-only: these helpers spend AI credits and must never become client-
+// callable server actions (a "use server" directive here would expose them).
+import "server-only";
+import { DAY, rateLimit } from "@/lib/rate-limit";
 import { GoogleGenAI } from "@google/genai";
 import OpenAI from "openai";
 import { db } from "@/lib/db";
@@ -19,7 +21,12 @@ export interface AIGenerateResult {
 export interface AIGenerateOptions {
   temperature?: number;
   responseFormat?: "text" | "json";
+  /** Hard cap on generated tokens, bounding the cost of any single call. */
+  maxOutputTokens?: number;
 }
+
+// Generous enough for Gemini 2.5 "thinking" tokens, which count toward this cap.
+const DEFAULT_MAX_OUTPUT_TOKENS = 4096;
 
 const GEMINI_MODEL = process.env["GEMINI_MODEL"] ?? "gemini-2.5-flash";
 const AZURE_DEPLOYMENT = process.env["AZURE_OPENAI_DEPLOYMENT"] ?? "gpt-4.1-nano";
@@ -34,6 +41,7 @@ async function generateWithGemini(prompt: string, opts: AIGenerateOptions): Prom
     contents: prompt,
     config: {
       temperature: opts.temperature ?? 0.7,
+      maxOutputTokens: opts.maxOutputTokens ?? DEFAULT_MAX_OUTPUT_TOKENS,
       ...(opts.responseFormat === "json" ? { responseMimeType: "application/json" } : {}),
     },
   });
@@ -61,6 +69,7 @@ async function generateWithAzureOpenAI(prompt: string, opts: AIGenerateOptions):
     model: AZURE_DEPLOYMENT,
     messages: [{ role: "user", content: prompt }],
     temperature: opts.temperature ?? 0.7,
+    max_tokens: opts.maxOutputTokens ?? DEFAULT_MAX_OUTPUT_TOKENS,
     ...(opts.responseFormat === "json" ? { response_format: { type: "json_object" } } : {}),
   });
 
@@ -145,6 +154,21 @@ export async function getDailyUsage(
     inputTokens: rows.reduce((acc, r) => acc + r.inputTokens, 0),
     outputTokens: rows.reduce((acc, r) => acc + r.outputTokens, 0),
   };
+}
+
+/**
+ * Atomically reserve one unit of a per-user daily AI quota (calendar day, UTC).
+ * Unlike reading usage then generating, this can't be raced by firing many
+ * requests in parallel. Returns false when the quota is exhausted.
+ */
+export async function reserveDailyQuota(
+  userId: string,
+  feature: string,
+  limit: number,
+): Promise<boolean> {
+  const today = new Date().toISOString().slice(0, 10);
+  const result = await rateLimit(`ai_quota_${feature}_${userId}_${today}`, limit, DAY);
+  return result.success;
 }
 
 // ── Query expansion ───────────────────────────────────────────────────────────

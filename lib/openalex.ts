@@ -220,7 +220,7 @@ export async function getCitingWorks(
   const params = new URLSearchParams();
   params.set("filter", `cites:${shortId}`);
   params.set("page", String(page));
-  params.set("per-page", String(Math.min(perPage, 200)));
+  params.set("per-page", String(Math.min(perPage, 100)));
   params.set("sort", "cited_by_count:desc");
   params.set(
     "select",

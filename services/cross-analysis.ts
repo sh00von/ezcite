@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { crossAnalysisCache } from "@/lib/db/schema";
-import { aiGenerate, getDailyUsage, trackAIUsage } from "@/lib/ai/index";
+import { aiGenerate, getDailyUsage, reserveDailyQuota, trackAIUsage } from "@/lib/ai/index";
 import { eq } from "drizzle-orm";
 
 export const DAILY_LIMIT = 5;
@@ -63,6 +63,9 @@ export async function runCrossAnalysis(
 
   const { used } = await getDailyUsage(userId, FEATURE);
   if (used >= DAILY_LIMIT) return { error: "Daily limit reached for cross-analysis." };
+  // Atomic reservation: parallel requests can't all pass the check above.
+  if (!(await reserveDailyQuota(userId, FEATURE, DAILY_LIMIT)))
+    return { error: "Daily limit reached for cross-analysis." };
 
   const papersContext = papers
     .map(
@@ -84,7 +87,7 @@ Format the output in clean Markdown. Here are the papers:
 ${papersContext}`;
 
   try {
-    const result = await aiGenerate(prompt);
+    const result = await aiGenerate(prompt, { maxOutputTokens: 8192 });
     await Promise.all([
       db.insert(crossAnalysisCache).values({ id: cacheKey, markdown: result.text }),
       trackAIUsage(userId, result.provider, result.inputTokens, result.outputTokens, FEATURE),

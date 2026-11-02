@@ -1,6 +1,6 @@
 import { db } from "@/lib/db";
 import { aiSummaries } from "@/lib/db/schema";
-import { aiGenerate, getDailyUsage, trackAIUsage } from "@/lib/ai/index";
+import { aiGenerate, getDailyUsage, reserveDailyQuota, trackAIUsage } from "@/lib/ai/index";
 import { eq } from "drizzle-orm";
 import { summaryInputSchema } from "@/lib/validation";
 
@@ -67,11 +67,10 @@ export async function generateSummary(
 ): Promise<SummaryResult | { error: string }> {
   if (!UNLIMITED_EMAILS.has(userEmail ?? "")) {
     const { used } = await getDailyUsage(userId, FEATURE);
-    if (used >= DAILY_LIMIT) {
-      return {
-        error: `Daily limit of ${DAILY_LIMIT} AI summaries reached. Try again tomorrow.`,
-      };
-    }
+    const limitMsg = `Daily limit of ${DAILY_LIMIT} AI summaries reached. Try again tomorrow.`;
+    if (used >= DAILY_LIMIT) return { error: limitMsg };
+    // Atomic reservation: parallel requests can't all pass the check above.
+    if (!(await reserveDailyQuota(userId, FEATURE, DAILY_LIMIT))) return { error: limitMsg };
   }
 
   const prompt = `You are a research assistant helping with literature reviews. Analyze this academic paper and provide a structured breakdown.
@@ -94,6 +93,7 @@ Respond with ONLY a valid JSON object in this exact format:
     result = await aiGenerate(prompt, {
       temperature: 0.3,
       responseFormat: "json",
+      maxOutputTokens: 4096,
     });
   } catch {
     return { error: "AI service error" };

@@ -1,11 +1,14 @@
 import { getUser } from "@/lib/auth/get-user";
 import { NextRequest, NextResponse } from "next/server";
-import { aiGenerate, trackAIUsage } from "@/lib/ai/index";
+import { aiGenerate, reserveDailyQuota, trackAIUsage } from "@/lib/ai/index";
+import { enforceLimits, getClientIp, HOUR, MINUTE } from "@/lib/rate-limit";
 import { getCollectionWithPapers } from "@/services/collection";
 import type { Work } from "@/lib/types";
 import { autoTagSchema } from "@/lib/validation";
 
 const MAX_CONCEPTS = 10;
+/** Auto-tag batches (up to 50 papers each) per user per day. */
+const DAILY_LIMIT = 20;
 
 interface PaperInput {
   id: string;
@@ -61,6 +64,13 @@ export async function POST(req: NextRequest) {
     );
   const { collectionId, paperIds } = parsed.data;
 
+  // Every call spends AI credits: cap bursts, per-network volume and daily use.
+  const limited = await enforceLimits([
+    { key: `autotag_burst_${user.id}`, limit: 3, windowMs: MINUTE, message: "Slow down — try auto-tagging again in a minute." },
+    { key: `autotag_ip_${getClientIp(req)}`, limit: 30, windowMs: HOUR, message: "Too many requests from your network. Try again later." },
+  ]);
+  if (limited) return limited;
+
   const collection = await getCollectionWithPapers(user.id, collectionId);
   if (!collection)
     return NextResponse.json(
@@ -89,6 +99,12 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({
       results: paperIds.map((id) => ({ paperId: id, tags: [] })),
     });
+
+  if (!(await reserveDailyQuota(user.id, "auto-tag", DAILY_LIMIT)))
+    return NextResponse.json(
+      { error: `Daily auto-tag limit (${DAILY_LIMIT}) reached. Try again tomorrow.` },
+      { status: 429 },
+    );
 
   const prompt = buildBatchPrompt(inputs);
 

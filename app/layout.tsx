@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, Bricolage_Grotesque } from "next/font/google";
 import { Suspense } from "react";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import "./globals.css";
 import { AuthButton } from "@/components/auth/auth-button";
 import { SidebarAuthButton } from "@/components/auth/sidebar-auth-button";
@@ -14,7 +14,8 @@ import { SidebarProvider } from "@/components/layout/sidebar-context";
 import { ListProvider } from "@/components/list/list-context";
 import { DialogProvider } from "@/components/ui/prompt";
 import { ToastProvider } from "@/components/ui/toast";
-import { ThemeProvider, ThemeScript } from "@/components/layout/theme-provider";
+import { ThemeProvider } from "@/components/layout/theme-provider";
+import { ThemeScript } from "@/components/layout/theme-script";
 import { cn } from "@/lib/utils";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
 
@@ -111,6 +112,7 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const cookieStore = await cookies();
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   const sidebarCookie = cookieStore.get("sidebar_collapsed")?.value;
   const defaultCollapsed =
     sidebarCookie === undefined ? true : sidebarCookie === "1";
@@ -128,7 +130,7 @@ export default async function RootLayout({
       )}
     >
       <head>
-        <ThemeScript />
+        <ThemeScript nonce={nonce} />
       </head>
       <body className="min-h-full bg-background text-foreground overflow-x-hidden">
         <NuqsAdapter>

@@ -149,7 +149,7 @@ async function buildNetworkUncached(
 
   // 2. Fetch citing works for each seed (incoming citations)
   const citingLists = await Promise.all(
-    seedIds.map((id) => getCitingWorks(id, MAX_CITING_PER_SEED)),
+    seedIds.map((id) => getCitingWorks(id, 1, MAX_CITING_PER_SEED)),
   );
 
   // 3. Collect candidate node ids: seeds + refs + citing
