@@ -1,7 +1,7 @@
 "use client";
 
-import { CaretDown, CaretUp } from "@phosphor-icons/react";
-import { useState } from "react";
+import { CaretDown } from "@phosphor-icons/react";
+import { useId, useState } from "react";
 
 const FAQS = [
   {
@@ -40,22 +40,25 @@ const FAQS = [
 
 function FAQ({ q, a }: { q: string; a: string }) {
   const [open, setOpen] = useState(false);
+  const id = useId();
   return (
-    <div className="border-b border-border">
+    <div className="border-b border-border last:border-b-0">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="flex w-full items-center justify-between py-5 text-left text-[15px] font-medium text-foreground hover:text-primary transition-colors"
+        aria-expanded={open}
+        aria-controls={id}
+        className="group flex w-full items-center justify-between gap-4 px-5 py-4 text-left text-[15px] font-semibold text-foreground hover:text-primary transition-colors"
       >
         {q}
-        {open ? (
-          <CaretUp className="size-4 shrink-0 text-muted-foreground ml-4" />
-        ) : (
-          <CaretDown className="size-4 shrink-0 text-muted-foreground ml-4" />
-        )}
+        <CaretDown
+          className={`size-4 shrink-0 text-muted-foreground transition-transform duration-200 ${open ? "rotate-180 text-primary" : ""}`}
+        />
       </button>
       {open && (
-        <p className="pb-5 text-sm text-muted-foreground leading-relaxed -mt-1">{a}</p>
+        <p id={id} className="px-5 pb-5 -mt-1 text-[14px] text-muted-foreground leading-relaxed">
+          {a}
+        </p>
       )}
     </div>
   );
@@ -63,7 +66,7 @@ function FAQ({ q, a }: { q: string; a: string }) {
 
 export function FaqList() {
   return (
-    <div className="mx-auto max-w-3xl border-t border-border">
+    <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-soft">
       {FAQS.map((faq) => (
         <FAQ key={faq.q} q={faq.q} a={faq.a} />
       ))}

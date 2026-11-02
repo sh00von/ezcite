@@ -143,7 +143,7 @@ export function DialogProvider({ children }: { children: React.ReactNode }) {
                 onClick={() => resolveConfirm(true)}
                 className={`rounded-lg px-3.5 py-1.5 text-sm font-medium transition-colors ${
                   confirmState?.destructive
-                    ? "bg-destructive text-white hover:bg-destructive/90"
+                    ? "bg-destructive text-background hover:bg-destructive/90"
                     : "bg-primary text-primary-foreground hover:bg-primary/90"
                 }`}
               >

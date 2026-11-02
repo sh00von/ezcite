@@ -31,17 +31,24 @@ const STEPS = [
 
 export function WorkflowSteps() {
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10 lg:gap-8">
+    <ol className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-5">
       {STEPS.map(({ step, icon: Icon, title, desc }) => (
-        <div key={step} className="flex flex-col gap-3">
-          <span className="text-[11px] font-bold text-primary tracking-[0.15em] uppercase">
-            {step}
-          </span>
-          <Icon className="size-6 text-foreground/70 mt-1" />
-          <h3 className="text-[15px] font-bold text-foreground">{title}</h3>
-          <p className="text-[13px] text-muted-foreground leading-relaxed">{desc}</p>
-        </div>
+        <li
+          key={step}
+          className="relative flex flex-col gap-3 rounded-2xl border border-border bg-card p-5 shadow-soft"
+        >
+          <div className="flex items-center justify-between">
+            <span className="flex size-11 items-center justify-center rounded-xl bg-accent text-accent-foreground">
+              <Icon className="size-5" weight="duotone" />
+            </span>
+            <span className="font-heading text-[13px] font-bold tabular-nums text-muted-foreground">
+              {step}
+            </span>
+          </div>
+          <h3 className="mt-1 text-[16px] font-bold text-foreground">{title}</h3>
+          <p className="text-[13.5px] text-muted-foreground leading-relaxed">{desc}</p>
+        </li>
       ))}
-    </div>
+    </ol>
   );
 }

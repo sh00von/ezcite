@@ -38,12 +38,17 @@ const FEATURES = [
 
 export function FeaturesGrid() {
   return (
-    <div className="mt-12 sm:mt-16 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-10 gap-y-10 lg:gap-x-16">
+    <div className="mt-12 sm:mt-14 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 lg:gap-5">
       {FEATURES.map(({ icon: Icon, title, desc }) => (
-        <div key={title} className="flex flex-col gap-2">
-          <Icon className="size-6 text-primary/70 mb-1" />
-          <h3 className="text-[14px] font-bold text-foreground">{title}</h3>
-          <p className="text-[13px] text-muted-foreground leading-relaxed">{desc}</p>
+        <div
+          key={title}
+          className="lift flex flex-col gap-2.5 rounded-2xl border border-border bg-card p-6 shadow-soft hover:border-primary/30"
+        >
+          <span className="mb-1 flex size-10 items-center justify-center rounded-xl bg-accent text-accent-foreground">
+            <Icon className="size-5" weight="duotone" />
+          </span>
+          <h3 className="text-[15px] font-bold text-foreground">{title}</h3>
+          <p className="text-[13.5px] text-muted-foreground leading-relaxed">{desc}</p>
         </div>
       ))}
     </div>

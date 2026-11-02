@@ -18,6 +18,7 @@ import { signIn, useSession } from "@/lib/auth/client";
 import { openAlexIdToShort, reconstructAbstract } from "@/lib/openalex";
 import type { Work } from "@/lib/types";
 import { cn, safeExternalUrl, doiUrl } from "@/lib/utils";
+import { yearColor } from "@/lib/year-color";
 
 interface PaperCardProps {
   work: Work;
@@ -25,15 +26,6 @@ interface PaperCardProps {
   highlight?: string;
 }
 
-function yearDotColor(year: number): string {
-  if (!year) return "#94a3b8";
-  if (year >= 2020) return "#f43f5e";
-  if (year >= 2015) return "#f97316";
-  if (year >= 2010) return "#eab308";
-  if (year >= 2000) return "#22c55e";
-  if (year >= 1990) return "#06b6d4";
-  return "#8b5cf6";
-}
 
 function highlightTerms(text: string, query?: string): React.ReactNode {
   const q = query?.trim();
@@ -76,7 +68,7 @@ export function PaperCard({ work, className, highlight }: PaperCardProps) {
   const isOA = work.open_access?.is_oa;
   const journal = work.primary_location?.source?.display_name;
   const year = work.publication_year ?? 0;
-  const dotColor = yearDotColor(year);
+  const dotColor = yearColor(year);
   const snippet = (() => {
     const full = reconstructAbstract(work.abstract_inverted_index);
     if (full.length <= 320) return full;

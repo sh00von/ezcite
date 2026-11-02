@@ -88,7 +88,7 @@ export function SearchHero() {
       )}
 
       <form onSubmit={handleSearch} className="mt-10 w-full max-w-3xl text-left">
-        <div className="rounded-xl border border-border bg-card overflow-visible transition-colors focus-within:border-foreground/20 relative">
+        <div className="relative overflow-visible rounded-2xl border border-border bg-card shadow-raised transition-[border-color,box-shadow] focus-within:border-primary/50 focus-within:ring-4 focus-within:ring-ring/25">
           {/* Input Row */}
           <div className="relative">
             <div className="flex items-center">
@@ -103,11 +103,12 @@ export function SearchHero() {
               />
               <button
                 type="submit"
+                aria-label="Search"
                 disabled={!query.trim()}
                 className="press mr-2 flex min-h-11 items-center gap-1.5 rounded-lg bg-primary px-4 py-2.5 text-[13px] font-semibold text-primary-foreground hover:bg-primary/90 transition disabled:opacity-40"
               >
-                <MagnifyingGlass className="size-3.5" />
-                Search
+                <MagnifyingGlass className="size-4 sm:size-3.5" />
+                <span className="hidden sm:inline">Search</span>
               </button>
             </div>
           </div>
