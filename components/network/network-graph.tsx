@@ -9,7 +9,7 @@ import {
 } from "@phosphor-icons/react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import type { Network } from "@/lib/network";
+import { type Network, nodeColor } from "@/lib/network";
 import { openAlexIdToShort } from "@/lib/openalex";
 
 interface SimNode {
@@ -35,17 +35,6 @@ function truncate(s: string, n: number) {
   return s.length > n ? s.slice(0, n - 1) + "…" : s;
 }
 
-function nodeColor(year: number, isSeed: boolean): string {
-  if (isSeed) return "#6366f1";
-  if (!year || year < 1900) return "#94a3b8";
-  if (year >= 2020) return "#f43f5e";
-  if (year >= 2015) return "#f97316";
-  if (year >= 2010) return "#eab308";
-  if (year >= 2000) return "#22c55e";
-  if (year >= 1990) return "#06b6d4";
-  return "#8b5cf6";
-}
-
 const YEAR_LEGEND: { label: string; color: string }[] = [
   { label: "Saved paper", color: "#6366f1" },
   { label: "2020+", color: "#f43f5e" },
@@ -55,6 +44,122 @@ const YEAR_LEGEND: { label: string; color: string }[] = [
   { label: "1990–99", color: "#06b6d4" },
   { label: "Pre-1990", color: "#8b5cf6" },
 ];
+
+/**
+ * Fruchterman–Reingold force layout followed by collision resolution, so
+ * nodes spread across the canvas instead of collapsing into a dense knot, and
+ * never overlap. Saved (seed) papers are pulled a little harder to the centre.
+ */
+function layout(sim: SimNode[], edges: { source: string; target: string }[]) {
+  const n = sim.length;
+  if (n === 0) return;
+  const CX = WIDTH / 2;
+  const CY = HEIGHT / 2;
+  const k = Math.sqrt((WIDTH * HEIGHT) / n) * 0.75;
+  const index = new Map(sim.map((node, i) => [node.id, i]));
+  const links = edges
+    .map((e) => [index.get(e.source), index.get(e.target)] as const)
+    .filter((l): l is readonly [number, number] => l[0] !== undefined && l[1] !== undefined);
+  const STEPS = 320;
+  let temp = WIDTH / 8;
+
+  for (let step = 0; step < STEPS; step++) {
+    const dx = new Float64Array(n);
+    const dy = new Float64Array(n);
+
+    for (let i = 0; i < n; i++) {
+      for (let j = i + 1; j < n; j++) {
+        let ex = sim[i].x - sim[j].x;
+        let ey = sim[i].y - sim[j].y;
+        let d = Math.hypot(ex, ey);
+        if (d < 0.01) {
+          ex = Math.random() - 0.5;
+          ey = Math.random() - 0.5;
+          d = Math.hypot(ex, ey);
+        }
+        const f = (k * k) / d;
+        dx[i] += (ex / d) * f;
+        dy[i] += (ey / d) * f;
+        dx[j] -= (ex / d) * f;
+        dy[j] -= (ey / d) * f;
+      }
+    }
+
+    for (const [a, b] of links) {
+      const ex = sim[a].x - sim[b].x;
+      const ey = sim[a].y - sim[b].y;
+      const d = Math.hypot(ex, ey) || 0.01;
+      // Damped attraction: dense reference graphs otherwise pull into a ball.
+      const f = ((d * d) / k) * 0.35;
+      dx[a] -= (ex / d) * f;
+      dy[a] -= (ey / d) * f;
+      dx[b] += (ex / d) * f;
+      dy[b] += (ey / d) * f;
+    }
+
+    for (let i = 0; i < n; i++) {
+      const node = sim[i];
+      const g = node.isSeed ? 0.12 : 0.05;
+      dx[i] += (CX - node.x) * g * (k / 60);
+      dy[i] += (CY - node.y) * g * (k / 60);
+      const d = Math.hypot(dx[i], dy[i]) || 1;
+      const move = Math.min(d, temp);
+      node.x += (dx[i] / d) * move;
+      node.y += (dy[i] / d) * move;
+      node.x = Math.max(node.r + 8, Math.min(WIDTH - node.r - 8, node.x));
+      node.y = Math.max(node.r + 8, Math.min(HEIGHT - node.r - 8, node.y));
+    }
+    temp = Math.max(1, temp * 0.985);
+  }
+
+  // Resolve any remaining overlaps (labels need a little breathing room).
+  for (let pass = 0; pass < 60; pass++) {
+    let moved = false;
+    for (let i = 0; i < n; i++) {
+      for (let j = i + 1; j < n; j++) {
+        const a = sim[i];
+        const b = sim[j];
+        const ex = b.x - a.x;
+        const ey = b.y - a.y;
+        const d = Math.hypot(ex, ey) || 0.01;
+        const min = a.r + b.r + 10;
+        if (d < min) {
+          const push = (min - d) / 2;
+          a.x -= (ex / d) * push;
+          a.y -= (ey / d) * push;
+          b.x += (ex / d) * push;
+          b.y += (ey / d) * push;
+          moved = true;
+        }
+      }
+    }
+    if (!moved) break;
+  }
+  for (const node of sim) node.vx = node.vy = 0;
+}
+
+/** Zoom + pan that frames every node with some padding. */
+function computeFit(nodes: SimNode[]): { zoom: number; pan: { x: number; y: number } } {
+  if (nodes.length === 0) return { zoom: 1, pan: { x: 0, y: 0 } };
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (const n of nodes) {
+    minX = Math.min(minX, n.x - n.r);
+    minY = Math.min(minY, n.y - n.r);
+    maxX = Math.max(maxX, n.x + n.r);
+    maxY = Math.max(maxY, n.y + n.r);
+  }
+  const pad = 56;
+  const zoom = Math.max(
+    0.3,
+    Math.min(1.6, Math.min(WIDTH / (maxX - minX + pad * 2), HEIGHT / (maxY - minY + pad * 2))),
+  );
+  const cx = (minX + maxX) / 2;
+  const cy = (minY + maxY) / 2;
+  return { zoom, pan: { x: WIDTH / 2 - cx * zoom, y: HEIGHT / 2 - cy * zoom } };
+}
 
 export function NetworkGraph({
   network,
@@ -76,7 +181,7 @@ export function NetworkGraph({
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [showLabels, setShowLabels] = useState(true);
-  const [showLegend, setShowLegend] = useState(true);
+  const [showLegend, setShowLegend] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const dragStart = useRef({ x: 0, y: 0 });
   const dragDistance = useRef(0);
@@ -137,61 +242,13 @@ export function NetworkGraph({
       (e) => keep.has(e.source) && keep.has(e.target),
     );
 
-    const alpha = 0.06;
-    const map = new Map<string, SimNode>();
-
-    for (let step = 0; step < 200; step++) {
-      map.clear();
-      for (const n of sim) map.set(n.id, n);
-
-      for (let i = 0; i < sim.length; i++) {
-        for (let j = i + 1; j < sim.length; j++) {
-          const dx = sim[j].x - sim[i].x;
-          const dy = sim[j].y - sim[i].y;
-          const dist = Math.sqrt(dx * dx + dy * dy) || 1;
-          const min = sim[i].r + sim[j].r + 50;
-          if (dist < min * 4) {
-            const f = (5000 / (dist * dist)) * alpha;
-            sim[i].vx -= (dx / dist) * f;
-            sim[i].vy -= (dy / dist) * f;
-            sim[j].vx += (dx / dist) * f;
-            sim[j].vy += (dy / dist) * f;
-          }
-        }
-      }
-
-      for (const e of filteredEdges) {
-        const a = map.get(e.source);
-        const b = map.get(e.target);
-        if (!a || !b) continue;
-        const dx = b.x - a.x;
-        const dy = b.y - a.y;
-        const dist = Math.sqrt(dx * dx + dy * dy) || 1;
-        const ideal = 140;
-        const f = ((dist - ideal) / dist) * alpha * 0.55;
-        a.vx += dx * f;
-        a.vy += dy * f;
-        b.vx -= dx * f;
-        b.vy -= dy * f;
-      }
-
-      for (const n of sim) {
-        n.vx += (CX - n.x) * 0.004 * alpha * (n.isSeed ? 16 : 1);
-        n.vy += (CY - n.y) * 0.004 * alpha * (n.isSeed ? 16 : 1);
-        n.vx *= 0.85;
-        n.vy *= 0.85;
-        n.x += n.vx;
-        n.y += n.vy;
-        n.x = Math.max(n.r + 8, Math.min(WIDTH - n.r - 8, n.x));
-        n.y = Math.max(n.r + 8, Math.min(HEIGHT - n.r - 8, n.y));
-      }
-    }
-
+    layout(sim, filteredEdges);
     setNodes(sim);
     setEdges(filteredEdges);
     setReady(true);
-    setZoom(1);
-    setPan({ x: 0, y: 0 });
+    const fit = computeFit(sim);
+    setZoom(fit.zoom);
+    setPan(fit.pan);
   }, [network]);
 
   const handleWheel = (e: React.WheelEvent<SVGSVGElement>) => {
@@ -222,32 +279,9 @@ export function NetworkGraph({
   }
 
   const fitToView = () => {
-    if (nodes.length === 0) {
-      setZoom(1);
-      setPan({ x: 0, y: 0 });
-      return;
-    }
-    let minX = Infinity,
-      minY = Infinity,
-      maxX = -Infinity,
-      maxY = -Infinity;
-    for (const n of nodes) {
-      minX = Math.min(minX, n.x - n.r);
-      minY = Math.min(minY, n.y - n.r);
-      maxX = Math.max(maxX, n.x + n.r);
-      maxY = Math.max(maxY, n.y + n.r);
-    }
-    const pad = 48;
-    const bw = maxX - minX + pad * 2;
-    const bh = maxY - minY + pad * 2;
-    const nextZoom = Math.max(
-      0.3,
-      Math.min(3, Math.min(WIDTH / bw, HEIGHT / bh)),
-    );
-    const cx = (minX + maxX) / 2;
-    const cy = (minY + maxY) / 2;
-    setZoom(nextZoom);
-    setPan({ x: WIDTH / 2 - cx * nextZoom, y: HEIGHT / 2 - cy * nextZoom });
+    const fit = computeFit(nodes);
+    setZoom(fit.zoom);
+    setPan(fit.pan);
   };
 
   const handleMouseDown = (e: React.MouseEvent<SVGSVGElement>) => {

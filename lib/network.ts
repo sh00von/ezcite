@@ -418,3 +418,15 @@ export function topInstitutions(network: Network, limit = 10) {
     .sort((a, b) => b.papers - a.papers)
     .slice(0, limit);
 }
+
+/** Year colour scale shared by the citation graph and its legends/cards. */
+export function nodeColor(year: number, isSeed: boolean): string {
+  if (isSeed) return "#6366f1";
+  if (!year || year < 1900) return "#94a3b8";
+  if (year >= 2020) return "#f43f5e";
+  if (year >= 2015) return "#f97316";
+  if (year >= 2010) return "#eab308";
+  if (year >= 2000) return "#22c55e";
+  if (year >= 1990) return "#06b6d4";
+  return "#8b5cf6";
+}

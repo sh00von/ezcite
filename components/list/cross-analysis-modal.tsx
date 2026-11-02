@@ -5,6 +5,7 @@ import { useState, useEffect, useRef } from "react";
 import dynamic from "next/dynamic";
 const ReactMarkdown = dynamic(() => import("react-markdown"));
 import type { SavedPaper, Work } from "@/lib/types";
+import { doiUrl } from "@/lib/utils";
 
 interface Usage {
   used: number;
@@ -26,7 +27,7 @@ function buildApa(w: Work): string {
   const year = w.publication_year ? `(${w.publication_year})` : "";
   const title = w.display_name || w.title || "Untitled";
   const journal = w.primary_location?.source?.display_name ?? "";
-  const doi = w.doi ? `https://doi.org/${w.doi}` : "";
+  const doi = doiUrl(w.doi) ?? "";
   return [authors + et, year, title + ".", journal ? `${journal}.` : "", doi]
     .filter(Boolean)
     .join(" ");

@@ -27,15 +27,21 @@ export function SearchHero() {
   const router = useRouter();
   const { data: session } = useSession();
   const [query, setQuery] = useState("");
-  const [aiMode, setAiMode] = useState(() => {
-    if (typeof window === "undefined") return true;
-    const saved = localStorage.getItem("EzyCite:aiMode");
-    return saved === null ? true : saved === "true";
-  });
+  // Default on the server and first client render; the saved preference is
+  // applied after mount so hydration markup always matches.
+  const [aiMode, setAiMode] = useState(true);
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("EzyCite:aiMode");
+      if (saved !== null) setAiMode(saved === "true");
+    } catch {}
+  }, []);
 
   function setAiModeAndPersist(v: boolean) {
     setAiMode(v);
-    localStorage.setItem("EzyCite:aiMode", String(v));
+    try {
+      localStorage.setItem("EzyCite:aiMode", String(v));
+    } catch {}
   }
   const [aiMenuOpen, setAiMenuOpen] = useState(false);
   const [oaOnly, setOaOnly] = useState(false);
@@ -55,9 +61,13 @@ export function SearchHero() {
 
   function handleSearch(e: React.FormEvent) {
     e.preventDefault();
-    const q = query.trim();
+    go(query);
+  }
+
+  function go(raw: string) {
+    const q = raw.trim();
     if (!q) return;
-const params = new URLSearchParams({ q });
+    const params = new URLSearchParams({ q });
     if (aiMode) params.set("ai", "true");
     if (oaOnly) params.set("oa", "true");
     if (since) params.set("from", since);
@@ -86,7 +96,9 @@ const params = new URLSearchParams({ q });
                 ref={inputRef}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search by topic, title, author, or paste a DOI…"
+                placeholder="Search papers, authors, or paste a DOI…"
+                aria-label="Search papers"
+                enterKeyHint="search"
                 className="flex-1 min-w-0 bg-transparent px-5 py-4 text-[17px] text-foreground placeholder:text-muted-foreground/70 outline-none truncate"
               />
               <button
@@ -106,9 +118,10 @@ const params = new URLSearchParams({ q });
               <button
                 type="button"
                 onClick={() => setOaOnly((v) => !v)}
+                aria-pressed={oaOnly}
                 className={`flex items-center gap-1.5 rounded-md px-2.5 py-2 text-[13px] font-medium transition ${
                   oaOnly
-                    ? "bg-emerald-50 text-emerald-700"
+                    ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400"
                     : "text-muted-foreground hover:bg-muted"
                 }`}
               >
@@ -209,7 +222,10 @@ const params = new URLSearchParams({ q });
           <button
             key={suggestion}
             type="button"
-            onClick={() => setQuery(suggestion)}
+            onClick={() => {
+              setQuery(suggestion);
+              go(suggestion);
+            }}
             className="press rounded-full border border-border px-3 py-2 text-[13px] text-muted-foreground hover:border-foreground/30 hover:text-foreground transition"
           >
             {suggestion}

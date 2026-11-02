@@ -35,7 +35,7 @@ import {
   reconstructAbstract,
 } from "@/lib/openalex";
 import type { Work } from "@/lib/types";
-import { cn, safeExternalUrl } from "@/lib/utils";
+import { cn, safeExternalUrl, doiUrl as toDoiUrl } from "@/lib/utils";
 
 function PaperDrawerContent() {
   const searchParams = useSearchParams();
@@ -119,7 +119,7 @@ function PaperDrawerContent() {
     const year = w.publication_year ? `(${w.publication_year})` : "";
     const title = w.display_name || w.title || "Untitled";
     const journal = w.primary_location?.source?.display_name ?? "";
-    const doi = w.doi ? `https://doi.org/${w.doi}` : "";
+    const doi = toDoiUrl(w.doi) ?? "";
     return [
       authors + et,
       year,
@@ -503,7 +503,7 @@ function PaperDrawerContent() {
                       work.primary_location?.landing_page_url,
                     );
                     const doiUrl = safeExternalUrl(
-                      work.doi ? `https://doi.org/${work.doi}` : null,
+                      toDoiUrl(work.doi),
                     );
                     const externalUrl = pdfUrl || landingUrl || doiUrl;
                     if (!externalUrl) return null;

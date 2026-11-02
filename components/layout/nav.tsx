@@ -8,8 +8,6 @@ import {
   Sun,
   ArrowLineLeft,
   ArrowLineRight,
-  GearSix,
-  FileDoc,
   type IconWeight,
 } from "@phosphor-icons/react";
 import Image from "next/image";
@@ -27,8 +25,6 @@ import { useSession } from "@/lib/auth/client";
 const NAV_ITEMS = [
   { href: "/search", label: "Research", icon: MagnifyingGlass, requiresAuth: false },
   { href: "/library", label: "Library", icon: ListBullets, requiresAuth: true },
-  { href: "/google-docs-addon", label: "Write & Cite", icon: FileDoc, requiresAuth: false },
-  { href: "/settings", label: "Settings", icon: GearSix, requiresAuth: true },
 ];
 
 // ─── Sidebar row — consistent icon+label layout ───────────────────────────────
@@ -140,7 +136,7 @@ function MobileNav({
         {/* Right controls */}
         <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
           <nav className="flex items-center gap-0.5 sm:gap-1">
-            {NAV_ITEMS.filter((item) => item.href !== "/settings").map(({ href, label, icon: Icon, requiresAuth }) => {
+            {NAV_ITEMS.map(({ href, label, icon: Icon, requiresAuth }) => {
               const active = pathname.startsWith(href) || (href === "/search" && pathname === "/");
               const iconWeight: IconWeight = active ? "fill" : "regular";
               const showLock = requiresAuth && !session && !active;
@@ -184,7 +180,7 @@ function MobileNav({
 function DesktopSidebar({ authButton }: { authButton?: React.ReactNode }) {
   const pathname = usePathname();
   const { collapsed, toggle } = useSidebar();
-  const { theme, toggle: toggleTheme } = useTheme();
+  const { toggle: toggleTheme } = useTheme();
   const { count } = useList();
   const { data: session } = useSession();
   const [mounted, setMounted] = useState(false);
@@ -272,21 +268,22 @@ function DesktopSidebar({ authButton }: { authButton?: React.ReactNode }) {
         <button
           type="button"
           onClick={toggleTheme}
-          title={collapsed ? (theme === "dark" ? "Light mode" : "Dark mode") : undefined}
+          title={collapsed ? "Toggle dark mode" : undefined}
+          aria-label="Toggle dark mode"
           className="flex items-center gap-3 rounded-md px-3 py-2.5 text-[13px] font-medium text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-all duration-150 whitespace-nowrap w-full"
         >
-          {theme === "dark" ? (
-            <Sun className="size-4 shrink-0" weight="bold" />
-          ) : (
-            <Moon className="size-4 shrink-0" weight="bold" />
-          )}
+          {/* Icon/label follow the `dark` class (set before hydration), not React
+              state, so the server HTML always matches what the client renders. */}
+          <Sun className="size-4 shrink-0 hidden dark:block" weight="bold" />
+          <Moon className="size-4 shrink-0 dark:hidden" weight="bold" />
           <span
             className={cn(
               "transition-[opacity,transform] duration-150",
               collapsed ? "opacity-0 -translate-x-1 pointer-events-none select-none w-0 overflow-hidden" : "opacity-100 translate-x-0",
             )}
           >
-            {theme === "dark" ? "Light mode" : "Dark mode"}
+            <span className="dark:hidden">Dark mode</span>
+            <span className="hidden dark:inline">Light mode</span>
           </span>
         </button>
 

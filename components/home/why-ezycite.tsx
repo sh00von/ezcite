@@ -12,7 +12,7 @@ const REASONS = [
   {
     icon: LockOpen,
     title: "Completely free",
-    desc: "Every feature — search, personal library, citation networks, AI summaries, exports, and the Google Docs add-on — is free. No storage caps, no premium tier, no paywalls.",
+    desc: "Every feature — search, personal library, citation networks, AI summaries, and exports — is free. No storage caps, no premium tier, no paywalls.",
     note: "Mendeley has storage limits; Zotero offers 300MB free storage",
   },
   {

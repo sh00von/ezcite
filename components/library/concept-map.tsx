@@ -2,92 +2,61 @@
 
 import { useMemo } from "react";
 import type { SavedPaper } from "@/lib/types";
-import { ChartBar } from "@phosphor-icons/react";
-import { cn } from "@/lib/utils";
 
-// Vibrant tailwind colors for the bars
-const COLORS = [
-  "bg-rose-500",
-  "bg-orange-500",
-  "bg-amber-500",
-  "bg-emerald-500",
-  "bg-cyan-500",
-  "bg-blue-500",
-  "bg-violet-500",
-  "bg-fuchsia-500"
-];
-
+/**
+ * Top topics across the collection, as horizontal bars. Horizontal bars keep
+ * long concept names readable, and a single hue avoids implying categories
+ * that the colours don't actually encode.
+ */
 export function ConceptMap({ papers }: { papers: SavedPaper[] }) {
   const data = useMemo(() => {
     const counts = new Map<string, number>();
     for (const p of papers) {
       if (!p.work.concepts) continue;
       for (const c of p.work.concepts) {
-        if (c.level === 0) continue; 
+        if (c.level === 0) continue;
         counts.set(c.display_name, (counts.get(c.display_name) || 0) + 1);
       }
     }
-    
     return Array.from(counts.entries())
       .map(([name, count]) => ({ name, count }))
       .sort((a, b) => b.count - a.count)
-      .slice(0, 8); // Top 8 concepts
+      .slice(0, 6);
   }, [papers]);
 
-  const maxCount = data.length > 0 ? Math.max(...data.map(d => d.count)) : 0;
-
   if (papers.length === 0 || data.length === 0) return null;
+  const max = data[0].count;
 
   return (
-    <div className="w-full h-full flex flex-col pt-2">
-      <h3 className="px-2 text-[12px] font-bold text-muted-foreground uppercase tracking-widest mb-6">Topic Saturation</h3>
-      
-      <div className="flex items-end justify-start h-[140px] sm:h-[160px] w-full gap-4 sm:gap-5 px-2 overflow-x-auto pb-1">
-        {data.map((item, index) => {
-          const percentage = maxCount > 0 ? Math.max((item.count / maxCount) * 100, 5) : 0;
-          const delay = index * 30;
-          const colorClass = COLORS[index % COLORS.length];
-
+    <div className="w-full">
+      <div className="mb-3 flex items-baseline justify-between gap-2">
+        <h3 className="text-[12px] font-bold uppercase tracking-widest text-muted-foreground">
+          Top topics
+        </h3>
+        <span className="text-[11px] text-muted-foreground">papers</span>
+      </div>
+      <ul className="flex flex-col gap-2.5">
+        {data.map((item) => {
+          const share = Math.round((item.count / papers.length) * 100);
           return (
-            <div
-              key={item.name}
-              className="group relative flex flex-col items-center justify-end h-full w-16 sm:w-20 shrink-0"
-            >
-              {/* Count always visible on mobile; hover on desktop */}
-              <div className="absolute -top-6 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity bg-foreground text-background text-[10px] font-bold py-0.5 px-2 rounded shadow-sm pointer-events-none z-10 whitespace-nowrap">
-                {item.count}
+            <li key={item.name} className="group" title={`${item.count} of ${papers.length} papers (${share}%)`}>
+              <div className="mb-1 flex items-baseline justify-between gap-3 text-[12px]">
+                <span className="truncate font-medium text-foreground">{item.name}</span>
+                <span className="shrink-0 tabular-nums text-muted-foreground">
+                  {item.count}
+                  <span className="ml-1 text-muted-foreground/60">· {share}%</span>
+                </span>
               </div>
-              
-              {/* Vertical Bar */}
-              <div 
-                className={cn(
-                  "w-full transition-all duration-200 rounded-t-sm opacity-80 group-hover:opacity-100",
-                  colorClass
-                )}
-                style={{ 
-                  height: `${percentage}%`,
-                  animation: `grow-up 0.5s cubic-bezier(0.16, 1, 0.3, 1) ${delay}ms both`
-                }}
-              />
-              
-              {/* Minimal Label */}
-              <div
-                className="mt-1.5 text-[11px] text-muted-foreground group-hover:text-foreground transition-colors text-center w-full leading-tight h-8 line-clamp-2 break-words"
-                title={item.name}
-              >
-                {item.name}
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                <div
+                  className="h-full rounded-full bg-primary/80 transition-[width] duration-500 group-hover:bg-primary"
+                  style={{ width: `${Math.max((item.count / max) * 100, 4)}%` }}
+                />
               </div>
-            </div>
+            </li>
           );
         })}
-      </div>
-      
-      <style dangerouslySetInnerHTML={{__html: `
-        @keyframes grow-up {
-          from { height: 0%; opacity: 0; }
-          to { opacity: 1; }
-        }
-      `}} />
+      </ul>
     </div>
   );
 }

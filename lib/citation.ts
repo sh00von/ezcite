@@ -1,11 +1,12 @@
 import type { CitationStyle, Work } from "@/lib/types";
+import { bareDoi } from "@/lib/utils";
 
 export function formatHarvard(work: Work): string {
   const authors = work.authorships?.map((a) => a.author.display_name) ?? [];
   const year = work.publication_year;
   const title = work.display_name || work.title;
   const journal = work.primary_location?.source?.display_name ?? "";
-  const doi = work.doi ?? "";
+  const doi = bareDoi(work.doi);
   const authorStr =
     authors.length === 0
       ? "Unknown"
@@ -29,7 +30,7 @@ export function formatIeee(work: Work, index: number): string {
   const title = work.display_name || work.title;
   const journal = work.primary_location?.source?.display_name ?? "";
   const year = work.publication_year;
-  const doi = work.doi ?? "";
+  const doi = bareDoi(work.doi);
   return `[${index}] ${authorStr}, "${title},"${journal ? ` *${journal}*,` : ""} ${year}${doi ? `, doi: ${doi}` : ""}.`;
 }
 
@@ -85,7 +86,7 @@ export function formatCitation(work: Work, style: "apa" | "mla" | "chicago"): st
   const year = work.publication_year;
   const title = work.display_name || work.title;
   const journal = work.primary_location?.source?.display_name ?? "";
-  const doi = work.doi ?? "";
+  const doi = bareDoi(work.doi);
 
   if (style === "apa") {
     const authorStr =
@@ -132,7 +133,7 @@ export function generateBibTeX(work: Work): string {
   const authors = work.authorships?.map((a) => a.author.display_name).join(" and ") || "Unknown Authors";
   const title = work.title || work.display_name || "Untitled";
   const journal = work.primary_location?.source?.display_name ?? "";
-  const doi = work.doi ?? "";
+  const doi = bareDoi(work.doi);
   const url = `https://openalex.org/${work.id.replace("https://openalex.org/", "")}`;
 
   let bib = `@article{${key},\n`;
@@ -157,7 +158,7 @@ export function generateRIS(work: Work): string {
     ris += `JO  - ${work.primary_location.source.display_name}\n`;
   }
   if (work.publication_year) ris += `PY  - ${work.publication_year}\n`;
-  if (work.doi) ris += `DO  - ${work.doi}\n`;
+  if (work.doi) ris += `DO  - ${bareDoi(work.doi)}\n`;
   ris += `UR  - https://openalex.org/${work.id.replace("https://openalex.org/", "")}\n`;
   ris += "ER  - ";
   return ris;
@@ -168,7 +169,7 @@ export function generateMarkdown(work: Work): string {
   const authors = work.authorships?.map((a) => a.author.display_name).join(", ") || "Unknown Authors";
   const year = work.publication_year ? String(work.publication_year) : "N/A";
   const journal = work.primary_location?.source?.display_name ?? "Unknown Journal";
-  const doi = work.doi ?? "";
+  const doi = bareDoi(work.doi);
   const url = doi
     ? `https://doi.org/${doi}`
     : `https://openalex.org/${work.id.replace("https://openalex.org/", "")}`;
@@ -188,7 +189,7 @@ export function generateCSV(works: Work[]): string {
     const year = w.publication_year ?? "";
     const journal = w.primary_location?.source?.display_name ?? "";
     const citations = w.cited_by_count ?? 0;
-    const doi = w.doi ?? "";
+    const doi = bareDoi(w.doi);
     const url = `https://openalex.org/${w.id.replace("https://openalex.org/", "")}`;
     return [title, authors, year, journal, citations, doi, url]
       .map((val) => `"${String(val).replace(/"/g, '""')}"`)

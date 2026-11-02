@@ -57,12 +57,6 @@ const STEPS = [
     body: "When you're ready, click Export at the bottom of your library. Choose APA, MLA, Chicago, BibTeX, or RIS. Copy to clipboard or download as a file.",
     tip: "Tip: Use BibTeX or RIS for LaTeX / Zotero / Mendeley. Use APA or MLA for Word documents.",
   },
-  {
-    number: "07",
-    title: "Cite while you write in Google Docs",
-    body: "Install the EzyCite add-on for Google Docs, generate an API token in Settings, and paste it into the add-on sidebar. Your whole library appears next to your document — place your cursor, click Cite, and the in-text citation is inserted in your chosen style (APA, MLA, Chicago, IEEE, or BibTeX). Click Insert Bibliography once and it keeps itself up to date as you add or remove citations.",
-    tip: "Tip: Changing the style dropdown and clicking Apply converts every existing citation and the bibliography to the new style in one go.",
-  },
 ];
 
 const FAQS = [
@@ -76,19 +70,7 @@ const FAQS = [
   },
   {
     q: "My library disappeared — what happened?",
-    a: "If you were browsing without an account, your library lives in that browser's local storage — clearing browser data or switching devices loses it. Sign in with Google to sync your library to your account so it follows you across devices and into the Google Docs add-on.",
-  },
-  {
-    q: "How do I set up the Google Docs add-on?",
-    a: "Install EzyCite from the Google Workspace Marketplace, then go to Settings on ezycite.vercel.app and generate an API token. In any Google Doc, open Extensions → EzyCite → Open sidebar and paste the token. Your saved papers appear immediately — the token is shown only once, so copy it right away.",
-  },
-  {
-    q: "The Cite button doesn't insert anything in my document",
-    a: "Click inside the document text first so your cursor has a position, then click Cite. If the sidebar shows an 'Invalid token' message instead, generate a fresh token in Settings and reconnect.",
-  },
-  {
-    q: "Can I change citation style after I've already cited papers?",
-    a: "Yes. Pick a new style from the dropdown in the add-on sidebar and click Apply — every in-text citation in the document converts to the new style, and the bibliography regenerates to match. IEEE numbering also re-flows automatically when you remove a citation.",
+    a: "If you were browsing without an account, your library lives in that browser's local storage — clearing browser data or switching devices loses it. Sign in with Google to sync your library to your account so it follows you across devices.",
   },
   {
     q: "How do I search by DOI?",

@@ -25,7 +25,7 @@ const STEPS = [
     step: "04",
     icon: FileDoc,
     title: "Cite",
-    desc: "Export to APA, MLA, Chicago, BibTeX, or RIS. Use the Google Docs add-on to insert citations and keep your bibliography in sync automatically.",
+    desc: "Export to APA, MLA, Chicago, BibTeX, or RIS. Copy formatted citations straight into your document or reference manager.",
   },
 ];
 

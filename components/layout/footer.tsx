@@ -13,7 +13,6 @@ const FOOTER_LINKS = [
     links: [
       { label: "Search", href: "/" },
       { label: "Library", href: "/library" },
-      { label: "Google Docs Add-on", href: "/google-docs-addon" },
     ],
   },
   {

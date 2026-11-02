@@ -17,3 +17,18 @@ export function safeExternalUrl(value?: string | null): string | undefined {
     return undefined;
   }
 }
+
+/**
+ * OpenAlex returns DOIs as full URLs ("https://doi.org/10.x/y") while BibTeX
+ * imports usually hold the bare form ("10.x/y"). Normalise to the bare DOI.
+ */
+export function bareDoi(doi?: string | null): string {
+  if (!doi) return "";
+  return doi.trim().replace(/^(?:https?:\/\/(?:dx\.)?doi\.org\/|doi:\s*)/i, "");
+}
+
+/** Canonical https://doi.org/… link for a DOI in either form, or undefined. */
+export function doiUrl(doi?: string | null): string | undefined {
+  const bare = bareDoi(doi);
+  return bare ? `https://doi.org/${bare}` : undefined;
+}
