@@ -39,6 +39,9 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
+  --color-saved: var(--saved);
+  --shadow-soft: var(--shadow-sm);
+  --shadow-raised: var(--shadow-md);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -49,118 +52,133 @@
 }
 
 /* ═══════════════════════════════════════════
-   LIGHT MODE — Gemini-inspired palette
-   Primary:  #1A73E8  (Google Blue)
-   Neutrals: Warm grey scale
+   EzyCite palette
+   Brand: indigo ink — scholarly and calm, distinct from generic link blue.
+   Neutrals: warm paper (light) / blue-black slate (dark), never pure white
+   on pure black. Every text pair meets WCAG AA (body ≥ 15:1, secondary ≥ 5.5:1).
+
+   Data colours:
+   - --year-1…6  sequential single-hue scale for publication year, oldest →
+                 newest (newer = stronger). Year is ordered, so no rainbow.
+   - --saved     the one accent (amber) for "your saved papers" identity.
    ═══════════════════════════════════════════ */
 :root {
   /* Surfaces */
-  --background: #f7f7f5;
-  --foreground: #17212b;
+  --background: #f8f8f6;
+  --foreground: #16181d;
   --card: #ffffff;
-  --card-foreground: #17212b;
+  --card-foreground: #16181d;
   --popover: #ffffff;
-  --popover-foreground: #17212b;
+  --popover-foreground: #16181d;
 
-  /* Primary — Google Blue */
-  --primary: #155e9d;
+  /* Brand */
+  --primary: #3f45c8;
   --primary-foreground: #ffffff;
 
-  /* Secondary */
-  --secondary: #edf0ee;
-  --secondary-foreground: #17212b;
+  --secondary: #f0efeb;
+  --secondary-foreground: #16181d;
 
-  /* Muted */
-  --muted: #edf0ee;
-  --muted-foreground: #5d6871;
+  --muted: #f0efeb;
+  --muted-foreground: #5a5f6b;
 
-  /* Accent */
-  --accent: #e4f0fa;
-  --accent-foreground: #155e9d;
+  --accent: #ecedfd;
+  --accent-foreground: #3238a8;
 
-  /* Destructive */
-  --destructive: #D93025;
+  --destructive: #c8312b;
 
-  /* Borders & inputs */
-  --border: #d8ddd9;
-  --input: #bcc6c1;
-  --ring: rgba(21, 94, 157, 0.32);
+  --border: #e3e1dc;
+  --input: #cfccc5;
+  --ring: rgba(63, 69, 200, 0.35);
 
-  /* Charts — Gemini gradient colours */
-  --chart-1: #1A73E8;
-  --chart-2: #7C4DFF;
-  --chart-3: #00BCD4;
-  --chart-4: #E91E8C;
-  --chart-5: #00C853;
+  /* Data */
+  --year-1: #c5c8f3;
+  --year-2: #a3a8ec;
+  --year-3: #8188e2;
+  --year-4: #6168d4;
+  --year-5: #454bbd;
+  --year-6: #30349a;
+  --year-unknown: #b8bcc6;
+  --saved: #d97706;
 
-  /* Border radius */
+  /* Charts: brand first, then the saved accent, then supporting hues */
+  --chart-1: #3f45c8;
+  --chart-2: #d97706;
+  --chart-3: #0f8f7e;
+  --chart-4: #b4417a;
+  --chart-5: #6b7280;
+
   --radius: 0.75rem;
+
+  /* Elevation (soft, tinted toward ink rather than pure black) */
+  --shadow-sm: 0 1px 2px rgba(22, 24, 29, 0.06), 0 1px 1px rgba(22, 24, 29, 0.04);
+  --shadow-md: 0 8px 24px -10px rgba(22, 24, 29, 0.16), 0 2px 6px -2px rgba(22, 24, 29, 0.06);
 
   /* Sidebar */
   --sidebar: #ffffff;
-  --sidebar-foreground: #17212b;
-  --sidebar-primary: #155e9d;
+  --sidebar-foreground: #16181d;
+  --sidebar-primary: #3f45c8;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #e4f0fa;
-  --sidebar-accent-foreground: #155e9d;
-  --sidebar-border: #d8ddd9;
-  --sidebar-ring: rgba(21, 94, 157, 0.32);
+  --sidebar-accent: #ecedfd;
+  --sidebar-accent-foreground: #3238a8;
+  --sidebar-border: #e3e1dc;
+  --sidebar-ring: rgba(63, 69, 200, 0.35);
 }
 
-/* ═══════════════════════════════════════════
-   DARK MODE — Gemini-inspired
-   Primary:  #8AB4F8  (Google Blue light variant)
-   Surface:  #131314  (Gemini dark background)
-   ═══════════════════════════════════════════ */
 .dark {
-  /* Surfaces — Gemini dark layering */
-  --background: #0D0D0D;
-  --foreground: #E3E3E3;
-  --card: #1A1A1A;
-  --card-foreground: #E3E3E3;
-  --popover: #1A1A1A;
-  --popover-foreground: #E3E3E3;
+  /* Surfaces — layered slate, each step a little lighter */
+  --background: #0e1015;
+  --foreground: #e6e8ee;
+  --card: #151821;
+  --card-foreground: #e6e8ee;
+  --popover: #1a1e28;
+  --popover-foreground: #e6e8ee;
 
-  /* Primary — same Google Blue as light mode */
-  --primary: #1A73E8;
-  --primary-foreground: #ffffff;
+  /* Brand — lifted indigo; dark ink text on it */
+  --primary: #8d95ff;
+  --primary-foreground: #0e1015;
 
-  /* Secondary */
-  --secondary: #222222;
-  --secondary-foreground: #E3E3E3;
+  --secondary: #1d212b;
+  --secondary-foreground: #e6e8ee;
 
-  /* Muted */
-  --muted: #222222;
-  --muted-foreground: #9AA0A6;
+  --muted: #1d212b;
+  --muted-foreground: #99a0b0;
 
-  /* Accent — subtle blue tint */
-  --accent: #1E3A5F;
-  --accent-foreground: #8AB4F8;
+  --accent: #1f2450;
+  --accent-foreground: #c3c7ff;
 
-  /* Destructive */
-  --destructive: #F28B82;
+  --destructive: #f2867e;
 
-  /* Borders & inputs */
-  --border: #2E2E2E;
-  --input: #444444;
-  --ring: rgba(26, 115, 232, 0.4);
+  --border: #272c38;
+  --input: #363c4b;
+  --ring: rgba(141, 149, 255, 0.4);
 
-  /* Charts */
-  --chart-1: #8AB4F8;
-  --chart-2: #B39DDB;
-  --chart-3: #80DEEA;
-  --chart-4: #F48FB1;
-  --chart-5: #A5D6A7;
+  /* Data — same scale, stepped for the dark surface (newer = brighter) */
+  --year-1: #30356b;
+  --year-2: #3f4692;
+  --year-3: #5259b8;
+  --year-4: #6d75d8;
+  --year-5: #8f97f0;
+  --year-6: #bcc1ff;
+  --year-unknown: #4a5060;
+  --saved: #f5a524;
 
-  /* Sidebar */
-  --sidebar: #1A1A1A;
-  --sidebar-foreground: #E3E3E3;
-  --sidebar-primary: #1A73E8;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #1E3A5F;
-  --sidebar-accent-foreground: #8AB4F8;
-  --sidebar-border: #2E2E2E;
-  --sidebar-ring: rgba(26, 115, 232, 0.4);
+  --chart-1: #8d95ff;
+  --chart-2: #f5a524;
+  --chart-3: #3cc7b3;
+  --chart-4: #e47aae;
+  --chart-5: #9aa1b0;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 10px 28px -10px rgba(0, 0, 0, 0.6), 0 2px 6px -2px rgba(0, 0, 0, 0.4);
+
+  --sidebar: #151821;
+  --sidebar-foreground: #e6e8ee;
+  --sidebar-primary: #8d95ff;
+  --sidebar-primary-foreground: #0e1015;
+  --sidebar-accent: #1f2450;
+  --sidebar-accent-foreground: #c3c7ff;
+  --sidebar-border: #272c38;
+  --sidebar-ring: rgba(141, 149, 255, 0.4);
 }
 
 @layer base {
@@ -230,7 +248,7 @@
   }
 
   .glass {
-    background: rgba(255, 255, 255, 0.7);
+    background: color-mix(in srgb, var(--background) 72%, transparent);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
   }
@@ -251,7 +269,7 @@
   /* Material ripple accent — used on interactive surfaces */
   .material-focus {
     outline: none;
-    box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.3);
+    box-shadow: 0 0 0 3px var(--ring);
   }
 
   @keyframes fadeInUp {
@@ -332,7 +350,7 @@
     }
     .lift:hover {
       transform: translateY(-3px);
-      box-shadow: 0 10px 24px -8px rgba(0, 0, 0, 0.16);
+      box-shadow: var(--shadow-md);
     }
   }
 }

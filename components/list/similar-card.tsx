@@ -1,7 +1,8 @@
 "use client";
 
 import { Plus } from "@phosphor-icons/react";
-import { type NetNode, nodeColor } from "@/lib/network";
+import type { NetNode } from "@/lib/network";
+import { yearColor } from "@/lib/year-color";
 
 interface SimilarCardProps {
   node: NetNode;
@@ -15,7 +16,7 @@ export function SimilarCard({ node, onAdd, onOpen }: SimilarCardProps) {
   const moreAuthors = (w.authorships?.length ?? 0) - 2;
   const journal = w.primary_location?.source?.display_name ?? "";
   const year = w.publication_year ?? 0;
-  const dotColor = nodeColor(year, false);
+  const dotColor = yearColor(year);
   const currentYear = new Date().getFullYear();
 
   const isFoundational =

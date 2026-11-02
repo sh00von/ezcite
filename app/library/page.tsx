@@ -80,16 +80,8 @@ import {
   notesToDocx,
   downloadBlob,
 } from "@/lib/notes-export";
+import { YEAR_LEGEND, yearColor } from "@/lib/year-color";
 
-function yearDotColor(year: number): string {
-  if (!year) return "#94a3b8";
-  if (year >= 2020) return "#f43f5e";
-  if (year >= 2015) return "#f97316";
-  if (year >= 2010) return "#eab308";
-  if (year >= 2000) return "#22c55e";
-  if (year >= 1990) return "#06b6d4";
-  return "#8b5cf6";
-}
 
 /* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
    Main list inner component
@@ -1144,7 +1136,7 @@ function ListInner() {
                                   ) : (
                                     <span
                                       className="block size-2 rounded-full"
-                                      style={{ background: yearDotColor(year) }}
+                                      style={{ background: yearColor(year) }}
                                       title={
                                         year ? String(year) : "Unknown year"
                                       }
@@ -1489,15 +1481,7 @@ function ListInner() {
                   </div>
                   {/* Legend */}
                   <div className="flex items-center gap-3 flex-wrap mt-3 px-1">
-                    {[
-                      { label: "Saved paper", color: "#6366f1" },
-                      { label: "2020+", color: "#f43f5e" },
-                      { label: "2015–19", color: "#f97316" },
-                      { label: "2010–14", color: "#eab308" },
-                      { label: "2000–09", color: "#22c55e" },
-                      { label: "1990–99", color: "#06b6d4" },
-                      { label: "Pre-1990", color: "#8b5cf6" },
-                    ].map(({ label, color }) => (
+                    {YEAR_LEGEND.map(({ label, color }) => (
                       <span
                         key={label}
                         className="flex items-center gap-1.5 text-[11px] text-muted-foreground"

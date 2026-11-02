@@ -9,7 +9,8 @@ import {
 } from "@phosphor-icons/react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { type Network, nodeColor } from "@/lib/network";
+import type { Network } from "@/lib/network";
+import { nodeColor, YEAR_LEGEND } from "@/lib/year-color";
 import { openAlexIdToShort } from "@/lib/openalex";
 
 interface SimNode {
@@ -35,15 +36,6 @@ function truncate(s: string, n: number) {
   return s.length > n ? s.slice(0, n - 1) + "…" : s;
 }
 
-const YEAR_LEGEND: { label: string; color: string }[] = [
-  { label: "Saved paper", color: "#6366f1" },
-  { label: "2020+", color: "#f43f5e" },
-  { label: "2015–19", color: "#f97316" },
-  { label: "2010–14", color: "#eab308" },
-  { label: "2000–09", color: "#22c55e" },
-  { label: "1990–99", color: "#06b6d4" },
-  { label: "Pre-1990", color: "#8b5cf6" },
-];
 
 /**
  * Fruchterman–Reingold force layout followed by collision resolution, so
@@ -632,7 +624,7 @@ export function NetworkGraph({
                     <circle
                       r={n.r + 8}
                       fill="none"
-                      stroke={color}
+                      style={{ stroke: color }}
                       strokeWidth={1.5}
                       strokeOpacity={0.35}
                     />
@@ -642,7 +634,7 @@ export function NetworkGraph({
                     <circle
                       r={n.r + 5}
                       fill="none"
-                      stroke={color}
+                      style={{ stroke: color }}
                       strokeWidth={2}
                       strokeOpacity={0.7}
                     />
@@ -651,7 +643,6 @@ export function NetworkGraph({
                   {/* Main circle */}
                   <circle
                     r={n.r}
-                    fill={color}
                     fillOpacity={
                       active
                         ? 1
@@ -665,7 +656,7 @@ export function NetworkGraph({
                     strokeDasharray={n.isSecondary ? "2,2" : undefined}
                     strokeOpacity={n.isSecondary ? 0.45 : undefined}
                     filter={active || n.isSeed ? "url(#glow)" : undefined}
-                    style={{ transition: "r 0.15s, fill-opacity 0.15s" }}
+                    style={{ fill: color, transition: "r 0.15s, fill-opacity 0.15s" }}
                   />
 
                   {/* White inner dot for seed papers */}
@@ -693,8 +684,11 @@ export function NetworkGraph({
                         textAnchor="middle"
                         fontSize={9}
                         fontWeight={n.isSeed ? 700 : 600}
-                        fill={color}
-                        opacity={active ? 1 : 0.85}
+                        style={{
+                          fill: n.isSeed || active
+                            ? "var(--foreground)"
+                            : "var(--muted-foreground)",
+                        }}
                       >
                         {labelText}
                       </text>
@@ -733,16 +727,16 @@ export function NetworkGraph({
                   width={4}
                   height={hovered.isSeed ? 72 : 62}
                   rx={10}
-                  fill={color}
+                  style={{ fill: color }}
                 />
                 <rect
                   width={4}
                   height={hovered.isSeed ? 72 : 62}
                   x={0}
                   rx={0}
-                  fill={color}
+                  style={{ fill: color }}
                 />
-                <rect width={4} height={4} x={0} y={58} fill={color} />
+                <rect width={4} height={4} x={0} y={58} style={{ fill: color }} />
 
                 <foreignObject x={14} y={10} width={224} height={58}>
                   <div
@@ -767,7 +761,7 @@ export function NetworkGraph({
                     {hovered.isSeed && (
                       <div
                         style={{
-                          color,
+                          color: "var(--foreground)",
                           fontSize: 9,
                           fontWeight: 700,
                           marginTop: 4,

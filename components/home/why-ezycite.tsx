@@ -31,13 +31,22 @@ const REASONS = [
 
 export function WhyEzyCite() {
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-16 gap-y-10">
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 lg:gap-5">
       {REASONS.map(({ icon: Icon, title, desc, note }) => (
-        <div key={title} className="flex flex-col gap-2">
-          <Icon className="size-6 text-primary/80 mb-1" />
-          <h3 className="text-[16px] font-bold text-foreground">{title}</h3>
-          <p className="text-[13px] text-muted-foreground leading-relaxed">{desc}</p>
-          <p className="text-[11px] text-muted-foreground/50 font-medium mt-1">{note}</p>
+        <div
+          key={title}
+          className="flex gap-4 rounded-2xl border border-border bg-card p-6 shadow-soft"
+        >
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground">
+            <Icon className="size-5" weight="duotone" />
+          </span>
+          <div className="flex min-w-0 flex-col gap-2">
+            <h3 className="text-[16px] font-bold text-foreground">{title}</h3>
+            <p className="text-[13.5px] text-muted-foreground leading-relaxed">{desc}</p>
+            <p className="mt-1 self-start rounded-full bg-muted px-2.5 py-1 text-[11.5px] font-medium text-muted-foreground">
+              {note}
+            </p>
+          </div>
         </div>
       ))}
     </div>
