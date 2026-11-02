@@ -140,17 +140,6 @@ export const crossAnalysisCache = pgTable("cross_analysis_cache", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
-export const apiTokens = pgTable("api_tokens", {
-  id: text("id").primaryKey(),             // random token prefix (first 8 chars, for display)
-  token: text("token").notNull().unique(), // SHA-256 hashed token stored here
-  userId: text("user_id")
-    .notNull()
-    .references(() => user.id, { onDelete: "cascade" }),
-  label: text("label").notNull().default("Google Docs Add-on"),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  lastUsedAt: timestamp("last_used_at"),
-}, (t) => [index("api_tokens_user_id_idx").on(t.userId)]);
-
 export const sharedLinks = pgTable("shared_links", {
   id: text("id").primaryKey(), // random token
   collectionId: text("collection_id")

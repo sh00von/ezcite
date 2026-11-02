@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
-const PROTECTED_PATHS = ["/settings", "/library"];
+const PROTECTED_PATHS = ["/library"];
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;

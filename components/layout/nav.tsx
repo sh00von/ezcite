@@ -8,8 +8,6 @@ import {
   Sun,
   ArrowLineLeft,
   ArrowLineRight,
-  GearSix,
-  FileDoc,
   type IconWeight,
 } from "@phosphor-icons/react";
 import Image from "next/image";
@@ -27,8 +25,6 @@ import { useSession } from "@/lib/auth/client";
 const NAV_ITEMS = [
   { href: "/search", label: "Research", icon: MagnifyingGlass, requiresAuth: false },
   { href: "/library", label: "Library", icon: ListBullets, requiresAuth: true },
-  { href: "/google-docs-addon", label: "Write & Cite", icon: FileDoc, requiresAuth: false },
-  { href: "/settings", label: "Settings", icon: GearSix, requiresAuth: true },
 ];
 
 // ─── Sidebar row — consistent icon+label layout ───────────────────────────────
@@ -140,7 +136,7 @@ function MobileNav({
         {/* Right controls */}
         <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
           <nav className="flex items-center gap-0.5 sm:gap-1">
-            {NAV_ITEMS.filter((item) => item.href !== "/settings").map(({ href, label, icon: Icon, requiresAuth }) => {
+            {NAV_ITEMS.map(({ href, label, icon: Icon, requiresAuth }) => {
               const active = pathname.startsWith(href) || (href === "/search" && pathname === "/");
               const iconWeight: IconWeight = active ? "fill" : "regular";
               const showLock = requiresAuth && !session && !active;

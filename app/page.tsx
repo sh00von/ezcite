@@ -2,7 +2,6 @@ import { SearchHero } from "@/components/home/search-hero";
 import { FaqList } from "@/components/home/faq-list";
 import { FeaturesGrid } from "@/components/home/features-grid";
 import { WorkflowSteps } from "@/components/home/workflow-steps";
-import { DocsSpotlight } from "@/components/home/docs-spotlight";
 import { WhyEzyCite } from "@/components/home/why-ezycite";
 import Link from "next/link";
 
@@ -63,13 +62,6 @@ export default function HomePage() {
           </p>
           <FeaturesGrid />
         </div>
-      </section>
-
-      {/* ═══════════════════════════════════
-          GOOGLE DOCS SPOTLIGHT
-          ═══════════════════════════════════ */}
-      <section className="border-t border-border">
-        <DocsSpotlight />
       </section>
 
       {/* ═══════════════════════════════════

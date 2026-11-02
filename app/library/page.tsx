@@ -6,7 +6,6 @@ import {
   BookOpen,
   ChartBar,
   CheckCircle,
-  FileDoc,
   Lightning,
   MagnifyingGlass,
   NotePencil,
@@ -858,24 +857,6 @@ function ListInner() {
 
               {/* Saved Papers section */}
               <div>
-                {/* Google Docs add-on hint */}
-                {activePapers.length > 0 && (
-                  <div className="mb-4 flex items-center gap-3 rounded-xl border border-primary/25 bg-primary/[0.05] px-4 py-3">
-                    <FileDoc className="size-5 text-primary shrink-0" />
-                    <p className="flex-1 text-[13px] text-foreground leading-relaxed">
-                      <span className="font-semibold">New:</span> Cite these
-                      papers directly in Google Docs — insert citations at your
-                      cursor with an auto-updating bibliography.{" "}
-                      <Link
-                        href="/google-docs-addon"
-                        className="font-medium text-primary hover:underline whitespace-nowrap"
-                      >
-                        Set up the add-on →
-                      </Link>
-                    </p>
-                  </div>
-                )}
-
                 {/* Section header */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-0 pt-2 pb-3">
                   <div>
@@ -1390,12 +1371,6 @@ function ListInner() {
 
                     {/* Footer actions */}
                     <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2 border-t border-border pt-3 mt-2">
-                      <Link
-                        href="/google-docs-addon"
-                        className="text-xs text-muted-foreground hover:text-primary transition-colors"
-                      >
-                        Or cite directly in Google Docs →
-                      </Link>
                       <div className="flex justify-end items-center gap-2">
                         {!isUrlShared && (
                           <button

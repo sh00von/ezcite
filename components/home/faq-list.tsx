@@ -18,7 +18,7 @@ const FAQS = [
   },
   {
     q: "What citation formats does EzyCite support?",
-    a: "EzyCite exports references in APA, MLA, Chicago, BibTeX, and RIS formats. The Google Docs add-on supports APA, MLA, Chicago, IEEE, and BibTeX with automatic in-text citation insertion and bibliography formatting.",
+    a: "EzyCite exports references in APA, MLA, Chicago, BibTeX, and RIS formats.",
   },
   {
     q: "Is my library saved if I close the browser?",
@@ -29,16 +29,12 @@ const FAQS = [
     a: "When you save papers to your library, EzyCite builds an interactive graph showing how your papers reference each other. Papers cited widely within your library appear as larger nodes — these are the backbone papers of your research area. Click any node to open that paper. It's the fastest way to understand the structure of a field you're new to.",
   },
   {
-    q: "How does the Google Docs add-on work?",
-    a: "Install the EzyCite add-on from the Google Workspace Marketplace (free). Open it in any Google Doc, sign in with the same Google account, and your EzyCite library appears in a sidebar. Place your cursor where you want a citation, click the paper, and EzyCite inserts the formatted in-text citation and updates the bibliography automatically.",
-  },
-  {
     q: "What does the AI Quick Breakdown do?",
     a: "When you open any paper in EzyCite, there's a 'Quick Breakdown' button. Click it for a structured summary: what's new (Contribution), how they did it (Method), what they found (Result), and what's missing (Limitation). Generated once and cached — so the same paper is instant for everyone after the first time. Requires a free account, limited to 10 per day.",
   },
   {
     q: "Is EzyCite free?",
-    a: "Yes, completely free — no premium tier, no storage limits, no paywalls. EzyCite is powered by OpenAlex, the world's largest open scholarly database. All features including search, personal library, citation networks, AI summaries, exports, and the Google Docs add-on are free. AI summaries require a free Google sign-in and are limited to 10 per day per user.",
+    a: "Yes, completely free — no premium tier, no storage limits, no paywalls. EzyCite is powered by OpenAlex, the world's largest open scholarly database. All features including search, personal library, citation networks, AI summaries, and exports are free. AI summaries require a free Google sign-in and are limited to 10 per day per user.",
   },
 ];
 

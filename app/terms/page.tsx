@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "Terms of Service",
-  description: "Terms of service for using EzyCite and the EzyCite Google Docs add-on.",
+  description: "Terms of service for using EzyCite.",
 };
 
 export default function TermsPage() {
@@ -16,8 +16,7 @@ export default function TermsPage() {
         <section>
           <h2 className="text-lg font-semibold mb-2">1. Acceptance of terms</h2>
           <p className="text-muted-foreground">
-            By using EzyCite at ezycite.vercel.app or the EzyCite Google Docs add-on
-            (together, the &quot;Service&quot;), you agree to these terms. If you do not agree,
+            By using EzyCite at ezycite.vercel.app (the &quot;Service&quot;), you agree to these terms. If you do not agree,
             do not use the Service.
           </p>
         </section>
@@ -26,7 +25,7 @@ export default function TermsPage() {
           <h2 className="text-lg font-semibold mb-2">2. The service</h2>
           <p className="text-muted-foreground">
             EzyCite is a free tool for searching scholarly literature, organizing a paper library,
-            building citation networks, and inserting citations into Google Docs. Scholarly
+            and building citation networks. Scholarly
             metadata is provided by{" "}
             <a
               href="https://openalex.org"

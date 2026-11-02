@@ -4,14 +4,14 @@ import Link from "next/link";
 
 export const metadata: Metadata = {
   title: "Contact & Support",
-  description: "Get help with EzyCite or the EzyCite Google Docs add-on.",
+  description: "Get help with EzyCite.",
 };
 
 const CHANNELS = [
   {
     icon: EnvelopeSimple,
     title: "Email support",
-    body: "For bug reports, add-on issues, account questions, or data deletion requests.",
+    body: "For bug reports, account questions, or data deletion requests.",
     action: { label: "authryai@gmail.com", href: "mailto:authryai@gmail.com" },
   },
   {
@@ -19,27 +19,6 @@ const CHANNELS = [
     title: "Help center",
     body: "Guides for searching papers, building your library, and using the citation graph.",
     action: { label: "Visit Help", href: "/help" },
-  },
-];
-
-const COMMON_ISSUES = [
-  {
-    title: '"Invalid token"',
-    body: (
-      <>
-        Generate a fresh token in{" "}
-        <Link href="/settings" className="text-primary hover:underline">Settings</Link>{" "}
-        and paste it again. Tokens are shown only once.
-      </>
-    ),
-  },
-  {
-    title: "Citation not inserting",
-    body: "Click inside your document to place the cursor before clicking Cite.",
-  },
-  {
-    title: "Sidebar not appearing",
-    body: "Refresh the document, then open it from the Extensions menu.",
   },
 ];
 
@@ -54,7 +33,7 @@ export default function ContactPage() {
             Contact &amp; Support
           </h1>
           <p className="text-[15px] text-muted-foreground">
-            Questions about EzyCite or the Google Docs add-on? We usually reply within 1–2 days.
+            Questions about EzyCite? We usually reply within 1–2 days.
           </p>
         </div>
       </section>
@@ -84,20 +63,6 @@ export default function ContactPage() {
           ))}
         </div>
 
-        {/* ── Common issues ── */}
-        <div>
-          <p className="text-[11px] font-bold text-muted-foreground uppercase tracking-[0.15em] mb-6">
-            Google Docs Add-on — Common Issues
-          </p>
-          <div className="grid gap-4 sm:grid-cols-3">
-            {COMMON_ISSUES.map((item) => (
-              <div key={item.title} className="rounded-xl border border-border bg-card/40 p-5">
-                <h3 className="text-[13px] font-bold text-foreground mb-2">{item.title}</h3>
-                <p className="text-[13px] text-muted-foreground leading-relaxed">{item.body}</p>
-              </div>
-            ))}
-          </div>
-        </div>
       </div>
     </div>
   );
