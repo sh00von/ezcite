@@ -46,8 +46,8 @@ export function AutoTagPreview({ results, onConfirm, onClose }: AutoTagPreviewPr
   const totalNewTags = results.reduce((acc, r) => acc + r.suggestedTags.length, 0);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40 backdrop-blur-sm p-4">
-      <div className="w-full max-w-lg rounded-2xl border border-border bg-background shadow-2xl flex flex-col" style={{ maxHeight: "min(600px, 85vh)" }}>
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-foreground/35 p-4">
+      <div className="w-full max-w-lg rounded-2xl border border-border bg-background shadow-overlay flex flex-col" style={{ maxHeight: "min(600px, 85vh)" }}>
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-border shrink-0">
           <div className="flex items-center gap-2">

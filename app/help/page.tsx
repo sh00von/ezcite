@@ -160,7 +160,7 @@ export default function HelpPage() {
         <div className="mt-14 flex flex-col sm:flex-row gap-3">
           <Link
             href="/"
-            className="rounded-full bg-primary px-6 py-3 text-[14px] font-semibold text-primary-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md text-center"
+            className="rounded-full bg-primary px-6 py-3 text-[14px] font-semibold text-primary-foreground transition-all text-center"
           >
             Start searching
           </Link>

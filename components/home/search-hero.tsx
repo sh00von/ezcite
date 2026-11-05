@@ -88,7 +88,7 @@ export function SearchHero() {
       )}
 
       <form onSubmit={handleSearch} className="mt-10 w-full max-w-3xl text-left">
-        <div className="relative overflow-visible rounded-2xl border border-border bg-card shadow-raised transition-[border-color,box-shadow] focus-within:border-primary/50 focus-within:ring-4 focus-within:ring-ring/25">
+        <div className="relative overflow-visible rounded-xl border border-border bg-card transition-[border-color,box-shadow] focus-within:border-primary/50 focus-within:ring-4 focus-within:ring-ring/25">
           {/* Input Row */}
           <div className="relative">
             <div className="flex items-center">
@@ -167,7 +167,7 @@ export function SearchHero() {
                 </button>
 
                 {aiMenuOpen && (
-                  <div className="absolute right-0 top-full mt-2 w-72 max-w-[calc(100vw-2rem)] rounded-xl border border-border bg-card p-1.5 shadow-xl z-50">
+                  <div className="absolute right-0 top-full mt-2 w-72 max-w-[calc(100vw-2rem)] rounded-xl border border-border bg-card p-1.5 shadow-overlay z-50">
                     <button
                       type="button"
                       onClick={() => { setAiModeAndPersist(false); setAiMenuOpen(false); }}

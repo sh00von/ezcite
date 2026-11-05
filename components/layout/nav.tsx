@@ -151,14 +151,9 @@ function MobileNav({
                 >
                   <Icon weight={iconWeight} className="size-4" />
                   <span className="hidden sm:inline">{label}</span>
-                  {href === "/library" && mounted && (
-                    <span className={cn(
-                      "ml-0.5 flex items-center justify-center rounded-full text-[9px] font-bold transition-colors",
-                      count === 0
-                        ? "px-1.5 py-0.5 bg-muted text-muted-foreground border border-border"
-                        : "size-4 bg-primary text-primary-foreground",
-                    )}>
-                      {count === 0 ? "new" : count}
+                  {href === "/library" && mounted && count > 0 && (
+                    <span className="ml-0.5 flex size-4 items-center justify-center rounded-full bg-primary text-[9px] font-bold text-primary-foreground">
+                      {count}
                     </span>
                   )}
                   {showLock && (
@@ -212,8 +207,12 @@ function DesktopSidebar({ authButton }: { authButton?: React.ReactNode }) {
               key={href}
               href={href}
               title={collapsed ? label : undefined}
+              aria-current={active ? "page" : undefined}
               className={cn(
-                "relative flex items-center gap-3 rounded-md px-3 py-2.5 text-[13px] font-medium transition-all duration-150 whitespace-nowrap",
+                "relative flex rounded-md font-medium transition-colors duration-150 whitespace-nowrap",
+                collapsed
+                  ? "flex-col items-center gap-1 px-1 py-2 text-[10px]"
+                  : "items-center gap-3 px-3 py-2.5 text-[13px]",
                 active
                   ? "bg-primary/10 text-primary"
                   : "text-muted-foreground hover:text-foreground hover:bg-muted/60",
@@ -222,25 +221,14 @@ function DesktopSidebar({ authButton }: { authButton?: React.ReactNode }) {
               {/* Icon with badge overlay */}
               <span className="relative shrink-0">
                 <Icon weight={iconWeight} className="size-4" />
-                {href === "/library" && mounted && (
-                  <span className={cn(
-                    "absolute -top-1.5 -right-1.5 flex items-center justify-center rounded-full text-[8px] font-bold leading-none",
-                    count === 0
-                      ? "min-w-[14px] h-[14px] px-[3px] bg-muted text-muted-foreground border border-border"
-                      : "min-w-[14px] h-[14px] px-[3px] bg-primary text-primary-foreground",
-                  )}>
-                    {count === 0 ? "new" : count}
+                {href === "/library" && mounted && collapsed && count > 0 && (
+                  <span className="absolute -top-1.5 -right-2 flex h-[14px] min-w-[14px] items-center justify-center rounded-full bg-primary px-[3px] text-[8px] font-bold leading-none text-primary-foreground">
+                    {count}
                   </span>
                 )}
               </span>
-              <span
-                className={cn(
-                  "transition-[opacity,transform] duration-150",
-                  collapsed ? "opacity-0 -translate-x-1 pointer-events-none select-none w-0 overflow-hidden" : "opacity-100 translate-x-0",
-                )}
-              >
-                {label}
-              </span>
+              {/* Collapsed: compact rail label under the icon. Expanded: full label. */}
+              <span className={collapsed ? "leading-none" : undefined}>{label}</span>
               {/* Inline count badge (expanded only, complements icon badge) */}
               {href === "/library" && !collapsed && mounted && count > 0 && (
                 <span className="ml-auto flex size-4 items-center justify-center rounded-full bg-primary text-[9px] font-bold text-primary-foreground shrink-0">

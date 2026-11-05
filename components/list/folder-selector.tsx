@@ -47,7 +47,7 @@ export function FolderSelector() {
       </button>
 
       {open && (
-        <div className="absolute right-0 md:left-0 top-full mt-2 w-64 rounded-xl border border-border bg-popover p-1 shadow-lg z-50">
+        <div className="absolute right-0 md:left-0 top-full mt-2 w-64 rounded-xl border border-border bg-popover p-1 shadow-overlay z-50">
           <div className="max-h-[300px] overflow-y-auto p-1 space-y-0.5">
             {collections.map((col) => (
               <div key={col.id}>

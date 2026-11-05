@@ -6,7 +6,9 @@ import {
   BookmarkSimple,
   Upload,
   UsersThree,
+  ArrowRight,
 } from "@phosphor-icons/react";
+import Link from "next/link";
 
 const FEATURES = [
   {
@@ -42,15 +44,33 @@ export function FeaturesGrid() {
       {FEATURES.map(({ icon: Icon, title, desc }) => (
         <div
           key={title}
-          className="lift flex flex-col gap-2.5 rounded-2xl border border-border bg-card p-6 shadow-soft hover:border-primary/30"
+          className="lift flex gap-4 rounded-xl border border-border bg-card p-4 sm:flex-col sm:gap-3.5 sm:p-6"
         >
-          <span className="mb-1 flex size-10 items-center justify-center rounded-xl bg-accent text-accent-foreground">
-            <Icon className="size-5" weight="duotone" />
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground">
+            <Icon className="size-5" weight="fill" />
           </span>
-          <h3 className="text-[15px] font-bold text-foreground">{title}</h3>
-          <p className="text-[13.5px] text-muted-foreground leading-relaxed">{desc}</p>
+          <div className="min-w-0">
+            <h3 className="text-[15px] font-bold text-foreground">{title}</h3>
+            <p className="mt-1 sm:mt-2 text-[13.5px] text-muted-foreground leading-relaxed">{desc}</p>
+          </div>
         </div>
       ))}
+      {/* Completes the 3×2 grid and gives readers the obvious next step. */}
+      <Link
+        href="/search"
+        className="group flex flex-col justify-between gap-6 rounded-xl bg-primary p-6 text-primary-foreground transition-colors hover:bg-primary/90"
+      >
+        <div>
+          <h3 className="text-[15px] font-bold">Try it now — free</h3>
+          <p className="mt-2 text-[13.5px] leading-relaxed opacity-85">
+            No account needed to search, save papers, and export references.
+          </p>
+        </div>
+        <span className="inline-flex items-center gap-1.5 text-[14px] font-semibold">
+          Start searching
+          <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" weight="bold" />
+        </span>
+      </Link>
     </div>
   );
 }

@@ -35,18 +35,26 @@ export function WorkflowSteps() {
       {STEPS.map(({ step, icon: Icon, title, desc }) => (
         <li
           key={step}
-          className="relative flex flex-col gap-3 rounded-2xl border border-border bg-card p-5 shadow-soft"
+          className="flex gap-4 rounded-xl border border-border bg-card p-4 sm:flex-col sm:gap-3 sm:p-5"
         >
-          <div className="flex items-center justify-between">
-            <span className="flex size-11 items-center justify-center rounded-xl bg-accent text-accent-foreground">
-              <Icon className="size-5" weight="duotone" />
+          {/* Phones: compact row (icon | text). sm+: stacked card. */}
+          <div className="flex shrink-0 items-start justify-between sm:items-center">
+            <span className="flex size-10 sm:size-11 items-center justify-center rounded-xl bg-accent text-accent-foreground">
+              <Icon className="size-5" weight="fill" />
             </span>
-            <span className="font-heading text-[13px] font-bold tabular-nums text-muted-foreground">
+            <span className="hidden sm:inline font-heading text-[13px] font-bold tabular-nums text-muted-foreground">
               {step}
             </span>
           </div>
-          <h3 className="mt-1 text-[16px] font-bold text-foreground">{title}</h3>
-          <p className="text-[13.5px] text-muted-foreground leading-relaxed">{desc}</p>
+          <div className="min-w-0">
+            <h3 className="text-[15px] sm:mt-1 sm:text-[16px] font-bold text-foreground">
+              <span className="mr-1.5 font-heading text-[12px] tabular-nums text-muted-foreground sm:hidden">
+                {step}
+              </span>
+              {title}
+            </h3>
+            <p className="mt-1 sm:mt-2 text-[13.5px] text-muted-foreground leading-relaxed">{desc}</p>
+          </div>
         </li>
       ))}
     </ol>

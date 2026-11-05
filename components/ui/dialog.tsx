@@ -40,7 +40,7 @@ export function Dialog({
 
   return (
     <div
-      className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-foreground/20 backdrop-blur-sm animate-in fade-in duration-150"
+      className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-foreground/35 animate-in fade-in duration-150"
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
       <div

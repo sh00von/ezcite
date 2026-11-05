@@ -54,7 +54,7 @@ export function CitationCopyButton({ work }: { work: Work }) {
       </button>
 
       {open && (
-        <div className="absolute right-0 top-full mt-1 z-50 w-36 rounded-xl border border-border bg-popover shadow-lg p-1">
+        <div className="absolute right-0 top-full mt-1 z-50 w-36 rounded-xl border border-border bg-popover shadow-overlay p-1">
           {FORMATS.map(({ key, label }) => (
             <button
               key={key}

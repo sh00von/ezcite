@@ -112,7 +112,7 @@ export function UserMenu({ name, sidebarCollapsed }: { name: string; sidebarColl
 
         {open && (
           <div className={cn(
-            "absolute z-50 min-w-[160px] rounded-xl border border-border bg-background shadow-lg py-1",
+            "absolute z-50 min-w-[160px] rounded-xl border border-border bg-background shadow-overlay py-1",
             collapsed
               ? "left-full bottom-0 ml-2"
               : "bottom-full left-0 mb-1 w-full"
@@ -150,7 +150,7 @@ export function UserMenu({ name, sidebarCollapsed }: { name: string; sidebarColl
       </button>
 
       {open && (
-        <div className="absolute right-0 top-10 z-50 min-w-[160px] rounded-xl border border-border bg-background shadow-lg py-1">
+        <div className="absolute right-0 top-10 z-50 min-w-[160px] rounded-xl border border-border bg-background shadow-overlay py-1">
           <div className="px-3 py-2 border-b border-border">
             <p className="text-[13px] font-medium truncate">{name}</p>
           </div>

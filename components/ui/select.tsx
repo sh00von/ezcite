@@ -55,7 +55,7 @@ export function Select({
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
           <div
             className={cn(
-              "absolute z-50 mt-2 min-w-[190px] rounded-xl border border-border bg-card p-1.5 shadow-xl",
+              "absolute z-50 mt-2 min-w-[190px] rounded-xl border border-border bg-card p-1.5 shadow-overlay",
               align === "right" ? "right-0" : "left-0",
             )}
           >

@@ -357,7 +357,7 @@ export function NetworkGraph({
   );
 
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-border bg-[#fafafa] dark:bg-[#0f0f11] h-full w-full">
+    <div className="relative overflow-hidden rounded-xl border border-border bg-[#fafafa] dark:bg-[#0f0f11] h-full w-full">
       {/* ── Toolbar ── */}
       <div className="absolute left-3 top-3 z-10 flex items-center gap-1 select-none">
         <button
@@ -414,7 +414,7 @@ export function NetworkGraph({
 
       {/* ── Legend ── */}
       {showLegend && (
-        <div className="hidden sm:block absolute left-3 right-3 sm:left-auto sm:right-3 top-3 z-10 sm:w-[290px] rounded-xl border border-border bg-card/90 backdrop-blur px-3 py-2.5 select-none shadow-md">
+        <div className="hidden sm:block absolute left-3 right-3 sm:left-auto sm:right-3 top-3 z-10 sm:w-[290px] rounded-xl border border-border bg-card px-3 py-2.5 select-none">
           <div className="flex items-center justify-between mb-2">
             <span className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground">
               Year published
@@ -720,7 +720,7 @@ export function NetworkGraph({
                   fill="var(--card)"
                   stroke="var(--border)"
                   strokeWidth={1}
-                  style={{ filter: "drop-shadow(0 6px 20px rgba(0,0,0,0.15))" }}
+                  style={{ filter: "drop-shadow(0 8px 16px rgba(22,24,29,0.12))" }}
                 />
                 {/* color accent bar */}
                 <rect

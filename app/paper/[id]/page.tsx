@@ -436,7 +436,7 @@ export default function PaperDetailPage({
 
         {/* Sticky meta sidebar */}
         <aside className="lg:sticky lg:top-24 h-fit">
-          <div className="rounded-2xl border border-border bg-card p-4 flex flex-col gap-4">
+          <div className="rounded-xl border border-border bg-card p-4 flex flex-col gap-4">
             {/* Access badge */}
             <div>
               {isOA ? (
@@ -505,7 +505,7 @@ export default function PaperDetailPage({
           )}
 
           {/* Quick Breakdown */}
-          <div className="mt-4 rounded-2xl border border-border bg-card p-4">
+          <div className="mt-4 rounded-xl border border-border bg-card p-4">
             <h3 className="mb-3 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               <Sparkle className="size-3.5" weight="fill" /> Quick Breakdown
             </h3>
