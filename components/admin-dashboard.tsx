@@ -446,7 +446,7 @@ function AdminHeader({ tab }: { tab: string }) {
   const { theme, toggle } = useTheme();
 
   return (
-    <header className="sticky top-0 z-10 flex h-14 items-center justify-between gap-4 border-b border-border bg-background/95 backdrop-blur-sm px-4 sm:px-6">
+    <header className="sticky top-0 z-10 flex h-14 items-center justify-between gap-4 border-b border-border bg-background px-4 sm:px-6">
       <div className="flex items-center gap-3 min-w-0">
         <SidebarTrigger className="-ml-1 shrink-0" />
         <div className="h-4 w-px bg-border shrink-0" />

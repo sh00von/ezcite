@@ -47,19 +47,9 @@ export default function HomePage() {
   return (
     <div className="bg-background">
       {/* ── Hero ── */}
-      <section className="relative isolate overflow-hidden">
-        {/* Decorative backdrop: brand glow + faint dot grid, faded at the edges */}
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 -z-10 [background:radial-gradient(60%_55%_at_50%_0%,color-mix(in_srgb,var(--primary)_14%,transparent),transparent_70%)]"
-        />
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 -z-10 opacity-60 [background-image:radial-gradient(color-mix(in_srgb,var(--foreground)_14%,transparent)_1px,transparent_1px)] [background-size:22px_22px] [mask-image:radial-gradient(70%_60%_at_50%_30%,black,transparent)]"
-        />
-
+      <section>
         <div className="mx-auto max-w-6xl px-4 sm:px-6 pb-16 sm:pb-24 pt-12 sm:pt-20 flex flex-col items-center text-center">
-          <p className="mb-6 inline-flex items-center gap-2 rounded-full border border-border bg-card/80 px-3.5 py-1.5 text-[12px] font-medium text-muted-foreground shadow-soft backdrop-blur">
+          <p className="mb-6 inline-flex items-center gap-2 rounded-full bg-accent px-3.5 py-1.5 text-[12px] font-semibold text-accent-foreground">
             <span className="size-1.5 rounded-full bg-saved" />
             Free · No installation · Powered by OpenAlex
           </p>
@@ -77,9 +67,9 @@ export default function HomePage() {
 
           <SearchHero />
 
-          <dl className="mt-12 grid w-full max-w-xl grid-cols-3 divide-x divide-border rounded-2xl border border-border bg-card/70 shadow-soft backdrop-blur">
+          <dl className="mt-12 grid w-full max-w-xl grid-cols-3 gap-2 sm:gap-3">
             {TRUST.map((t) => (
-              <div key={t.label} className="px-3 py-4">
+              <div key={t.label} className="rounded-xl bg-muted px-3 py-4">
                 <dt className="sr-only">{t.label}</dt>
                 <dd className="font-heading text-xl sm:text-2xl font-extrabold tracking-tight text-foreground">
                   {t.value}
@@ -94,7 +84,7 @@ export default function HomePage() {
       </section>
 
       {/* ── Workflow ── */}
-      <section className="border-t border-border bg-card/40">
+      <section className="border-t border-border bg-muted/60">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 py-16 sm:py-24">
           <SectionHeading
             eyebrow="How it works"
@@ -120,7 +110,7 @@ export default function HomePage() {
       </section>
 
       {/* ── Why ── */}
-      <section className="border-t border-border bg-card/40">
+      <section className="border-t border-border bg-muted/60">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 py-16 sm:py-24">
           <SectionHeading
             eyebrow="Why EzyCite"
@@ -159,11 +149,7 @@ export default function HomePage() {
 
       {/* ── Closing CTA ── */}
       <section className="px-4 sm:px-6 pb-16 sm:pb-24">
-        <div className="relative isolate mx-auto max-w-6xl overflow-hidden rounded-3xl bg-primary px-6 py-14 sm:py-16 text-center text-primary-foreground shadow-raised">
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-0 -z-10 opacity-25 [background-image:radial-gradient(currentColor_1px,transparent_1px)] [background-size:20px_20px] [mask-image:radial-gradient(60%_80%_at_50%_0%,black,transparent)]"
-          />
+        <div className="mx-auto max-w-6xl rounded-2xl bg-primary px-6 py-14 sm:py-16 text-center text-primary-foreground">
           <h2 className="font-heading text-2xl sm:text-[2rem] font-extrabold tracking-tight text-balance">
             Ready to manage your research?
           </h2>

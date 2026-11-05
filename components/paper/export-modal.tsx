@@ -93,7 +93,7 @@ export function ExportModal({ work, open, onClose }: ExportModalProps) {
                 onClick={() => setFormat(opt.value)}
                 className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-all ${
                   format === opt.value
-                    ? "bg-primary text-primary-foreground font-bold shadow-sm"
+                    ? "bg-primary text-primary-foreground font-bold"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >

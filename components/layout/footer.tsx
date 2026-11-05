@@ -47,16 +47,12 @@ export function Footer() {
   return (
     <footer
       className={cn(
-        "relative border-t border-border overflow-hidden bg-background",
+        "relative border-t border-border bg-muted/50",
         "transition-[margin-left] duration-200 ease-in-out",
         collapsed ? "lg:ml-[56px]" : "lg:ml-[220px]",
         fabVisible && "pb-[56px]",
       )}
     >
-      {/* Decorative background elements */}
-      <div className="absolute top-0 left-1/4 w-96 h-96 bg-primary/10 rounded-full blur-[120px] -translate-y-1/2 pointer-events-none" />
-      <div className="absolute top-0 right-1/4 w-96 h-96 bg-blue-500/10 rounded-full blur-[120px] -translate-y-1/2 pointer-events-none" />
-      
       <div className="relative mx-auto max-w-6xl px-4 sm:px-6 pt-16 pb-8">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-10 md:gap-6 justify-between border-b border-border/50 pb-12">
           {/* Brand & Mission */}

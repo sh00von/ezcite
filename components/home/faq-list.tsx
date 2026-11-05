@@ -66,7 +66,7 @@ function FAQ({ q, a }: { q: string; a: string }) {
 
 export function FaqList() {
   return (
-    <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-soft">
+    <div className="overflow-hidden rounded-xl border border-border bg-card">
       {FAQS.map((faq) => (
         <FAQ key={faq.q} q={faq.q} a={faq.a} />
       ))}

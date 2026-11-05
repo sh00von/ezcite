@@ -40,8 +40,7 @@
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
   --color-saved: var(--saved);
-  --shadow-soft: var(--shadow-sm);
-  --shadow-raised: var(--shadow-md);
+  --shadow-overlay: var(--elevation-overlay);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -52,7 +51,7 @@
 }
 
 /* ═══════════════════════════════════════════
-   EzyCite palette
+   EzyCite palette — flat, light-first
    Brand: indigo ink — scholarly and calm, distinct from generic link blue.
    Neutrals: warm paper (light) / blue-black slate (dark), never pure white
    on pure black. Every text pair meets WCAG AA (body ≥ 15:1, secondary ≥ 5.5:1).
@@ -64,7 +63,7 @@
    ═══════════════════════════════════════════ */
 :root {
   /* Surfaces */
-  --background: #f8f8f6;
+  --background: #ffffff;
   --foreground: #16181d;
   --card: #ffffff;
   --card-foreground: #16181d;
@@ -75,10 +74,10 @@
   --primary: #3f45c8;
   --primary-foreground: #ffffff;
 
-  --secondary: #f0efeb;
+  --secondary: #f4f4f1;
   --secondary-foreground: #16181d;
 
-  --muted: #f0efeb;
+  --muted: #f4f4f1;
   --muted-foreground: #5a5f6b;
 
   --accent: #ecedfd;
@@ -86,8 +85,8 @@
 
   --destructive: #c8312b;
 
-  --border: #e3e1dc;
-  --input: #cfccc5;
+  --border: #e5e3de;
+  --input: #d4d1ca;
   --ring: rgba(63, 69, 200, 0.35);
 
   /* Data */
@@ -107,20 +106,21 @@
   --chart-4: #b4417a;
   --chart-5: #6b7280;
 
-  --radius: 0.75rem;
+  --radius: 0.625rem;
 
-  /* Elevation (soft, tinted toward ink rather than pure black) */
-  --shadow-sm: 0 1px 2px rgba(22, 24, 29, 0.06), 0 1px 1px rgba(22, 24, 29, 0.04);
-  --shadow-md: 0 8px 24px -10px rgba(22, 24, 29, 0.16), 0 2px 6px -2px rgba(22, 24, 29, 0.06);
+  /* Flat design: surfaces are separated by borders and tints, never shadows.
+     The single elevation below is reserved for floating layers (menus,
+     dialogs, toasts, drawers) so they read as above the page. */
+  --elevation-overlay: 0 12px 32px -12px rgba(22, 24, 29, 0.22), 0 2px 6px -2px rgba(22, 24, 29, 0.08);
 
   /* Sidebar */
-  --sidebar: #ffffff;
+  --sidebar: #fbfbf9;
   --sidebar-foreground: #16181d;
   --sidebar-primary: #3f45c8;
   --sidebar-primary-foreground: #ffffff;
   --sidebar-accent: #ecedfd;
   --sidebar-accent-foreground: #3238a8;
-  --sidebar-border: #e3e1dc;
+  --sidebar-border: #e5e3de;
   --sidebar-ring: rgba(63, 69, 200, 0.35);
 }
 
@@ -168,8 +168,7 @@
   --chart-4: #e47aae;
   --chart-5: #9aa1b0;
 
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
-  --shadow-md: 0 10px 28px -10px rgba(0, 0, 0, 0.6), 0 2px 6px -2px rgba(0, 0, 0, 0.4);
+  --elevation-overlay: 0 16px 40px -12px rgba(0, 0, 0, 0.7), 0 2px 8px -2px rgba(0, 0, 0, 0.5);
 
   --sidebar: #151821;
   --sidebar-foreground: #e6e8ee;
@@ -247,24 +246,7 @@
     text-wrap: balance;
   }
 
-  .glass {
-    background: color-mix(in srgb, var(--background) 72%, transparent);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-  }
 
-  /* Material Design elevation shadows */
-  .elevation-1 {
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 1px 2px rgba(0, 0, 0, 0.24);
-  }
-
-  .elevation-2 {
-    box-shadow: 0 3px 6px rgba(0, 0, 0, 0.15), 0 2px 4px rgba(0, 0, 0, 0.12);
-  }
-
-  .elevation-4 {
-    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.15), 0 3px 6px rgba(0, 0, 0, 0.10);
-  }
 
   /* Material ripple accent — used on interactive surfaces */
   .material-focus {
@@ -341,16 +323,14 @@
     transform: scale(0.97);
   }
 
-  /* Card lift on hover (pointer devices only, so it never sticks on touch) */
+  /* Flat hover for clickable cards: border colour change only — no lift or
+     shadow. Pointer devices only, so it never sticks on touch. */
+  .lift {
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+  }
   @media (hover: hover) and (pointer: fine) {
-    .lift {
-      transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
-        box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1),
-        border-color 0.2s ease;
-    }
     .lift:hover {
-      transform: translateY(-3px);
-      box-shadow: var(--shadow-md);
+      border-color: color-mix(in srgb, var(--primary) 40%, var(--border));
     }
   }
 }

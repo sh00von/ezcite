@@ -63,7 +63,7 @@ function ExportMenu({ papers, name }: { papers: SavedPaper[]; name: string }) {
       {open && (
         <>
           <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
-          <div className="absolute right-0 z-20 mt-1 w-44 overflow-hidden rounded-lg border border-border bg-card shadow-lg">
+          <div className="absolute right-0 z-20 mt-1 w-44 overflow-hidden rounded-lg border border-border bg-card shadow-overlay">
             {(["bibtex", "ris", "markdown", "apa", "mla", "chicago"] as const).map((fmt) => (
               <button
                 key={fmt}

@@ -351,7 +351,7 @@ export function MindMap({ papers }: { papers: SavedPaper[] }) {
           ))}
       </div>
 
-      <div className="relative overflow-hidden rounded-2xl border border-border bg-gradient-to-br from-muted/30 to-background">
+      <div className="relative overflow-hidden rounded-xl border border-border bg-muted/40">
         <p className="sm:hidden text-[11px] text-muted-foreground text-center pt-2 pb-1 px-4">
           Tap a node to open the paper
         </p>
@@ -519,7 +519,6 @@ export function MindMap({ papers }: { papers: SavedPaper[] }) {
                 fill="white"
                 stroke="oklch(0.91 0.01 220)"
                 strokeWidth={1}
-                style={{ filter: "drop-shadow(0 2px 8px rgba(0,0,0,0.10))" }}
               />
               <foreignObject x={8} y={6} width={184} height={44}>
                 <div

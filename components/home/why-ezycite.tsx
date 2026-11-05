@@ -35,10 +35,10 @@ export function WhyEzyCite() {
       {REASONS.map(({ icon: Icon, title, desc, note }) => (
         <div
           key={title}
-          className="flex gap-4 rounded-2xl border border-border bg-card p-6 shadow-soft"
+          className="flex gap-4 rounded-xl border border-border bg-card p-4 sm:p-6"
         >
           <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground">
-            <Icon className="size-5" weight="duotone" />
+            <Icon className="size-5" weight="fill" />
           </span>
           <div className="flex min-w-0 flex-col gap-2">
             <h3 className="text-[16px] font-bold text-foreground">{title}</h3>

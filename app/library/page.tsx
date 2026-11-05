@@ -586,7 +586,7 @@ function ListInner() {
           onClick={() =>
             signIn.social({ provider: "google", callbackURL: "/library" })
           }
-          className="press flex items-center gap-2 rounded-xl bg-primary px-6 py-3 text-sm font-bold text-primary-foreground hover:bg-primary/90 transition-colors shadow-sm"
+          className="press flex items-center gap-2 rounded-xl bg-primary px-6 py-3 text-sm font-bold text-primary-foreground hover:bg-primary/90 transition-colors"
         >
           Sign in with Google
         </button>
@@ -942,7 +942,7 @@ function ListInner() {
                               className="fixed inset-0 z-10"
                               onClick={() => setExportNotesOpen(false)}
                             />
-                            <div className="absolute right-0 top-full mt-1 z-20 flex flex-col min-w-[140px] rounded-lg border border-border bg-background shadow-lg py-1">
+                            <div className="absolute right-0 top-full mt-1 z-20 flex flex-col min-w-[140px] rounded-lg border border-border bg-background shadow-overlay py-1">
                               {(
                                 [
                                   ["docx", "Word (.docx)"],
@@ -1357,7 +1357,7 @@ function ListInner() {
                         <button
                           type="button"
                           onClick={() => setShowAllPapers(!showAllPapers)}
-                          className="press text-[12px] font-medium text-foreground hover:bg-muted bg-card px-4 py-2 rounded-full border border-border shadow-sm transition-colors"
+                          className="press text-[12px] font-medium text-foreground hover:bg-muted bg-card px-4 py-2 rounded-full border border-border transition-colors"
                         >
                           {showAllPapers
                             ? "Show fewer"
@@ -1440,7 +1440,7 @@ function ListInner() {
                         className={cn(
                           "rounded px-3 py-1.5 text-xs font-bold transition-all uppercase tracking-wider",
                           scope === "focused"
-                            ? "bg-primary text-primary-foreground shadow-sm"
+                            ? "bg-primary text-primary-foreground"
                             : "text-muted-foreground hover:text-foreground",
                         )}
                       >
@@ -1453,7 +1453,7 @@ function ListInner() {
                         className={cn(
                           "rounded px-3 py-1.5 text-xs font-bold transition-all uppercase tracking-wider",
                           scope === "broad"
-                            ? "bg-primary text-primary-foreground shadow-sm"
+                            ? "bg-primary text-primary-foreground"
                             : "text-muted-foreground hover:text-foreground",
                         )}
                       >

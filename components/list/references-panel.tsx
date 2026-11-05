@@ -68,7 +68,7 @@ export function ReferencesPanel({ works }: { works: Work[] }) {
                 className={cn(
                   "rounded px-2 py-1 text-[10px] font-bold transition-all",
                   style === s.key
-                    ? "bg-primary text-primary-foreground shadow-sm"
+                    ? "bg-primary text-primary-foreground"
                     : "text-muted-foreground hover:text-foreground",
                 )}
               >

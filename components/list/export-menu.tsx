@@ -82,7 +82,7 @@ export function ExportMenu({ works, filename = "papers", compact = false }: Expo
       {open && (
         <>
           <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
-          <div className="absolute right-0 z-20 mt-1 w-44 overflow-hidden rounded-lg border border-border bg-card shadow-lg">
+          <div className="absolute right-0 z-20 mt-1 w-44 overflow-hidden rounded-lg border border-border bg-card shadow-overlay">
             {FORMATS.map(({ fmt, label }) => (
               <button
                 key={fmt}

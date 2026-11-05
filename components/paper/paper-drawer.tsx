@@ -356,12 +356,12 @@ function PaperDrawerContent() {
     <>
       {/* Backdrop overlay */}
       <div
-        className="fixed inset-0 z-[100] bg-black/30 backdrop-blur-[1px] animate-in fade-in duration-150 lg:hidden"
+        className="fixed inset-0 z-[100] bg-black/30 animate-in fade-in duration-150 lg:hidden"
         onClick={closeDrawer}
       />
 
       {/* Drawer panel */}
-      <div className="fixed inset-y-0 right-0 z-[101] flex w-full max-w-4xl xl:max-w-[560px] flex-col border-l border-border bg-card shadow-2xl animate-in slide-in-from-right duration-150 ease-out">
+      <div className="fixed inset-y-0 right-0 z-[101] flex w-full max-w-4xl xl:max-w-[560px] flex-col border-l border-border bg-card shadow-overlay animate-in slide-in-from-right duration-150 ease-out">
         {/* Header toolbar */}
         <div className="flex h-14 shrink-0 items-center justify-between border-b border-border px-4">
           <h2 className="text-sm font-semibold">Paper Details</h2>
@@ -1186,7 +1186,7 @@ function PaperDrawerContent() {
                 50,
               );
             }}
-            className="absolute bottom-6 right-6 z-20 flex items-center gap-2 rounded-full bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground shadow-lg hover:bg-primary/90 transition-all hover:scale-105 hover:shadow-xl"
+            className="absolute bottom-6 right-6 z-20 flex items-center gap-2 rounded-full bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground shadow-overlay hover:bg-primary/90 transition-all"
           >
             <Sparkle className="size-4" weight="fill" />
             Quick Breakdown

@@ -7,7 +7,7 @@ const ANTI_FLASH_SCRIPT = `
 (function () {
   try {
     var saved = localStorage.getItem("theme");
-    var theme = saved || "dark";
+    var theme = saved || "light"; // light-first: dark only when chosen
     if (theme === "dark") document.documentElement.classList.add("dark");
   } catch (e) {}
 })();

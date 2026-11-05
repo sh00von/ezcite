@@ -65,7 +65,7 @@ function AuthorDrawerContent() {
         className="fixed inset-0 z-[119] bg-black/20 animate-in fade-in duration-150"
         onClick={close}
       />
-      <div className="fixed inset-y-0 right-0 z-[120] w-full max-w-xl bg-card shadow-2xl border-l border-border flex flex-col animate-in slide-in-from-right duration-300">
+      <div className="fixed inset-y-0 right-0 z-[120] w-full max-w-xl bg-card shadow-overlay border-l border-border flex flex-col animate-in slide-in-from-right duration-300">
         <div className="flex items-center justify-between px-6 py-4 border-b border-border">
           <h2 className="text-lg font-bold flex items-center gap-2">
             <Users className="size-5 text-primary" weight="fill" />
@@ -170,7 +170,7 @@ function AuthorDrawerContent() {
                           className={cn(
                             "shrink-0 p-2 rounded-md transition-colors",
                             isSaved
-                              ? "bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm"
+                              ? "bg-primary text-primary-foreground hover:bg-primary/90"
                               : "bg-muted text-muted-foreground hover:bg-primary/10 hover:text-primary"
                           )}
                           title={isSaved ? "Remove from library" : "Save paper"}
