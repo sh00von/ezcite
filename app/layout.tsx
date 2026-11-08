@@ -46,7 +46,7 @@ const SITE_URL =
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "EzyCite — Academic Literature Search & Citation Network",
+    default: "EzyCite — AI-Powered Literature Review Assistant",
     template: "%s | EzyCite",
   },
   icons: {
@@ -56,6 +56,7 @@ export const metadata: Metadata = {
     "AI-powered literature review assistant. Search 250M+ papers, get instant AI summaries, map citation networks, and export references in any format — all free.",
   keywords: [
     "academic search",
+    "AI literature review assistant",
     "literature review",
     "citation network",
     "scholarly search",
@@ -74,7 +75,7 @@ export const metadata: Metadata = {
     locale: "en_US",
     url: SITE_URL,
     siteName: "EzyCite",
-    title: "EzyCite — Academic Literature Search & Citation Network",
+    title: "EzyCite — AI-Powered Literature Review Assistant",
     description:
       "Search 250M+ scholarly papers, build citation networks, and export references in APA, BibTeX, RIS and more.",
     images: [
@@ -82,13 +83,13 @@ export const metadata: Metadata = {
         url: `${SITE_URL}/banner.png`,
         width: 1200,
         height: 630,
-        alt: "EzyCite — Academic Literature Search",
+        alt: "EzyCite — AI-Powered Literature Review Assistant",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "EzyCite — Academic Literature Search & Citation Network",
+    title: "EzyCite — AI-Powered Literature Review Assistant",
     description:
       "Search 250M+ scholarly papers, build citation networks, and export references in APA, BibTeX, RIS and more.",
     images: [`${SITE_URL}/banner.png`],

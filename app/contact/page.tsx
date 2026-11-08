@@ -4,7 +4,7 @@ import Link from "next/link";
 
 export const metadata: Metadata = {
   title: "Contact & Support",
-  description: "Get help with EzyCite.",
+  description: "Get help with EzyCite — bug reports, account questions, and data deletion requests.",
 };
 
 const CHANNELS = [

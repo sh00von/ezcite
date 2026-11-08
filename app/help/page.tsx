@@ -9,7 +9,7 @@ export const metadata: Metadata = {
     title: "How to use EzyCite",
     description:
       "Step-by-step guide: search papers, save them, explore citation networks, and export references in any format.",
-    images: [{ url: `${process.env.NEXT_PUBLIC_APP_URL}/banner.png`, width: 1200, height: 630, alt: "EzyCite — Academic Literature Search" }],
+    images: [{ url: `${process.env.NEXT_PUBLIC_APP_URL}/banner.png`, width: 1200, height: 630, alt: "EzyCite — AI-Powered Literature Review Assistant" }],
   },
   twitter: {
     card: "summary_large_image",
@@ -56,6 +56,12 @@ const STEPS = [
     title: "Export your references",
     body: "When you're ready, click Export at the bottom of your library. Choose APA, MLA, Chicago, BibTeX, or RIS. Copy to clipboard or download as a file.",
     tip: "Tip: Use BibTeX or RIS for LaTeX / Zotero / Mendeley. Use APA or MLA for Word documents.",
+  },
+  {
+    number: "07",
+    title: "Get an AI breakdown of any paper",
+    body: "Open any paper and click Quick Breakdown for a structured summary — what's new (Contribution), how they did it (Method), what they found (Result), and what's missing (Limitation).",
+    tip: "Tip: AI breakdowns are free with a Google sign-in, up to 10 per day.",
   },
 ];
 

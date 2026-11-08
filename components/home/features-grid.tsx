@@ -13,7 +13,7 @@ import Link from "next/link";
 const FEATURES = [
   {
     icon: BookmarkSimple,
-    title: "Personal Reference Library",
+    title: "Your personal library",
     desc: "Save papers with one click and build a searchable personal library. Add notes, tags, and organize into named collections. Stored automatically in your browser — no account needed to start.",
   },
   {

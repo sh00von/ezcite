@@ -13,7 +13,7 @@ const STEPS = [
     step: "02",
     icon: BookmarkSimple,
     title: "Collect",
-    desc: "Save papers to your personal library with one click. Import existing references via BibTeX from Zotero, Mendeley, or any reference manager. No account needed to start.",
+    desc: "Save papers to your personal library with one click. Import your existing library via BibTeX from Zotero or Mendeley. No account needed to start.",
   },
   {
     step: "03",
@@ -25,7 +25,7 @@ const STEPS = [
     step: "04",
     icon: FileDoc,
     title: "Cite",
-    desc: "Export to APA, MLA, Chicago, BibTeX, or RIS. Copy formatted citations straight into your document or reference manager.",
+    desc: "Export to APA, MLA, Chicago, BibTeX, or RIS. Copy formatted citations straight into your document.",
   },
 ];
 

@@ -55,8 +55,8 @@ export default function HomePage() {
           </p>
 
           <h1 className="max-w-4xl font-heading text-[2.1rem] sm:text-[3rem] lg:text-[3.6rem] font-extrabold leading-[1.06] tracking-tight text-foreground text-balance animate-fade-in-up">
-            The AI-powered reference manager{" "}
-            <span className="text-primary">for literature reviews.</span>
+            The AI-powered{" "}
+            <span className="text-primary">literature review assistant.</span>
           </h1>
 
           <p className="mt-5 sm:mt-6 max-w-2xl text-[15px] sm:text-[17px] text-muted-foreground leading-relaxed text-balance">
@@ -102,7 +102,7 @@ export default function HomePage() {
         <div className="mx-auto max-w-6xl px-4 sm:px-6 py-16 sm:py-24">
           <SectionHeading
             eyebrow="Features"
-            title="Everything in one reference manager"
+            title="Everything you need for a literature review"
             subtitle="Built for students, researchers, and academics who need more than basic bookmarks."
           />
           <FeaturesGrid />
@@ -131,7 +131,7 @@ export default function HomePage() {
               align="left"
               eyebrow="FAQ"
               title="Frequently asked questions"
-              subtitle="Everything you need to know before switching to EzyCite."
+              subtitle="Everything you need to know before you start."
             />
             <p className="mt-6 text-sm text-muted-foreground">
               Still stuck?{" "}
@@ -151,7 +151,7 @@ export default function HomePage() {
       <section className="px-4 sm:px-6 pb-16 sm:pb-24">
         <div className="mx-auto max-w-6xl rounded-2xl bg-primary px-6 py-14 sm:py-16 text-center text-primary-foreground">
           <h2 className="font-heading text-2xl sm:text-[2rem] font-extrabold tracking-tight text-balance">
-            Ready to manage your research?
+            Ready to start your literature review?
           </h2>
           <p className="mx-auto mt-3 max-w-md text-[15px] opacity-85">
             Start searching right now — no account, no download, no credit card.
