@@ -17,7 +17,7 @@ export const metadata: Metadata = {
     title: "About EzyCite",
     description:
       "Free academic research tool — search 250M+ papers, build citation networks, and export references instantly.",
-    images: [{ url: `${process.env.NEXT_PUBLIC_APP_URL}/banner.png`, width: 1200, height: 630, alt: "EzyCite — Academic Literature Search" }],
+    images: [{ url: `${process.env.NEXT_PUBLIC_APP_URL}/banner.png`, width: 1200, height: 630, alt: "EzyCite — AI-Powered Literature Review Assistant" }],
   },
   twitter: {
     card: "summary_large_image",
@@ -85,9 +85,9 @@ export default function AboutPage() {
             What is EzyCite?
           </h1>
           <p className="mt-5 text-[16px] text-muted-foreground leading-relaxed max-w-2xl">
-            EzyCite is a free, personal research tool that helps you find, map,
-            and cite academic papers — faster than any traditional literature
-            search.
+            EzyCite is a free AI-powered literature review assistant that helps you
+            find, understand, map, and cite academic papers — faster than any
+            traditional literature search.
           </p>
         </div>
 

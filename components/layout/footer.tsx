@@ -61,7 +61,7 @@ export function Footer() {
               <Logo className="h-8 group-hover:opacity-80 transition-opacity" />
             </Link>
             <p className="mt-6 text-sm text-muted-foreground leading-relaxed max-w-sm">
-              Explore the frontiers of knowledge with our advanced semantic search and citation network explorer tailored for scholarly literature. Uncover connections that matter.
+              EzyCite is a free AI-powered literature review assistant. Search 250M+ papers, understand them with instant AI breakdowns, map citation networks, and export references in any format — no install, no paywall.
             </p>
           </div>
 

@@ -17,7 +17,7 @@ export const metadata: Metadata = {
     title: "EzyCite Data Source — OpenAlex",
     description:
       "All paper metadata comes from OpenAlex, a free and open index of global research under the CC0 public domain license.",
-    images: [{ url: `${process.env.NEXT_PUBLIC_APP_URL}/banner.png`, width: 1200, height: 630, alt: "EzyCite — Academic Literature Search" }],
+    images: [{ url: `${process.env.NEXT_PUBLIC_APP_URL}/banner.png`, width: 1200, height: 630, alt: "EzyCite — AI-Powered Literature Review Assistant" }],
   },
   twitter: {
     card: "summary_large_image",
@@ -195,7 +195,7 @@ export default function DataSourcePage() {
           <ul className="space-y-2 text-[15px] text-muted-foreground">
             {[
               "Full paper text or PDF files",
-              "User accounts or personal information",
+              "Full-text PDFs — open any paper on its publisher page to read the full text",
               "Your saved paper library (stored locally in your browser only)",
               "Any data beyond what OpenAlex makes publicly available",
             ].map((item) => (

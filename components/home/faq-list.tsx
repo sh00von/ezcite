@@ -6,7 +6,7 @@ import { useId, useState } from "react";
 const FAQS = [
   {
     q: "What is EzyCite?",
-    a: "EzyCite is a free, web-based reference manager — think Zotero or Mendeley, but it runs entirely in your browser with no software to install. You can search 250M+ scholarly papers, save them to a personal library, organize with tags and collections, visualize citation networks, and export citations in APA, MLA, Chicago, BibTeX, or RIS format.",
+    a: "EzyCite is a free AI-powered literature review assistant that runs entirely in your browser — no software to install. Search 250M+ scholarly papers, get instant AI breakdowns of any paper's contribution and method, save papers to a personal library, organize them with tags and collections, map citation networks, and export references in APA, MLA, Chicago, BibTeX, or RIS format.",
   },
   {
     q: "How is EzyCite different from Zotero or Mendeley?",

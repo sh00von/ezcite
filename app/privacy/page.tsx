@@ -16,7 +16,7 @@ export default function PrivacyPage() {
         <section>
           <h2 className="text-lg font-semibold mb-2">1. Who we are</h2>
           <p className="text-muted-foreground">
-            EzyCite (&quot;we&quot;, &quot;us&quot;) is a free academic research tool available at{" "}
+            EzyCite (&quot;we&quot;, &quot;us&quot;) is a free AI-powered literature review assistant available at{" "}
             <span className="text-foreground">ezycite.vercel.app</span>. This policy explains what data we collect and how we use it.
           </p>
         </section>
